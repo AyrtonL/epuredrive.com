@@ -22,7 +22,17 @@ export default function LicensePhotoUploader({ label, path, onChange }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // Paths uploaded while this uploader is mounted. Only these are safe to
+  // delete: a pre-existing path may be shared by the customer profile and
+  // other reservations (the photo is reused across bookings).
+  const sessionUploads = useRef<Set<string>>(new Set())
   const supabase = useMemo(() => createClient(), [])
+
+  async function discardIfSessionUpload(target: string | null) {
+    if (!target || !sessionUploads.current.has(target)) return
+    sessionUploads.current.delete(target)
+    await supabase.storage.from(BUCKET).remove([target])
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -74,7 +84,8 @@ export default function LicensePhotoUploader({ label, path, onChange }: Props) {
         return
       }
 
-      if (previousPath) await supabase.storage.from(BUCKET).remove([previousPath])
+      sessionUploads.current.add(newPath)
+      await discardIfSessionUpload(previousPath)
       onChange(newPath)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed. Please try again.')
@@ -85,7 +96,7 @@ export default function LicensePhotoUploader({ label, path, onChange }: Props) {
   }
 
   async function handleRemove() {
-    if (path) await supabase.storage.from(BUCKET).remove([path])
+    await discardIfSessionUpload(path)
     onChange(null)
   }
 

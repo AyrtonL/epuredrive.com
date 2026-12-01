@@ -256,6 +256,8 @@ export default function BookingModal({ isOpen, onClose, reservation, cars, renta
       license_number: c.license_number ?? '',
       license_state: c.license_state ?? '',
       license_expiration_date: c.license_expiration_date ?? '',
+      // Keep the photo already on the form if this customer has none on file
+      license_photo_path: c.license_photo_path ?? prev.license_photo_path ?? null,
       insurance_provider: c.insurance_provider ?? '',
       insurance_policy_number: c.insurance_policy_number ?? '',
       insurance_expiration_date: c.insurance_expiration_date ?? '',

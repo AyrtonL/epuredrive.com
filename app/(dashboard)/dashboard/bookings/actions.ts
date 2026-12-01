@@ -22,6 +22,7 @@ import {
 } from '@/lib/email/templates'
 import { createReservationCalendarEvent, deleteReservationCalendarEvent, updateReservationCalendarEvent } from '@/lib/google-calendar'
 import { directContactError } from '@/lib/booking/directContact'
+import { upsertCustomerFromBooking, type CustomerProfileInput } from '@/lib/customers/syncFromBooking'
 import type { TenantBrand } from '@/lib/email/templates/_layout'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 
@@ -88,6 +89,7 @@ export interface CustomerLookup {
   license_number: string | null
   license_state: string | null
   license_expiration_date: string | null
+  license_photo_path: string | null
   insurance_provider: string | null
   insurance_policy_number: string | null
   insurance_expiration_date: string | null
@@ -117,7 +119,7 @@ export async function searchCustomersForBooking(
   const { data, error } = await supabase
     .from('customers')
     .select(
-      'name, email, phone, dob, address, zip_code, license_number, license_state, license_expiration_date, insurance_provider, insurance_policy_number, insurance_expiration_date'
+      'name, email, phone, dob, address, zip_code, license_number, license_state, license_expiration_date, license_photo_path, insurance_provider, insurance_policy_number, insurance_expiration_date'
     )
     .eq('tenant_id', tenantId)
     .or(`name.ilike.%${safe}%,email.ilike.%${safe}%,phone.ilike.%${safe}%`)
@@ -129,75 +131,26 @@ export async function searchCustomersForBooking(
   return { results: data ?? [], error: null }
 }
 
-interface CustomerProfileInput {
-  customer_name: string | null
-  customer_email: string | null
-  customer_phone: string | null
-  customer_dob?: string | null
-  customer_address?: string | null
-  customer_zip?: string | null
-  license_number?: string | null
-  license_state?: string | null
-  license_country?: string | null
-  license_expiration_date?: string | null
-  insurance_provider?: string | null
-  insurance_policy_number?: string | null
-  insurance_expiration_date?: string | null
-}
-
 /**
- * Sync the booking's customer info into the tenant's customers roster.
- * Inserts a new customer if none match, otherwise updates the existing
- * customer with any newly provided (non-blank) fields — a blank field on
- * the booking form never clears a value the roster already has, so the
- * roster always reflects the most complete known profile.
- * Match priority: email → phone → name (case-insensitive).
+ * Save the booking's customer profile (contact, license, insurance) to the
+ * roster so the next booking can reuse it. Awaited so serverless doesn't cut
+ * it off, but a failure never fails the booking itself.
  */
-async function upsertCustomerFromBooking(
+async function syncCustomerProfile(
   supabase: ReturnType<typeof createClient>,
   tenantId: string,
-  data: CustomerProfileInput
+  data: Partial<CustomerProfileInput>
 ): Promise<void> {
-  const name = data.customer_name?.trim()
-  if (!name) return
-
-  const email = data.customer_email?.trim() || null
-  const phone = data.customer_phone?.trim() || null
-
-  let lookup = supabase.from('customers').select('id').eq('tenant_id', tenantId).limit(1)
-  if (email) lookup = lookup.ilike('email', email)
-  else if (phone) lookup = lookup.eq('phone', phone)
-  else lookup = lookup.ilike('name', name)
-
-  const { data: existing } = await lookup.maybeSingle()
-
-  const profileFields: Record<string, string> = {}
-  if (data.customer_dob) profileFields.dob = data.customer_dob
-  if (data.customer_address) profileFields.address = data.customer_address
-  if (data.customer_zip) profileFields.zip_code = data.customer_zip
-  if (data.license_number) profileFields.license_number = data.license_number
-  if (data.license_state) profileFields.license_state = data.license_state
-  if (data.license_country) profileFields.license_country = data.license_country
-  if (data.license_expiration_date) profileFields.license_expiration_date = data.license_expiration_date
-  if (data.insurance_provider) profileFields.insurance_provider = data.insurance_provider
-  if (data.insurance_policy_number) profileFields.insurance_policy_number = data.insurance_policy_number
-  if (data.insurance_expiration_date) profileFields.insurance_expiration_date = data.insurance_expiration_date
-
-  if (existing) {
-    const updates: Record<string, string> = { name, ...profileFields }
-    if (email) updates.email = email
-    if (phone) updates.phone = phone
-    await supabase.from('customers').update(updates).eq('id', existing.id)
-    return
+  try {
+    await upsertCustomerFromBooking(supabase, tenantId, {
+      ...data,
+      customer_name: data.customer_name ?? null,
+      customer_email: data.customer_email ?? null,
+      customer_phone: data.customer_phone ?? null,
+    })
+  } catch (err) {
+    console.error('[bookings] customer sync failed:', err)
   }
-
-  await supabase.from('customers').insert({
-    name,
-    email,
-    phone,
-    tenant_id: tenantId,
-    ...profileFields,
-  })
 }
 
 async function getCarName(supabase: ReturnType<typeof createClient>, carId: number | null): Promise<string> {
@@ -398,21 +351,7 @@ export async function createReservation(
     const reservationId = inserted?.id ?? null
 
     // Sync customer roster with this booking's profile data
-    upsertCustomerFromBooking(supabase, tenantId, {
-      customer_name: data.customer_name ?? null,
-      customer_email: data.customer_email ?? null,
-      customer_phone: data.customer_phone ?? null,
-      customer_dob: data.customer_dob ?? null,
-      customer_address: data.customer_address ?? null,
-      customer_zip: data.customer_zip ?? null,
-      license_number: data.license_number ?? null,
-      license_state: data.license_state ?? null,
-      license_country: data.license_country ?? null,
-      license_expiration_date: data.license_expiration_date ?? null,
-      insurance_provider: data.insurance_provider ?? null,
-      insurance_policy_number: data.insurance_policy_number ?? null,
-      insurance_expiration_date: data.insurance_expiration_date ?? null,
-    }).catch((err) => console.error('[bookings] customer upsert failed:', err))
+    await syncCustomerProfile(supabase, tenantId, data)
 
     dispatchWebhookEvent(tenantId, 'booking.created', {
       reservation_id: reservationId,
@@ -524,21 +463,7 @@ export async function updateReservation(
 
   if (!error) {
     // Sync customer roster with this booking's profile data
-    upsertCustomerFromBooking(supabase, tenantId, {
-      customer_name: data.customer_name ?? null,
-      customer_email: data.customer_email ?? null,
-      customer_phone: data.customer_phone ?? null,
-      customer_dob: data.customer_dob ?? null,
-      customer_address: data.customer_address ?? null,
-      customer_zip: data.customer_zip ?? null,
-      license_number: data.license_number ?? null,
-      license_state: data.license_state ?? null,
-      license_country: data.license_country ?? null,
-      license_expiration_date: data.license_expiration_date ?? null,
-      insurance_provider: data.insurance_provider ?? null,
-      insurance_policy_number: data.insurance_policy_number ?? null,
-      insurance_expiration_date: data.insurance_expiration_date ?? null,
-    }).catch((err) => console.error('[bookings] customer upsert failed:', err))
+    await syncCustomerProfile(supabase, tenantId, data)
   }
 
   if (!error && data.status === 'cancelled' && prevReservation) {
