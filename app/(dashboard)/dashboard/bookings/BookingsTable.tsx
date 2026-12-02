@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { Reservation, Car, RentalExtra } from '@/lib/supabase/types'
 import { updateReservation, deleteReservation, bulkUpdateReservations } from './actions'
 import BookingModal from './BookingModal'
+import { buildDuplicateDraft } from '@/lib/booking/duplicate'
 import DatePicker from '@/components/ui/DatePicker'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
@@ -54,6 +55,7 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
   
   const [modalOpen, setModalOpen] = useState(false)
   const [editingRes, setEditingRes] = useState<Reservation | null>(null)
+  const [draftRes, setDraftRes] = useState<Partial<Reservation> | null>(null)
 
   const carMap = useMemo(() => {
     return Object.fromEntries(cars.map((c) => [c.id, `${carDisplayName(c)}`]))
@@ -128,11 +130,20 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
 
   function openNew() {
     setEditingRes(null)
+    setDraftRes(null)
     setModalOpen(true)
   }
 
   function openEdit(r: Reservation) {
     setEditingRes(r)
+    setDraftRes(null)
+    setModalOpen(true)
+  }
+
+  // New booking pre-filled from `r`, dated for the next period (monthly renters).
+  function openDuplicate(r: Reservation) {
+    setEditingRes(null)
+    setDraftRes(buildDuplicateDraft(r))
     setModalOpen(true)
   }
 
@@ -321,6 +332,13 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
                         Edit
                       </button>
                       <button
+                        onClick={() => openDuplicate(r)}
+                        title="New booking for the next period with the same customer, car and price"
+                        className="px-3 py-1.5 rounded-lg bg-white/5 text-white/75 text-xs font-semibold"
+                      >
+                        Duplicate
+                      </button>
+                      <button
                         onClick={() => handleDelete(r.id)}
                         className="px-3 py-1.5 rounded-lg text-white/45 hover:text-red-400 text-xs font-semibold"
                       >
@@ -406,6 +424,13 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
                         Edit
                       </button>
                       <button
+                        onClick={() => openDuplicate(r)}
+                        title="New booking for the next period with the same customer, car and price"
+                        className="text-white/65 hover:text-white transition-colors text-xs font-semibold"
+                      >
+                        Duplicate
+                      </button>
+                      <button
                         onClick={() => handleDelete(r.id)}
                         className="text-white/45 hover:text-red-400 transition-colors text-xs font-semibold"
                       >
@@ -452,6 +477,7 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         reservation={editingRes}
+        draft={draftRes}
         cars={cars}
         rentalExtras={rentalExtras}
         chargePerLevel={chargePerLevel}

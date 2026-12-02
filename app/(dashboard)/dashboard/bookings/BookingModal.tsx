@@ -30,6 +30,8 @@ interface Props {
   isOpen: boolean
   onClose: () => void
   reservation?: Reservation | null
+  /** Pre-filled values for a NEW booking (e.g. "Duplicate" of an existing one). Ignored when editing. */
+  draft?: Partial<Reservation> | null
   cars: Car[]
   rentalExtras: RentalExtra[]
   chargePerLevel: number
@@ -66,7 +68,7 @@ function calcNights(pickup: string | null | undefined, ret: string | null | unde
   return diff >= 0 ? diff : null
 }
 
-export default function BookingModal({ isOpen, onClose, reservation, cars, rentalExtras, chargePerLevel, cardSurchargeRate }: Props) {
+export default function BookingModal({ isOpen, onClose, reservation, draft, cars, rentalExtras, chargePerLevel, cardSurchargeRate }: Props) {
   const [isPending, startTransition] = useTransition()
   const [isSendingAgreement, setIsSendingAgreement] = useTransition()
   const [isOpeningAgreement, setIsOpeningAgreement] = useTransition()
@@ -93,17 +95,18 @@ export default function BookingModal({ isOpen, onClose, reservation, cars, renta
 
   useEffect(() => {
     if (reservation) setFormData(reservation)
+    else if (draft) setFormData(draft)
     else setFormData({ status: 'pending', source: 'admin' })
     setErrorStr(null)
     setAutoOdometerOut(false)
     setAutoOdometerIn(false)
-    setShowSecondDriver(!!reservation?.second_driver_name)
+    setShowSecondDriver(!!(reservation ?? draft)?.second_driver_name)
     setCustomerSearch('')
     setCustomerResults([])
     setShowCustomerResults(false)
     setActiveTab('customer')
     setAgreementMsg(null)
-  }, [reservation, isOpen])
+  }, [reservation, draft, isOpen])
 
   // Customer typeahead — only when creating a new booking
   useEffect(() => {
@@ -390,7 +393,7 @@ export default function BookingModal({ isOpen, onClose, reservation, cars, renta
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-3 flex-wrap">
                   <h3 className="text-lg font-bold text-white tracking-wide">
-                    {isEditing ? 'Edit Booking' : 'New Booking'}
+                    {isEditing ? 'Edit Booking' : draft ? 'Duplicate Booking' : 'New Booking'}
                   </h3>
                   {isEditing && reservation?.booking_code && (
                     <span className="font-mono text-xs text-white/70 bg-white/5 px-2 py-0.5 rounded">
