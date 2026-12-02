@@ -234,6 +234,8 @@ export interface Transaction {
   payment_method: string | null
   car_id: number | null
   tenant_id: string | null
+  /** Path in the private `expense-receipts` bucket. */
+  receipt_path?: string | null
 }
 
 export interface CarService {

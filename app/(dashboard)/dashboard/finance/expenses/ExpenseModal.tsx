@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useEffect } from 'react'
+import { useState, useTransition, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Transaction, Car } from '@/lib/supabase/types'
 import { createTransaction, updateTransaction } from './actions'
@@ -8,6 +8,9 @@ import ModalPortal from '@/components/ui/ModalPortal'
 import DatePicker from '@/components/ui/DatePicker'
 import { todayISO } from '@/lib/finance/revenue'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { createClient } from '@/lib/supabase/client'
+import { RECEIPTS_BUCKET } from '@/lib/expenses/receipts'
+import ReceiptUploader from './ReceiptUploader'
 
 interface Props {
   isOpen: boolean
@@ -22,6 +25,8 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) 
   const router = useRouter()
   
   const [formData, setFormData] = useState<Partial<Transaction>>({})
+  // Receipts uploaded while the modal is open; discarded if it closes unsaved.
+  const sessionUploads = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     if (expense) {
@@ -35,9 +40,19 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) 
       })
     }
     setErrorStr(null)
+    sessionUploads.current = new Set()
   }, [expense, isOpen])
 
   if (!isOpen) return null
+
+  function handleCancel() {
+    const orphaned = Array.from(sessionUploads.current)
+    sessionUploads.current = new Set()
+    if (orphaned.length > 0) {
+      createClient().storage.from(RECEIPTS_BUCKET).remove(orphaned).catch(() => {})
+    }
+    onClose()
+  }
 
   const isEditing = !!expense
 
@@ -58,6 +73,7 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) 
       amount: Number(formData.amount) || null,
       payment_method: formData.payment_method || 'cash',
       car_id: formData.car_id ? Number(formData.car_id) : null,
+      receipt_path: formData.receipt_path || null,
     }
 
     startTransition(async () => {
@@ -71,6 +87,7 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) 
       if (result.error) {
         setErrorStr(result.error)
       } else {
+        sessionUploads.current = new Set()
         router.refresh()
         onClose()
       }
@@ -88,7 +105,7 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) 
             {isEditing ? 'Edit Expense' : 'Log New Expense'}
           </h3>
           <button 
-            onClick={onClose}
+            onClick={handleCancel}
             className="text-white/40 hover:text-white transition-colors p-1"
           >
             ✕
@@ -197,12 +214,18 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) 
                 className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white resize-none" 
               />
             </div>
+
+            <ReceiptUploader
+              path={formData.receipt_path ?? null}
+              onChange={(p) => setFormData((prev) => ({ ...prev, receipt_path: p }))}
+              sessionUploads={sessionUploads}
+            />
           </div>
 
           <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-white/10">
             <button 
               type="button" 
-              onClick={onClose}
+              onClick={handleCancel}
               className="bg-white/5 text-white/80 hover:bg-white/10 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
             >
               Cancel

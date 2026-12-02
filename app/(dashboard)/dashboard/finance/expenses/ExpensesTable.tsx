@@ -10,6 +10,8 @@ import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
 import { categoryName } from '@/lib/expenses/recurring'
 import { useToast } from '@/components/ui/Toast'
+import { createClient } from '@/lib/supabase/client'
+import { RECEIPTS_BUCKET, RECEIPT_SIGNED_URL_TTL } from '@/lib/expenses/receipts'
 
 const PAGE_SIZE = 15
 
@@ -59,6 +61,19 @@ export default function ExpensesTable({ expenses, cars }: Props) {
       }
       router.refresh()
     })
+  }
+
+  async function openReceipt(path: string) {
+    // Open the tab synchronously so popup blockers allow it, then point it at the signed URL.
+    const win = window.open('', '_blank')
+    const { data, error } = await createClient().storage.from(RECEIPTS_BUCKET).createSignedUrl(path, RECEIPT_SIGNED_URL_TTL)
+    if (error || !data?.signedUrl) {
+      win?.close()
+      toast.error('Could not open the receipt.')
+      return
+    }
+    if (win) win.location.href = data.signedUrl
+    else window.location.href = data.signedUrl
   }
 
   function openNew() {
@@ -191,6 +206,7 @@ export default function ExpensesTable({ expenses, cars }: Props) {
                   <th className="py-4 pr-4">Description</th>
                   <th className="py-4 pr-4">Associated Car</th>
                   <th className="py-4 pr-4">Amount</th>
+                  <th className="py-4 pr-4">Receipt</th>
                   <th className="py-4 pr-6 text-right">Actions</th>
                 </tr>
               </thead>
@@ -213,6 +229,18 @@ export default function ExpensesTable({ expenses, cars }: Props) {
                     </td>
                     <td data-badge className="py-4 pr-4 text-white font-medium">
                       {formatMoney(e.amount)}
+                    </td>
+                    <td data-label="Receipt" className="py-4 pr-4 text-xs">
+                      {e.receipt_path ? (
+                        <button
+                          onClick={() => openReceipt(e.receipt_path as string)}
+                          className="text-white/70 hover:text-white font-semibold"
+                        >
+                          📎 View
+                        </button>
+                      ) : (
+                        <span className="text-white/30">—</span>
+                      )}
                     </td>
                     <td data-actions className="py-4 pr-6 text-right space-x-3">
                       <button
