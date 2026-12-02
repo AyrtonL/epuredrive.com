@@ -12,6 +12,7 @@ function res(partial: Partial<ScheduleReservation>): ScheduleReservation {
     booking_code: 'E-AAA',
     customer_name: 'Ana',
     customer_phone: null,
+    customer_email: null,
     pickup_date: TODAY,
     pickup_time: '10:00',
     return_date: '2026-10-15',
@@ -58,6 +59,20 @@ describe('buildTenantSchedules', () => {
     expect(buildTenantSchedules(rows, TODAY, carName).get('t1')?.pickups.map((i) => i.id)).toEqual(['3', '2', '1'])
   })
 
+  it('adds monthly rentals ending soon without a next period as renewals', () => {
+    const rows = [
+      res({ id: 'm1', pickup_date: '2026-09-14', return_date: '2026-10-14', status: 'active', car_id: 3 }),
+      res({ id: 'm2', pickup_date: '2026-09-13', return_date: '2026-10-13', status: 'active', car_id: 4, customer_name: 'Bo' }),
+      res({ id: 'm2next', pickup_date: '2026-10-13', return_date: '2026-11-13', status: 'pending', car_id: 4, customer_name: 'Bo' }),
+      res({ id: 'short', pickup_date: '2026-10-10', return_date: '2026-10-14', car_id: 5 }),
+    ]
+    const s = buildTenantSchedules(rows, TODAY, carName).get('t1')!
+    expect(s.renewals.map((i) => i.id)).toEqual(['m1'])
+    expect(s.renewals[0].dueDate).toBe('2026-10-14')
+    expect(s.pickups).toEqual([])
+    expect(s.returns).toEqual([])
+  })
+
   it('resolves vehicle names and falls back for missing customers', () => {
     const rows = [res({ car_id: 7, customer_name: null })]
     const item = buildTenantSchedules(rows, TODAY, carName).get('t1')!.pickups[0]
@@ -69,6 +84,10 @@ describe('buildTenantSchedules', () => {
 describe('scheduleSummary', () => {
   it('describes both counts', () => {
     expect(scheduleSummary({ pickups: [{}, {}] as never, returns: [{}] as never })).toBe('2 pickups · 1 return')
+  })
+
+  it('counts renewals', () => {
+    expect(scheduleSummary({ pickups: [], returns: [], renewals: [{}] as never })).toBe('1 renewal')
   })
 
   it('omits an empty side', () => {
@@ -101,5 +120,20 @@ describe('dailyScheduleEmail', () => {
     expect(html).toContain('10am')
     expect(html).toContain('Porsche Cayenne')
     expect(html).toContain('tel:+1305')
+    expect(html).not.toContain('Monthly rentals to renew')
+  })
+
+  it('adds a renewals section linking to Bookings', () => {
+    const { subject, html } = dailyScheduleEmail({
+      tenantName: 'ePure',
+      dateLabel: 'Monday, Oct 12',
+      pickups: [],
+      returns: [],
+      renewals: [{ id: '9', customer: 'Ana', vehicle: 'Audi Q3', time: null, phone: null, bookingCode: 'E-M', dueDate: '2026-10-14' }],
+    })
+    expect(subject).toBe('Today: 1 renewal — ePure')
+    expect(html).toContain('Monthly rentals to renew (1)')
+    expect(html).toContain('Oct 14')
+    expect(html).toContain('/dashboard/bookings')
   })
 })

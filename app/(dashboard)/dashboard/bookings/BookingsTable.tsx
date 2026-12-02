@@ -6,6 +6,7 @@ import type { Reservation, Car, RentalExtra } from '@/lib/supabase/types'
 import { updateReservation, deleteReservation, bulkUpdateReservations } from './actions'
 import BookingModal from './BookingModal'
 import { buildDuplicateDraft } from '@/lib/booking/duplicate'
+import RenewalsBanner from './RenewalsBanner'
 import DatePicker from '@/components/ui/DatePicker'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
@@ -39,9 +40,12 @@ interface Props {
   cardSurchargeRate: number | null
   /** Pre-filled search, e.g. from the Overview search box (?q=). */
   initialQuery?: string
+  /** Long rentals ending soon without a next period (see lib/booking/renewal). */
+  renewalsDue?: Reservation[]
+  today: string
 }
 
-export default function BookingsTable({ reservations, cars, rentalExtras, chargePerLevel, cardSurchargeRate, initialQuery = '' }: Props) {
+export default function BookingsTable({ reservations, cars, rentalExtras, chargePerLevel, cardSurchargeRate, initialQuery = '', renewalsDue = [], today }: Props) {
   const router = useRouter()
   const [filter, setFilter] = useState(initialQuery)
   const [statusFilter, setStatusFilter] = useState('')
@@ -56,6 +60,7 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
   const [modalOpen, setModalOpen] = useState(false)
   const [editingRes, setEditingRes] = useState<Reservation | null>(null)
   const [draftRes, setDraftRes] = useState<Partial<Reservation> | null>(null)
+  const [renewingRes, setRenewingRes] = useState<Reservation | null>(null)
 
   const carMap = useMemo(() => {
     return Object.fromEntries(cars.map((c) => [c.id, `${carDisplayName(c)}`]))
@@ -131,12 +136,14 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
   function openNew() {
     setEditingRes(null)
     setDraftRes(null)
+    setRenewingRes(null)
     setModalOpen(true)
   }
 
   function openEdit(r: Reservation) {
     setEditingRes(r)
     setDraftRes(null)
+    setRenewingRes(null)
     setModalOpen(true)
   }
 
@@ -144,6 +151,15 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
   function openDuplicate(r: Reservation) {
     setEditingRes(null)
     setDraftRes(buildDuplicateDraft(r))
+    setRenewingRes(null)
+    setModalOpen(true)
+  }
+
+  // Duplicate into the next period AND complete this one on save (paid month).
+  function openRenew(r: Reservation) {
+    setEditingRes(null)
+    setDraftRes(buildDuplicateDraft(r))
+    setRenewingRes(r)
     setModalOpen(true)
   }
 
@@ -157,6 +173,12 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
 
   return (
     <div>
+      <RenewalsBanner
+        renewals={renewalsDue}
+        carName={(id) => (id ? carMap[id] ?? `Car #${id}` : '—')}
+        today={today}
+        onRenew={openRenew}
+      />
       <div className="flex flex-col md:flex-row gap-3 mb-4 md:mb-6 justify-between items-stretch md:items-center flex-wrap">
         <div className="grid grid-cols-2 md:flex md:flex-wrap gap-2 md:gap-3 flex-1">
           <input
@@ -478,6 +500,7 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
         onClose={() => setModalOpen(false)}
         reservation={editingRes}
         draft={draftRes}
+        renewFrom={renewingRes}
         cars={cars}
         rentalExtras={rentalExtras}
         chargePerLevel={chargePerLevel}

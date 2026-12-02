@@ -6,6 +6,7 @@ import type { Reservation, Car, RentalExtra, ReservationExtra } from '@/lib/supa
 import {
   createReservation,
   updateReservation,
+  bulkUpdateReservations,
   sendAgreement,
   getAgreementViewUrl,
   getAgreementEmailIssue,
@@ -32,6 +33,8 @@ interface Props {
   reservation?: Reservation | null
   /** Pre-filled values for a NEW booking (e.g. "Duplicate" of an existing one). Ignored when editing. */
   draft?: Partial<Reservation> | null
+  /** When renewing: the current period, marked completed after the new one is created. */
+  renewFrom?: Reservation | null
   cars: Car[]
   rentalExtras: RentalExtra[]
   chargePerLevel: number
@@ -68,7 +71,7 @@ function calcNights(pickup: string | null | undefined, ret: string | null | unde
   return diff >= 0 ? diff : null
 }
 
-export default function BookingModal({ isOpen, onClose, reservation, draft, cars, rentalExtras, chargePerLevel, cardSurchargeRate }: Props) {
+export default function BookingModal({ isOpen, onClose, reservation, draft, renewFrom, cars, rentalExtras, chargePerLevel, cardSurchargeRate }: Props) {
   const [isPending, startTransition] = useTransition()
   const [isSendingAgreement, setIsSendingAgreement] = useTransition()
   const [isOpeningAgreement, setIsOpeningAgreement] = useTransition()
@@ -87,6 +90,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, cars
   const [autoOdometerOut, setAutoOdometerOut] = useState(false)
   const [autoOdometerIn, setAutoOdometerIn] = useState(false)
   const [showSecondDriver, setShowSecondDriver] = useState(false)
+  const [completeRenewed, setCompleteRenewed] = useState(true)
 
   const [customerSearch, setCustomerSearch] = useState('')
   const [customerResults, setCustomerResults] = useState<CustomerLookup[]>([])
@@ -106,6 +110,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, cars
     setShowCustomerResults(false)
     setActiveTab('customer')
     setAgreementMsg(null)
+    setCompleteRenewed(true)
   }, [reservation, draft, isOpen])
 
   // Customer typeahead — only when creating a new booking
@@ -368,6 +373,14 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, cars
       } else if (result.error) {
         setErrorStr(result.error)
       } else {
+        if (!isEditing && renewFrom && completeRenewed) {
+          const done = await bulkUpdateReservations([renewFrom.id], { status: 'completed' })
+          if (done.error) {
+            router.refresh()
+            setErrorStr(`Next period created, but ${renewFrom.booking_code} could not be marked completed: ${done.error}`)
+            return
+          }
+        }
         router.refresh()
         onClose()
       }
@@ -393,7 +406,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, cars
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-3 flex-wrap">
                   <h3 className="text-lg font-bold text-white tracking-wide">
-                    {isEditing ? 'Edit Booking' : draft ? 'Duplicate Booking' : 'New Booking'}
+                    {isEditing ? 'Edit Booking' : renewFrom ? 'Renew Booking' : draft ? 'Duplicate Booking' : 'New Booking'}
                   </h3>
                   {isEditing && reservation?.booking_code && (
                     <span className="font-mono text-xs text-white/70 bg-white/5 px-2 py-0.5 rounded">
@@ -1348,9 +1361,21 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, cars
 
             {/* Footer */}
             <div className="flex justify-between items-center gap-3 px-4 sm:px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-white/10 bg-white/[0.02] flex-shrink-0">
-              <div className="text-[10px] text-white/30 font-medium hidden sm:block">
-                {nights != null && `${nights} ${nights === 1 ? 'night' : 'nights'}`}
-              </div>
+              {!isEditing && renewFrom ? (
+                <label className="flex items-center gap-2 text-xs text-white/70 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={completeRenewed}
+                    onChange={(e) => setCompleteRenewed(e.target.checked)}
+                    className="rounded border-white/20 bg-black/50"
+                  />
+                  Mark {renewFrom.booking_code} as completed (paid)
+                </label>
+              ) : (
+                <div className="text-[10px] text-white/30 font-medium hidden sm:block">
+                  {nights != null && `${nights} ${nights === 1 ? 'night' : 'nights'}`}
+                </div>
+              )}
               <div className="flex gap-3 ml-auto w-full sm:w-auto">
                 <button
                   type="button"

@@ -4,6 +4,7 @@
 // Supabase so they can be tested with fixed dates.
 
 import { APP_TZ } from '@/lib/finance/revenue'
+import { findRenewalsDue } from '@/lib/booking/renewal'
 
 export const DIGEST_HOUR = 7
 export const OPEN_STATUSES = ['pending', 'confirmed', 'active'] as const
@@ -15,6 +16,8 @@ export interface ScheduleReservation {
   booking_code: string | null
   customer_name: string | null
   customer_phone: string | null
+  customer_email: string | null
+  source?: string | null
   pickup_date: string | null
   pickup_time: string | null
   return_date: string | null
@@ -29,11 +32,15 @@ export interface ScheduleItem {
   time: string | null
   phone: string | null
   bookingCode: string | null
+  /** Renewals only: the period's return date (YYYY-MM-DD). */
+  dueDate?: string | null
 }
 
 export interface TenantSchedule {
   pickups: ScheduleItem[]
   returns: ScheduleItem[]
+  /** Monthly rentals ending soon with no next period yet. */
+  renewals: ScheduleItem[]
 }
 
 const isOpen = (status: string | null): boolean =>
@@ -62,28 +69,37 @@ export function buildTenantSchedules(
     const isPickup = r.pickup_date === today
     const isReturn = r.return_date === today
     if (!isPickup && !isReturn) continue
-    const current = out.get(r.tenant_id) ?? { pickups: [], returns: [] }
+    const current = out.get(r.tenant_id) ?? { pickups: [], returns: [], renewals: [] }
     out.set(r.tenant_id, {
+      ...current,
       pickups: isPickup ? [...current.pickups, toItem(r, r.pickup_time)] : current.pickups,
       returns: isReturn ? [...current.returns, toItem(r, r.return_time)] : current.returns,
     })
   }
 
+  // Already sorted by return date; tenant_id is part of the next-period match.
+  for (const r of findRenewalsDue(rows, today)) {
+    const current = out.get(r.tenant_id) ?? { pickups: [], returns: [], renewals: [] }
+    out.set(r.tenant_id, { ...current, renewals: [...current.renewals, { ...toItem(r, null), dueDate: r.return_date }] })
+  }
+
   return new Map(
     Array.from(out.entries()).map(([tenantId, s]) => [
       tenantId,
-      { pickups: [...s.pickups].sort(byTime), returns: [...s.returns].sort(byTime) },
+      { pickups: [...s.pickups].sort(byTime), returns: [...s.returns].sort(byTime), renewals: s.renewals },
     ]),
   )
 }
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`
 
-/** "2 pickups · 1 return" — used in the subject, bell and push. */
-export function scheduleSummary(s: TenantSchedule): string {
+/** "2 pickups · 1 return · 1 renewal" — used in the subject, bell and push. */
+export function scheduleSummary(s: Pick<TenantSchedule, 'pickups' | 'returns'> & { renewals?: ScheduleItem[] }): string {
+  const renewals = s.renewals?.length ?? 0
   return [
     s.pickups.length ? plural(s.pickups.length, 'pickup') : null,
     s.returns.length ? plural(s.returns.length, 'return') : null,
+    renewals ? plural(renewals, 'renewal') : null,
   ]
     .filter(Boolean)
     .join(' · ')

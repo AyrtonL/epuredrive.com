@@ -17,6 +17,7 @@ import {
   type ScheduleReservation,
   type TenantSchedule,
 } from './build'
+import { renewalWindow } from '@/lib/booking/renewal'
 
 export const DAILY_SCHEDULE_EVENT = 'daily_schedule'
 
@@ -31,11 +32,15 @@ export async function sendDailySchedules(
   supabase: SupabaseClient,
   today: string = todayISO(),
 ): Promise<{ tenantsNotified: number; emailsSent: number; failed: number }> {
+  // The renewal window contains today, so this also covers today's pickups/returns,
+  // and loads the next periods findRenewalsDue needs (they start inside it).
+  const { from, until } = renewalWindow(today)
   const { data, error } = await supabase
     .from('reservations')
-    .select('id, tenant_id, car_id, booking_code, customer_name, customer_phone, pickup_date, pickup_time, return_date, return_time, status')
+    .select('id, tenant_id, car_id, booking_code, customer_name, customer_phone, customer_email, source, pickup_date, pickup_time, return_date, return_time, status')
     .in('status', [...OPEN_STATUSES])
-    .or(`pickup_date.eq.${today},return_date.eq.${today}`)
+    .or(`and(pickup_date.gte.${from},pickup_date.lte.${until}),and(return_date.gte.${from},return_date.lte.${until})`)
+    .range(0, 999)
   if (error) throw new Error(`load today's reservations: ${error.message}`)
 
   const rows = (data ?? []) as ScheduleReservation[]
@@ -96,10 +101,14 @@ async function notifyTenant(
     tenantId,
     event: DAILY_SCHEDULE_EVENT,
     title: `Today: ${scheduleSummary(schedule)}`,
-    body: [...schedule.pickups.map((i) => `↑ ${i.customer} · ${i.vehicle}`), ...schedule.returns.map((i) => `↓ ${i.customer} · ${i.vehicle}`)]
+    body: [
+      ...schedule.pickups.map((i) => `↑ ${i.customer} · ${i.vehicle}`),
+      ...schedule.returns.map((i) => `↓ ${i.customer} · ${i.vehicle}`),
+      ...schedule.renewals.map((i) => `↻ Renew ${i.customer} · ${i.vehicle}`),
+    ]
       .slice(0, 4)
       .join('\n'),
-    metadata: { date: today, pickups: schedule.pickups.length, returns: schedule.returns.length },
+    metadata: { date: today, pickups: schedule.pickups.length, returns: schedule.returns.length, renewals: schedule.renewals.length },
   })
 
   return emailsSent

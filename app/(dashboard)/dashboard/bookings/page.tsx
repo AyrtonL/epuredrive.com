@@ -6,6 +6,8 @@ import BookingsTable from './BookingsTable'
 import type { Reservation, Car, RentalExtra } from '@/lib/supabase/types'
 import { fetchConsignedCarIds, sortCarsOwnedFirst } from '@/lib/fleet/ownership'
 import { formatMoney } from '@/lib/utils/format'
+import { findRenewalsDue } from '@/lib/booking/renewal'
+import { todayISO } from '@/lib/finance/revenue'
 
 export default async function BookingsPage({ searchParams }: { searchParams?: { q?: string } }) {
   const { supabase, tenantId } = await requireTenantId()
@@ -38,6 +40,9 @@ export default async function BookingsPage({ searchParams }: { searchParams?: { 
   const carRows = sortCarsOwnedFirst((cars as Car[]) ?? [], consignedIds)
   const extraRows = (extras as RentalExtra[]) ?? []
 
+  const today = todayISO()
+  const renewalsDue = findRenewalsDue(rows, today)
+
   const confirmed = rows.filter((r) => r.status === 'confirmed').length
   const pending = rows.filter((r) => r.status === 'pending').length
   const totalRevenue = rows
@@ -64,6 +69,8 @@ export default async function BookingsPage({ searchParams }: { searchParams?: { 
           rentalExtras={extraRows}
           chargePerLevel={tenant?.fuel_charge_per_level ?? 20}
           cardSurchargeRate={tenant?.card_surcharge_rate ?? null}
+          renewalsDue={renewalsDue}
+          today={today}
         />
       </div>
     </div>

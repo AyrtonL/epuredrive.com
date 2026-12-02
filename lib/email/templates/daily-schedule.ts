@@ -9,8 +9,12 @@ function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+function shortDay(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })
+}
+
 function itemRow(i: ScheduleItem): string {
-  const time = formatClock(i.time)
+  const time = i.dueDate ? shortDay(i.dueDate) : formatClock(i.time)
   const phone = i.phone
     ? ` · <a href="tel:${esc(i.phone.replace(/[^\d+]/g, ''))}" style="color:#555;">${esc(i.phone)}</a>`
     : ''
@@ -36,16 +40,23 @@ export function dailyScheduleEmail(params: {
   dateLabel: string
   pickups: ScheduleItem[]
   returns: ScheduleItem[]
+  renewals?: ScheduleItem[]
 }): { subject: string; html: string } {
+  const renewals = params.renewals ?? []
+  const renewalsBlock = renewals.length
+    ? `${section('Monthly rentals to renew', renewals)}<p style="margin:8px 0 0;font-size:12px;color:#999;font-family:${FONT};">Ending soon with no next period booked. Once paid, use Renew in Bookings.</p>`
+    : ''
   const summary = scheduleSummary(params)
   return {
     subject: `Today: ${summary} — ${params.tenantName}`,
     html: compactLayout({
       subheadline: params.dateLabel,
       headline: `Today: ${summary}`,
-      body: `Here's what's moving in your fleet today.${section('Pickups', params.pickups)}${section('Returns', params.returns)}`,
-      cta: { label: 'Open Dashboard', href: `${APP_URL}/dashboard` },
-      note: 'Sent at 7am on days with pickups or returns. Turn it off under Settings → Notifications → Daily Schedule.',
+      body: `Here's what's moving in your fleet today.${section('Pickups', params.pickups)}${section('Returns', params.returns)}${renewalsBlock}`,
+      cta: renewals.length
+        ? { label: 'Open Bookings', href: `${APP_URL}/dashboard/bookings` }
+        : { label: 'Open Dashboard', href: `${APP_URL}/dashboard` },
+      note: 'Sent at 7am on days with pickups, returns or monthly renewals due. Turn it off under Settings → Notifications → Daily Schedule.',
     }),
   }
 }
