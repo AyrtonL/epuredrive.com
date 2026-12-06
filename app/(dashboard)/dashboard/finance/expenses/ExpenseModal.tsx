@@ -11,15 +11,25 @@ import { carDisplayName } from '@/lib/utils/car-display-name'
 import { createClient } from '@/lib/supabase/client'
 import { RECEIPTS_BUCKET } from '@/lib/expenses/receipts'
 import ReceiptUploader from './ReceiptUploader'
+import PercentPicker from '@/components/ui/PercentPicker'
+
+/** What the expense form needs to know about a consigned car. */
+export interface ConsignmentSplitInfo {
+  carId: number
+  ownerName: string | null
+  /** The consignment's general owner share of expenses (%) */
+  expensePct: number
+}
 
 interface Props {
   isOpen: boolean
   onClose: () => void
   expense?: Transaction | null
   cars: Car[]
+  consignments?: ConsignmentSplitInfo[]
 }
 
-export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) {
+export default function ExpenseModal({ isOpen, onClose, expense, cars, consignments = [] }: Props) {
   const [isPending, startTransition] = useTransition()
   const [errorStr, setErrorStr] = useState<string | null>(null)
   const router = useRouter()
@@ -55,6 +65,8 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) 
   }
 
   const isEditing = !!expense
+  const consigned = formData.car_id != null ? consignments.find((c) => c.carId === Number(formData.car_id)) : undefined
+  const ownerPctNow = formData.owner_expense_percentage != null ? Number(formData.owner_expense_percentage) : consigned?.expensePct ?? 0
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -74,6 +86,8 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) 
       payment_method: formData.payment_method || 'cash',
       car_id: formData.car_id ? Number(formData.car_id) : null,
       receipt_path: formData.receipt_path || null,
+      // Only meaningful on a consigned car; cleared otherwise.
+      owner_expense_percentage: consigned && formData.owner_expense_percentage != null ? Number(formData.owner_expense_percentage) : null,
     }
 
     startTransition(async () => {
@@ -204,6 +218,24 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars }: Props) 
                 </select>
               </div>
             </div>
+
+            {consigned && (
+              <div className="space-y-1 p-4 rounded-2xl bg-amber-400/[0.06] border border-amber-400/20">
+                <label className="text-[11px] font-bold text-amber-200/80 uppercase tracking-widest">
+                  Owner pays{consigned.ownerName ? ` (${consigned.ownerName})` : ''}
+                </label>
+                <PercentPicker
+                  value={formData.owner_expense_percentage}
+                  onChange={(v) => setFormData((prev) => ({ ...prev, owner_expense_percentage: v }))}
+                  defaultLabel={`Contract default (${consigned.expensePct}%)`}
+                  className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
+                />
+                <p className="text-[11px] text-white/45">
+                  Consigned car: the owner&apos;s share of this expense comes out of their payout.
+                  {formData.amount ? ` Owner pays $${(((Number(formData.amount) || 0) * ownerPctNow) / 100).toFixed(2)}.` : ''}
+                </p>
+              </div>
+            )}
 
             <div className="space-y-1">
               <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Description</label>

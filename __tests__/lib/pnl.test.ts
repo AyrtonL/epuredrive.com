@@ -173,6 +173,15 @@ describe('buildPnl — consigned cars', () => {
     expect(r.totals.operatingProfit).toBeCloseTo(-534.552)
   })
 
+  it('a per-expense owner % overrides the contract expense %', () => {
+    const r = buildPnl({ ...base, reservations: [rental],
+      transactions: [expense, { ...expense, amount: 100, owner_expense_percentage: '100' }],
+      consignments: [{ car_id: 3, owner_percentage: 70, owner_expense_percentage: 50 }] })
+    // owner: 700 − (200 × 50%) − (100 × 100%) = 500; company: 1000 − 300 − 500 = 200
+    expect(r.totals.ownerPayouts).toBeCloseTo(500)
+    expect(r.totals.operatingProfit).toBeCloseTo(200)
+  })
+
   it('owned cars are untouched', () => {
     const r = buildPnl({ ...base, reservations: [{ ...rental, car_id: 1 }], transactions: [{ ...expense, car_id: 1 }],
       consignments: [{ car_id: 3, owner_percentage: 70 }] })

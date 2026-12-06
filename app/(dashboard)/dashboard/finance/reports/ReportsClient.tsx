@@ -14,7 +14,7 @@ import {
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
 import { isOperatingExpense } from '@/lib/expenses/recurring'
-import { ownerRevenuePct, ownerExpensePct } from '@/lib/consignments/split'
+import { ownerRevenuePct, expenseOwnerPct } from '@/lib/consignments/split'
 
 interface ReportCar {
   id: number
@@ -82,10 +82,10 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
   // of the owner's payout (see lib/consignments/split.ts). Map car_id → both
   // percentages so every figure below is the company's real number.
   const splitByCar = useMemo(() => {
-    const map = new Map<number, { revenuePct: number; expensePct: number }>()
+    const map = new Map<number, { revenuePct: number; consignment: ReportConsignment }>()
     consignments.forEach((c) => {
       if (c.car_id != null) {
-        map.set(c.car_id, { revenuePct: ownerRevenuePct(c), expensePct: ownerExpensePct(c) })
+        map.set(c.car_id, { revenuePct: ownerRevenuePct(c), consignment: c })
       }
     })
     return map
@@ -98,10 +98,11 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
   }, [splitByCar])
 
   /** The company's portion of an expense (the owner's share is billed to the owner). */
-  const companyExpense = useCallback((e: Pick<Transaction, 'car_id' | 'amount'>): number => {
+  const companyExpense = useCallback((e: Pick<Transaction, 'car_id' | 'amount' | 'owner_expense_percentage'>): number => {
     const total = Number(e.amount) || 0
     const split = e.car_id != null ? splitByCar.get(e.car_id) : undefined
-    return split ? total * (1 - split.expensePct / 100) : total
+    // The expense's own owner % wins over the contract's general expense %.
+    return split ? total * (1 - expenseOwnerPct(e, split.consignment) / 100) : total
   }, [splitByCar])
 
   // Revenue = earned (completed) only, net of consignment owner splits. A/R =

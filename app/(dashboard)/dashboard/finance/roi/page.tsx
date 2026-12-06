@@ -7,7 +7,7 @@ import { carRoi } from '@/lib/finance/car-roi'
 import { todayISO } from '@/lib/finance/revenue'
 import { LOAN_CATEGORIES } from '@/lib/expenses/recurring'
 import { sortCarsOwnedFirst } from '@/lib/fleet/ownership'
-import { splitConsignment, ownerRevenuePct, ownerExpensePct, hasCustomExpensePct } from '@/lib/consignments/split'
+import { splitConsignment, ownerRevenuePct, ownerExpensePct, ownerExpenseAmount, hasCustomExpensePct } from '@/lib/consignments/split'
 
 function fmt(n: number) {
   const abs = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -29,7 +29,7 @@ export default async function ROIPage() {
     supabase.from('cars').select('id, make, model, model_full, daily_rate').eq('tenant_id', tenantId),
     supabase.from('car_services').select('car_id, cost, transaction_id').eq('tenant_id', tenantId),
     supabase.from('consignments').select('car_id, owner_percentage, owner_expense_percentage, owner_name').eq('tenant_id', tenantId),
-    supabase.from('transactions').select('id, amount, category, car_id').eq('tenant_id', tenantId),
+    supabase.from('transactions').select('id, amount, category, car_id, owner_expense_percentage').eq('tenant_id', tenantId),
     supabase.from('car_financing').select('*').eq('tenant_id', tenantId),
   ])
 
@@ -85,11 +85,24 @@ export default async function ROIPage() {
   // Owner payout on a consigned car = owner's revenue cut minus owner's share
   // of that car's expenses (maintenance + other). Negative = owner owes éPure.
   const consignmentByCar = new Map(consignmentRows.map((con) => [con.car_id, con]))
+  // Owner's $ share of expenses is summed per expense so a per-expense owner %
+  // (e.g. title transfer) wins over the contract's general expense %. Maintenance
+  // mirrored into transactions is counted through its mirror row; any service
+  // with no mirror uses the contract %.
+  const ownerExpensesOf = (id: number): number => {
+    const consignment = consignmentByCar.get(id)
+    if (!consignment) return 0
+    const fromTx = opTx.filter((t) => t.car_id === id).reduce((s, t) => s + ownerExpenseAmount(t, consignment), 0)
+    const unmirroredSvc = serviceRows
+      .filter((sv) => sv.car_id === id && sv.transaction_id == null)
+      .reduce((s, sv) => s + (Number(sv.cost) || 0), 0)
+    return fromTx + unmirroredSvc * (ownerExpensePct(consignment) / 100)
+  }
   const ownerPayoutOf = (id: number): number => {
     const consignment = consignmentByCar.get(id)
     if (!consignment) return 0
     const carExpenses = (maintenanceMap[id] ?? 0) + (transactionExpenseMap[id] ?? 0)
-    return splitConsignment(revenueMap[id] ?? 0, carExpenses, consignment).ownerShare
+    return splitConsignment(revenueMap[id] ?? 0, carExpenses, consignment, ownerExpensesOf(id)).ownerShare
   }
   const fleetOwnerPayouts = sorted.reduce((s, c) => s + ownerPayoutOf(c.id), 0)
   const generalExpenses = opTx.filter(t => t.car_id == null).reduce((s, t) => s + (Number(t.amount) || 0), 0)

@@ -48,7 +48,7 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
     { data: consignments },
   ] = await Promise.all([
     supabase.from('reservations').select('car_id, pickup_date, return_date, status, total_amount').eq('tenant_id', tenantId),
-    supabase.from('transactions').select('transaction_date, type, category, amount, car_id').eq('tenant_id', tenantId),
+    supabase.from('transactions').select('transaction_date, type, category, amount, car_id, owner_expense_percentage').eq('tenant_id', tenantId),
     supabase.from('car_financing').select('car_id, purchase_price, loan_amount, loan_apr, loan_term_months, loan_first_payment_date, current_value').eq('tenant_id', tenantId),
     supabase.from('recurring_expenses').select('amount, frequency, active, end_date').eq('tenant_id', tenantId),
     supabase.from('cars').select('id, make, model, model_full').eq('tenant_id', tenantId),

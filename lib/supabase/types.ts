@@ -240,6 +240,8 @@ export interface Transaction {
   tenant_id: string | null
   /** Path in the private `expense-receipts` bucket. */
   receipt_path?: string | null
+  /** Consigned car only: owner's share of THIS expense (%). NULL = consignment's general expense %. */
+  owner_expense_percentage?: number | null
 }
 
 export interface CarService {

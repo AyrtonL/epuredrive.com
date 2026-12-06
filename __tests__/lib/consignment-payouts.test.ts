@@ -103,6 +103,37 @@ describe('computeCarPayout', () => {
     expect(out.epureShare).toBe(300)  // 400 − 100
   })
 
+  it('a per-expense owner % overrides the general expense % (Marcelo: 50% + title 100%)', () => {
+    // Real case, car #59: insurance $70 at the general 50%, title transfer
+    // $820.92 with its own owner %.
+    const out = computeCarPayout(
+      con({ owner_percentage: 40, owner_expense_percentage: 50 }),
+      [],
+      [
+        tx({ id: 'ins', amount: 70, category: 'insurance' }),
+        tx({ id: 'title', amount: 820.92, category: 'registration', owner_expense_percentage: '100' as unknown as number }),
+      ],
+      WIDE_FROM, WIDE_TO
+    )
+    expect(out.expenses).toBeCloseTo(890.92)
+    expect(out.ownerExpenses).toBeCloseTo(35 + 820.92)
+    expect(out.ownerShare).toBeCloseTo(-855.92)
+    expect(out.epureShare).toBeCloseTo(-35)
+    expect(out.ownerShare + out.epureShare).toBeCloseTo(-890.92)
+  })
+
+  it('a per-expense override of 0% leaves that expense fully on éPure', () => {
+    const out = computeCarPayout(
+      con({ owner_percentage: 70, owner_expense_percentage: 50 }),
+      [res({ total_amount: 1000, status: 'completed' })],
+      [tx({ amount: 100 }), tx({ id: 'b', amount: 200, owner_expense_percentage: 0 })],
+      WIDE_FROM, WIDE_TO
+    )
+    expect(out.ownerExpenses).toBe(50)
+    expect(out.ownerShare).toBe(650)  // 700 − 50
+    expect(out.epureShare).toBe(50)   // 300 − 50 − 200
+  })
+
   it('ignores loan principal and expenses outside the period', () => {
     const out = computeCarPayout(
       con({ owner_percentage: 50 }),

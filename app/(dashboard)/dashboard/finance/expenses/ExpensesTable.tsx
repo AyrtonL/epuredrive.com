@@ -4,7 +4,7 @@ import { useState, useTransition, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Transaction, Car } from '@/lib/supabase/types'
 import { deleteTransaction, bulkCreateTransactions } from './actions'
-import ExpenseModal from './ExpenseModal'
+import ExpenseModal, { type ConsignmentSplitInfo } from './ExpenseModal'
 import { todayISO } from '@/lib/finance/revenue'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
@@ -18,9 +18,10 @@ const PAGE_SIZE = 15
 interface Props {
   expenses: Transaction[]
   cars: Car[]
+  consignments?: ConsignmentSplitInfo[]
 }
 
-export default function ExpensesTable({ expenses, cars }: Props) {
+export default function ExpensesTable({ expenses, cars, consignments = [] }: Props) {
   const router = useRouter()
   const toast = useToast()
   const [filter, setFilter] = useState('')
@@ -29,6 +30,8 @@ export default function ExpensesTable({ expenses, cars }: Props) {
   const [page, setPage] = useState(1)
   const [modalOpen, setModalOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<Transaction | null>(null)
+
+  const splitByCar = useMemo(() => new Map(consignments.map((c) => [c.carId, c])), [consignments])
 
   const carMap = useMemo(() => {
     return Object.fromEntries(cars.map((c) => [c.id, `${carDisplayName(c)}`]))
@@ -229,6 +232,12 @@ export default function ExpensesTable({ expenses, cars }: Props) {
                     </td>
                     <td data-badge className="py-4 pr-4 text-white font-medium">
                       {formatMoney(e.amount)}
+                      {e.car_id != null && splitByCar.has(e.car_id) && (
+                        <OwnerPctBadge
+                          custom={e.owner_expense_percentage != null}
+                          pct={e.owner_expense_percentage != null ? Number(e.owner_expense_percentage) : splitByCar.get(e.car_id)!.expensePct}
+                        />
+                      )}
                     </td>
                     <td data-label="Receipt" className="py-4 pr-4 text-xs">
                       {e.receipt_path ? (
@@ -298,7 +307,19 @@ export default function ExpensesTable({ expenses, cars }: Props) {
         onClose={() => setModalOpen(false)} 
         expense={editingExpense}
         cars={cars}
+        consignments={consignments}
       />
+    </div>
+  )
+}
+
+function OwnerPctBadge({ pct, custom }: { pct: number; custom: boolean }) {
+  return (
+    <div
+      className={`text-[10px] font-semibold mt-0.5 ${custom ? 'text-amber-300/80' : 'text-white/40'}`}
+      title={custom ? 'Custom owner % for this expense' : "Consignment's general expense %"}
+    >
+      Owner {pct}%{custom ? ' · custom' : ''}
     </div>
   )
 }

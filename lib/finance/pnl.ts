@@ -14,8 +14,8 @@
 //
 // Consigned cars: the owner's split is a cost line ("owner payouts"). Each
 // completed rental adds owner_percentage of it; each expense on that car takes
-// back owner_expense_percentage of it (the owner pays their share of the
-// car's costs). Same formula as lib/consignments/split.ts.
+// back the owner's % of it — the expense's own owner_expense_percentage when
+// set, else the contract's (the owner pays their share of the car's costs). Same formula as lib/consignments/split.ts.
 
 import { loanStatus, type LoanTerms } from '@/lib/finance/car-roi'
 import { revenueBucket } from '@/lib/finance/revenue'
@@ -25,7 +25,7 @@ import {
   LOAN_PRINCIPAL_CATEGORY,
   type RecurringFrequency,
 } from '@/lib/expenses/recurring'
-import { ownerExpensePct, ownerRevenuePct, type ConsignmentPcts } from '@/lib/consignments/split'
+import { ownerExpensePct, ownerRevenuePct, pct, type ConsignmentPcts } from '@/lib/consignments/split'
 
 export interface PnlReservation {
   car_id: number | null
@@ -41,6 +41,8 @@ export interface PnlTransaction {
   category: string | null
   amount: number | string | null
   car_id: number | null
+  /** Consigned car: owner's % of this expense (overrides the contract's expense %) */
+  owner_expense_percentage?: number | string | null
 }
 
 export interface PnlFinancing {
@@ -292,8 +294,9 @@ export function buildPnl(input: BuildPnlInput): PnlReport {
     // The owner of a consigned car carries their share of its expenses.
     const split = t.car_id != null ? splitByCar.get(t.car_id) : undefined
     if (split) {
-      m.ownerPayouts -= amount * split.exp
-      if (car) car.ownerPayout -= amount * split.exp
+      const ownerPart = amount * (pct(t.owner_expense_percentage) != null ? pct(t.owner_expense_percentage)! / 100 : split.exp)
+      m.ownerPayouts -= ownerPart
+      if (car) car.ownerPayout -= ownerPart
     }
     if (car) {
       if (group === 'maintenance') car.maintenance += amount

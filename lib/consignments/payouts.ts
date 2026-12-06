@@ -8,7 +8,7 @@
 import type { Consignment, ConsignmentOwner, Reservation, Transaction } from '@/lib/supabase/types'
 import { isEarned, revenueBucket, overlapsRange } from '@/lib/finance/revenue'
 import { isOperatingExpense } from '@/lib/expenses/recurring'
-import { ownerExpensePct, ownerRevenuePct, splitConsignment } from '@/lib/consignments/split'
+import { ownerExpenseAmount, ownerExpensePct, ownerRevenuePct, splitConsignment } from '@/lib/consignments/split'
 
 const WIDE_FROM = '0001-01-01'
 const WIDE_TO = '9999-12-31'
@@ -76,15 +76,16 @@ export function computeCarPayout(
     .filter((r) => revenueBucket(r.status) === 'active')
     .reduce((s, r) => s + num(r.total_amount), 0)
 
-  const carExpenses = expenses
-    .filter((e) => {
-      if (e.car_id !== carId || !isOperatingExpense(e)) return false
-      const d = e.transaction_date ?? ''
-      return d >= from && d <= to
-    })
-    .reduce((s, e) => s + num(e.amount), 0)
+  const carTx = expenses.filter((e) => {
+    if (e.car_id !== carId || !isOperatingExpense(e)) return false
+    const d = e.transaction_date ?? ''
+    return d >= from && d <= to
+  })
+  const carExpenses = carTx.reduce((s, e) => s + num(e.amount), 0)
+  // Each expense uses its own owner % when set, else the contract's expense %.
+  const ownerExpenses = carTx.reduce((s, e) => s + ownerExpenseAmount(e, consignment), 0)
 
-  const split = splitConsignment(earnedGross, carExpenses, consignment)
+  const split = splitConsignment(earnedGross, carExpenses, consignment, ownerExpenses)
   return {
     consignment,
     ownerPct,

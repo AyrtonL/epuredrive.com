@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { ConsignmentOwner } from '@/lib/supabase/types'
 import { createOwner, updateOwner, type OwnerInput } from './actions'
 import ModalPortal from '@/components/ui/ModalPortal'
+import PercentPicker from '@/components/ui/PercentPicker'
 
 interface Props {
   isOpen: boolean
@@ -95,15 +96,16 @@ export default function OwnerModal({ isOpen, onClose, owner }: Props) {
               </div>
               <div className="space-y-1">
                 <label className={labelCls}>Default Expense Share %</label>
-                <input type="number" min="0" max="100" step="1"
-                  placeholder={`Same as revenue (${form.default_percentage ?? 70})`}
-                  value={form.default_expense_percentage ?? ''}
-                  onChange={e => setForm({ ...form, default_expense_percentage: e.target.value === '' ? null : Number(e.target.value) })}
-                  className={inputCls} />
+                <PercentPicker
+                  value={form.default_expense_percentage}
+                  onChange={(v) => setForm({ ...form, default_expense_percentage: v })}
+                  defaultLabel={`Same as revenue (${form.default_percentage ?? 70}%)`}
+                  className={inputCls}
+                />
               </div>
             </div>
             <p className="text-[11px] text-white/40 -mt-2">
-              Owner&apos;s share of rental revenue and of the car&apos;s expenses on new cars. Leave expense share empty to split expenses like revenue.
+              Owner&apos;s share of rental revenue and of the car&apos;s expenses on new cars. Pick “Same as revenue” to split expenses like revenue.
             </p>
 
             <div className="space-y-1">

@@ -6,6 +6,7 @@ import type { Consignment, Car } from '@/lib/supabase/types'
 import { createConsignment, updateConsignment, type ConsignmentInput } from './actions'
 import ModalPortal from '@/components/ui/ModalPortal'
 import DatePicker from '@/components/ui/DatePicker'
+import PercentPicker from '@/components/ui/PercentPicker'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 
 interface Props {
@@ -91,18 +92,19 @@ export default function ConsignmentModal({ isOpen, onClose, ownerId, consignment
                   onChange={e => setForm({ ...form, owner_percentage: Number(e.target.value) })} className={inputCls} />
               </div>
               <div className="space-y-1">
-                <label className={labelCls}>Expense Share %</label>
-                <input type="number" min="0" max="100" step="1"
-                  placeholder={`Same as revenue (${form.owner_percentage ?? 70})`}
-                  value={form.owner_expense_percentage ?? ''}
-                  onChange={e => setForm({ ...form, owner_expense_percentage: e.target.value === '' ? null : Number(e.target.value) })}
-                  className={inputCls} />
+                <label className={labelCls}>Expense Share % (general)</label>
+                <PercentPicker
+                  value={form.owner_expense_percentage}
+                  onChange={(v) => setForm({ ...form, owner_expense_percentage: v })}
+                  defaultLabel={`Same as revenue (${form.owner_percentage ?? 70}%)`}
+                  className={inputCls}
+                />
               </div>
             </div>
             <p className="text-[11px] text-white/40 -mt-2">
               Owner gets the revenue % of every completed rental and pays the expense % of this car&apos;s expenses
-              (maintenance, fuel, insurance…). Example: 70 / 100 = owner keeps 70% of revenue and covers all expenses.
-              Leave expense share empty to split expenses the same as revenue.
+              (maintenance, fuel, insurance…). Example: 62 / 50 = owner keeps 62% of revenue and pays half the expenses.
+              A single expense (e.g. title transfer) can use its own % — set it on that expense.
             </p>
 
             <div className="grid grid-cols-2 gap-4">

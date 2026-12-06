@@ -12,6 +12,8 @@ import { carDisplayName } from '@/lib/utils/car-display-name'
 import { isOperatingExpense, LOAN_PRINCIPAL_CATEGORY } from '@/lib/expenses/recurring'
 import { toRule } from '@/lib/expenses/sync'
 import { fetchConsignedCarIds, sortCarsOwnedFirst } from '@/lib/fleet/ownership'
+import { ownerExpensePct } from '@/lib/consignments/split'
+import type { ConsignmentSplitInfo } from './ExpenseModal'
 
 interface Props {
   searchParams?: { tab?: string }
@@ -22,7 +24,7 @@ export default async function ExpensesPage({ searchParams }: Props) {
   const tab = searchParams?.tab === 'recurring' ? 'recurring' : 'all'
   const today = todayISO()
 
-  const [{ data: transactions }, { data: cars }, { data: rules }, { data: financing }, consignedIds] = await Promise.all([
+  const [{ data: transactions }, { data: cars }, { data: rules }, { data: financing }, consignedIds, { data: consignments }] = await Promise.all([
     supabase.from('transactions').select('*').eq('tenant_id', tenantId).order('transaction_date', { ascending: false }),
     supabase.from('cars').select('id, make, model, model_full, status').eq('tenant_id', tenantId),
     supabase.from('recurring_expenses').select('*').eq('tenant_id', tenantId).order('created_at', { ascending: true }),
@@ -32,7 +34,22 @@ export default async function ExpensesPage({ searchParams }: Props) {
       .eq('tenant_id', tenantId)
       .not('loan_amount', 'is', null),
     fetchConsignedCarIds(supabase, tenantId),
+    supabase
+      .from('consignments')
+      .select('car_id, owner_percentage, owner_expense_percentage, consignment_owners(name)')
+      .eq('tenant_id', tenantId),
   ])
+
+  // car_id -> the consignment's split, for the expense form's "Owner pays" field.
+  const consignmentSplits: ConsignmentSplitInfo[] = (consignments ?? []).map((c) => {
+    const ownerRel = c.consignment_owners as { name: string } | { name: string }[] | null
+    const ownerName = Array.isArray(ownerRel) ? ownerRel[0]?.name : ownerRel?.name
+    return {
+      carId: c.car_id as number,
+      ownerName: ownerName ?? null,
+      expensePct: ownerExpensePct(c),
+    }
+  })
 
   const rows = (transactions as Transaction[]) ?? []
   const carRows = sortCarsOwnedFirst((cars as Car[]) ?? [], consignedIds)
@@ -84,7 +101,7 @@ export default async function ExpensesPage({ searchParams }: Props) {
             today={today}
           />
         ) : (
-          <ExpensesTable expenses={rows} cars={carRows} />
+          <ExpensesTable expenses={rows} cars={carRows} consignments={consignmentSplits} />
         )}
       </div>
     </div>
