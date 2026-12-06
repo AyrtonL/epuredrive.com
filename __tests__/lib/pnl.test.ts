@@ -142,3 +142,41 @@ describe('buildPnl', () => {
     expect(r.breakEven.gap).toBeCloseTo(2250 - r.breakEven.monthlyCashNeed, 5)
   })
 })
+
+describe('buildPnl — consigned cars', () => {
+  const base = { financing: [], recurring: [], cars, from: '2026-08-01', today: '2026-08-31' }
+  const rental = { car_id: 3, pickup_date: '2026-08-02', return_date: '2026-08-05', status: 'completed', total_amount: 1000 }
+  const expense = { transaction_date: '2026-08-10', type: 'expense', category: 'maintenance', amount: 200, car_id: 3 }
+
+  it('charges the owner split net of the owner share of expenses', () => {
+    const r = buildPnl({ ...base, reservations: [rental], transactions: [expense],
+      consignments: [{ car_id: 3, owner_percentage: '70.00' }] })
+    // owner: 700 − 140 = 560; company: 1000 − 200 − 560 = 240
+    expect(r.totals.ownerPayouts).toBeCloseTo(560)
+    expect(r.totals.operatingProfit).toBeCloseTo(240)
+    const car = r.cars.find((c) => c.carId === 3)!
+    expect(car.ownerPayout).toBeCloseTo(560)
+    expect(car.operatingNet).toBeCloseTo(240)
+  })
+
+  it('applies a separate expense % (owner pays 100% of expenses)', () => {
+    const r = buildPnl({ ...base, reservations: [rental], transactions: [expense],
+      consignments: [{ car_id: 3, owner_percentage: 70, owner_expense_percentage: 100 }] })
+    expect(r.totals.ownerPayouts).toBeCloseTo(500) // 700 − 200
+    expect(r.totals.operatingProfit).toBeCloseTo(300)
+  })
+
+  it('expenses with no revenue: owner payout goes negative (owner owes)', () => {
+    const r = buildPnl({ ...base, reservations: [], transactions: [{ ...expense, amount: 890.92 }],
+      consignments: [{ car_id: 3, owner_percentage: 40 }] })
+    expect(r.totals.ownerPayouts).toBeCloseTo(-356.368)
+    expect(r.totals.operatingProfit).toBeCloseTo(-534.552)
+  })
+
+  it('owned cars are untouched', () => {
+    const r = buildPnl({ ...base, reservations: [{ ...rental, car_id: 1 }], transactions: [{ ...expense, car_id: 1 }],
+      consignments: [{ car_id: 3, owner_percentage: 70 }] })
+    expect(r.totals.ownerPayouts).toBe(0)
+    expect(r.totals.operatingProfit).toBe(800)
+  })
+})

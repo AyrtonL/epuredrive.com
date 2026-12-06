@@ -45,6 +45,7 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
     { data: recurring },
     { data: cars },
     consignedIds,
+    { data: consignments },
   ] = await Promise.all([
     supabase.from('reservations').select('car_id, pickup_date, return_date, status, total_amount').eq('tenant_id', tenantId),
     supabase.from('transactions').select('transaction_date, type, category, amount, car_id').eq('tenant_id', tenantId),
@@ -52,6 +53,7 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
     supabase.from('recurring_expenses').select('amount, frequency, active, end_date').eq('tenant_id', tenantId),
     supabase.from('cars').select('id, make, model, model_full').eq('tenant_id', tenantId),
     fetchConsignedCarIds(supabase, tenantId),
+    supabase.from('consignments').select('car_id, owner_percentage, owner_expense_percentage').eq('tenant_id', tenantId),
   ])
 
   // "All time" starts at the first month with a rental or an expense.
@@ -68,6 +70,7 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
     financing: financing ?? [],
     recurring: recurring ?? [],
     cars: (cars ?? []).map((c) => ({ id: c.id as number, name: carDisplayName(c) })),
+    consignments: consignments ?? [],
     from,
     today,
   })
@@ -78,7 +81,7 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
 
   const summary = [
     { label: 'Earned revenue', value: fmt(totals.revenue), color: 'text-white', note: totals.inProgress > 0 ? `+ ${fmt(totals.inProgress)} on rentals in progress` : 'Completed rentals' },
-    { label: 'Operating profit', value: fmt(totals.operatingProfit), color: tone(totals.operatingProfit), note: 'Revenue − maintenance, insurance, interest, other' },
+    { label: 'Operating profit', value: fmt(totals.operatingProfit), color: tone(totals.operatingProfit), note: totals.ownerPayouts !== 0 ? `After ${fmt(totals.ownerPayouts)} to consignment owners` : 'Revenue − maintenance, insurance, interest, other' },
     { label: 'Cash flow', value: fmt(totals.cashFlow), color: tone(totals.cashFlow), note: `After ${fmt(totals.principal)} of loan principal` },
     { label: 'Monthly break-even', value: fmt(breakEven.monthlyCashNeed), color: 'text-white', note: breakEven.monthsUsed.length ? `Avg revenue ${fmt(breakEven.avgRevenue)}/mo (last ${breakEven.monthsUsed.length} closed)` : 'Not enough closed months yet' },
   ]
@@ -154,6 +157,7 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
                   <th className="px-4 py-3 text-right">Insurance</th>
                   <th className="px-4 py-3 text-right">Interest</th>
                   <th className="px-4 py-3 text-right">Other</th>
+                  {totals.ownerPayouts !== 0 && <th className="px-4 py-3 text-right">Owner payouts</th>}
                   <th className="px-4 py-3 text-right">Operating</th>
                   <th className="px-4 py-3 text-right">Principal</th>
                   <th className="px-4 py-3 text-right">Cash flow</th>
@@ -171,6 +175,9 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
                     <td data-label="Insurance" className="px-4 py-3 text-right text-white/65">{m.insurance ? fmt(m.insurance) : '—'}</td>
                     <td data-label="Interest" className="px-4 py-3 text-right text-white/65">{m.interest ? fmt(m.interest) : '—'}</td>
                     <td data-label="Other" className="px-4 py-3 text-right text-white/65">{m.other ? fmt(m.other) : '—'}</td>
+                    {totals.ownerPayouts !== 0 && (
+                      <td data-label="Owner payouts" className="px-4 py-3 text-right text-orange-400/80">{m.ownerPayouts ? fmt(m.ownerPayouts) : '—'}</td>
+                    )}
                     <td data-label="Operating" className={`px-4 py-3 text-right font-bold ${tone(m.operatingProfit)}`}>{fmt(m.operatingProfit)}</td>
                     <td data-label="Principal" className="px-4 py-3 text-right text-white/65">{m.principal ? fmt(m.principal) : '—'}</td>
                     <td data-label="Cash flow" className={`px-4 py-3 text-right font-bold ${tone(m.cashFlow)}`}>{fmt(m.cashFlow)}</td>
@@ -194,6 +201,7 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
                     <th className="px-4 py-3 text-right">$/day</th>
                     <th className="px-4 py-3 text-right">Maint.</th>
                     <th className="px-4 py-3 text-right">Interest</th>
+                    {totals.ownerPayouts !== 0 && <th className="px-4 py-3 text-right">Owner split</th>}
                     <th className="px-4 py-3 text-right">Operating net</th>
                     <th className="px-4 py-3 text-right">Loan / mo</th>
                     <th className="px-4 py-3 text-right">Value</th>
@@ -212,6 +220,11 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
                       <td data-label="$/day" className="px-4 py-3 text-right text-white/65">{fmt(c.revenuePerDay)}</td>
                       <td data-label="Maintenance" className="px-4 py-3 text-right text-white/65">{c.maintenance ? fmt(c.maintenance) : '—'}</td>
                       <td data-label="Interest" className="px-4 py-3 text-right text-white/65">{c.interest ? fmt(c.interest) : '—'}</td>
+                      {totals.ownerPayouts !== 0 && (
+                        <td data-label="Owner split" className="px-4 py-3 text-right text-orange-400/80" title={c.ownerPayout < 0 ? 'Owner owes their share of expenses' : undefined}>
+                          {c.ownerPayout ? fmt(c.ownerPayout) : '—'}
+                        </td>
+                      )}
                       <td data-label="Operating net" className={`px-4 py-3 text-right font-bold ${tone(c.operatingNet)}`}>{fmt(c.operatingNet)}</td>
                       <td data-label="Loan / mo" className="px-4 py-3 text-right text-white/65">{fmt(c.monthlyPayment)}</td>
                       <td data-label="Value" className="px-4 py-3 text-right text-white/65">{fmt(c.currentValue)}</td>
@@ -235,7 +248,8 @@ export default async function PnlPage({ searchParams }: { searchParams: SearchPa
           <p className="text-[11px] text-white/40 leading-relaxed">
             Revenue counts completed rentals in the month they ended; rentals still out show as “in progress”. Costs come from
             Expenses (maintenance logged on a vehicle is included there automatically). Loan principal is cash, not a cost, so it
-            only affects cash flow. Equity uses the current value and loan terms from each vehicle’s financing details.
+            only affects cash flow. Consigned cars pay their owner a revenue split minus the owner’s share of that car’s
+            expenses (a negative owner payout means the owner owes it). Equity uses the current value and loan terms from each vehicle’s financing details.
             Depreciation is not deducted.
           </p>
         </>

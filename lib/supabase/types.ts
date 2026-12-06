@@ -205,6 +205,8 @@ export interface ConsignmentOwner {
   email: string | null
   phone: string | null
   default_percentage: number | null
+  /** Owner's default share of expenses (%). NULL = same as default_percentage. */
+  default_expense_percentage?: number | null
   notes: string | null
   created_at?: string | null
 }
@@ -218,6 +220,8 @@ export interface Consignment {
   owner_email: string | null
   owner_phone: string | null
   owner_percentage: number | null
+  /** Owner's share of this car's expenses (%). NULL = same as owner_percentage. */
+  owner_expense_percentage?: number | null
   contract_start: string | null
   contract_end: string | null
   notes: string | null

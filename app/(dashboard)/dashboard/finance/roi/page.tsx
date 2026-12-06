@@ -7,6 +7,7 @@ import { carRoi } from '@/lib/finance/car-roi'
 import { todayISO } from '@/lib/finance/revenue'
 import { LOAN_CATEGORIES } from '@/lib/expenses/recurring'
 import { sortCarsOwnedFirst } from '@/lib/fleet/ownership'
+import { splitConsignment, ownerRevenuePct, ownerExpensePct, hasCustomExpensePct } from '@/lib/consignments/split'
 
 function fmt(n: number) {
   const abs = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -27,7 +28,7 @@ export default async function ROIPage() {
     supabase.from('reservations').select('car_id, total_amount, status').eq('tenant_id', tenantId).eq('status', 'completed'),
     supabase.from('cars').select('id, make, model, model_full, daily_rate').eq('tenant_id', tenantId),
     supabase.from('car_services').select('car_id, cost, transaction_id').eq('tenant_id', tenantId),
-    supabase.from('consignments').select('car_id, owner_percentage, owner_name').eq('tenant_id', tenantId),
+    supabase.from('consignments').select('car_id, owner_percentage, owner_expense_percentage, owner_name').eq('tenant_id', tenantId),
     supabase.from('transactions').select('id, amount, category, car_id').eq('tenant_id', tenantId),
     supabase.from('car_financing').select('*').eq('tenant_id', tenantId),
   ])
@@ -81,11 +82,16 @@ export default async function ROIPage() {
   // Fleet-wide totals
   const fleetGross = Object.values(revenueMap).reduce((s, v) => s + v, 0)
   const fleetMaint = Object.values(maintenanceMap).reduce((s, v) => s + v, 0)
-  const fleetOwnerPayouts = sorted.reduce((s, c) => {
-    const gross = revenueMap[c.id] ?? 0
-    const consignment = consignmentRows.find((con) => con.car_id === c.id)
-    return s + (consignment?.owner_percentage ? gross * (consignment.owner_percentage / 100) : 0)
-  }, 0)
+  // Owner payout on a consigned car = owner's revenue cut minus owner's share
+  // of that car's expenses (maintenance + other). Negative = owner owes éPure.
+  const consignmentByCar = new Map(consignmentRows.map((con) => [con.car_id, con]))
+  const ownerPayoutOf = (id: number): number => {
+    const consignment = consignmentByCar.get(id)
+    if (!consignment) return 0
+    const carExpenses = (maintenanceMap[id] ?? 0) + (transactionExpenseMap[id] ?? 0)
+    return splitConsignment(revenueMap[id] ?? 0, carExpenses, consignment).ownerShare
+  }
+  const fleetOwnerPayouts = sorted.reduce((s, c) => s + ownerPayoutOf(c.id), 0)
   const generalExpenses = opTx.filter(t => t.car_id == null).reduce((s, t) => s + (Number(t.amount) || 0), 0)
   const fleetNet = fleetGross - fleetMaint - fleetOwnerPayouts - generalExpenses - Object.values(transactionExpenseMap).reduce((s, v) => s + v, 0)
 
@@ -167,12 +173,13 @@ export default async function ROIPage() {
                 const gross = revenueMap[c.id] ?? 0
                 const maint = maintenanceMap[c.id] ?? 0
 
-                const consignment = consignmentRows.find((con) => con.car_id === c.id)
-                let ownerPayout = 0
-
-                if (consignment?.owner_percentage) {
-                  ownerPayout = gross * (consignment.owner_percentage / 100)
-                }
+                const consignment = consignmentByCar.get(c.id)
+                const ownerPayout = ownerPayoutOf(c.id)
+                const splitLabel = consignment
+                  ? hasCustomExpensePct(consignment)
+                    ? `${ownerRevenuePct(consignment)}% rev · ${ownerExpensePct(consignment)}% exp`
+                    : `${ownerRevenuePct(consignment)}%`
+                  : ''
 
                 const otherExp = transactionExpenseMap[c.id] ?? 0
                 const netProfit = gross - maint - ownerPayout - otherExp
@@ -193,7 +200,11 @@ export default async function ROIPage() {
                       {maint > 0 ? `-${fmt(maint)}` : '—'}
                     </td>
                     <td data-label="Owner split" className="px-6 py-4 text-orange-400/80">
-                      {ownerPayout > 0 ? `-${fmt(ownerPayout)} (${consignment?.owner_percentage}%)` : '—'}
+                      {!consignment || ownerPayout === 0
+                        ? '—'
+                        : ownerPayout > 0
+                          ? `-${fmt(ownerPayout)} (${splitLabel})`
+                          : `+${fmt(-ownerPayout)} owed by owner (${splitLabel})`}
                     </td>
                     <td data-label="Net profit" className={`px-6 py-4 font-bold bg-white/[0.02] max-md:bg-transparent max-md:text-base group-hover:bg-transparent transition-colors ${netProfit >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                       {fmt(netProfit)}

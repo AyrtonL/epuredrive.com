@@ -1,23 +1,32 @@
 // lib/consignments/payouts.ts
 //
 // Pure payout math for consignments. Groups cars by owner and computes each
-// owner's share of NET COMPLETED revenue, per the app-wide revenue policy.
-// Active rentals are reported separately as "in progress", never in the payout.
+// owner's share of COMPLETED revenue minus their share of the car's expenses
+// (see lib/consignments/split.ts). Active rentals are reported separately as
+// "in progress", never in the payout.
 
 import type { Consignment, ConsignmentOwner, Reservation, Transaction } from '@/lib/supabase/types'
 import { isEarned, revenueBucket, overlapsRange } from '@/lib/finance/revenue'
 import { isOperatingExpense } from '@/lib/expenses/recurring'
+import { ownerExpensePct, ownerRevenuePct, splitConsignment } from '@/lib/consignments/split'
 
 const WIDE_FROM = '0001-01-01'
 const WIDE_TO = '9999-12-31'
 
 export interface CarPayout {
   consignment: Consignment
+  /** Owner's share of revenue (%) */
   ownerPct: number
+  /** Owner's share of expenses (%) — equals ownerPct unless set separately */
+  ownerExpensePct: number
   earnedGross: number
   activeGross: number
   expenses: number
+  /** earnedGross − expenses (can be negative) */
   net: number
+  /** Owner's portion of the expenses */
+  ownerExpenses: number
+  /** Owner's revenue cut minus their expense cut; negative = owner owes */
   ownerShare: number
   epureShare: number
   activeOwnerShare: number
@@ -28,6 +37,7 @@ export interface OwnerGroup {
   cars: CarPayout[]
   totalEarnedGross: number
   totalExpenses: number
+  totalOwnerExpenses: number
   totalOwnerShare: number
   totalEpureShare: number
   totalActiveOwnerShare: number
@@ -52,7 +62,8 @@ export function computeCarPayout(
   to: string
 ): CarPayout {
   // Supabase returns `numeric` as a string; coerce to a real number (preserve 0).
-  const ownerPct = consignment.owner_percentage == null ? 70 : Number(consignment.owner_percentage)
+  const ownerPct = ownerRevenuePct(consignment)
+  const expPct = ownerExpensePct(consignment)
   const carId = consignment.car_id
 
   const forCar = reservations.filter(
@@ -73,16 +84,18 @@ export function computeCarPayout(
     })
     .reduce((s, e) => s + num(e.amount), 0)
 
-  const net = Math.max(0, earnedGross - carExpenses)
+  const split = splitConsignment(earnedGross, carExpenses, consignment)
   return {
     consignment,
     ownerPct,
+    ownerExpensePct: expPct,
     earnedGross,
     activeGross,
     expenses: carExpenses,
-    net,
-    ownerShare: (net * ownerPct) / 100,
-    epureShare: (net * (100 - ownerPct)) / 100,
+    net: earnedGross - carExpenses,
+    ownerExpenses: split.ownerExpenses,
+    ownerShare: split.ownerShare,
+    epureShare: split.epureShare,
     activeOwnerShare: (activeGross * ownerPct) / 100,
   }
 }
@@ -108,6 +121,7 @@ export function groupOwnerPayouts(input: PayoutInput): OwnerGroup[] {
       cars,
       totalEarnedGross: cars.reduce((s, c) => s + c.earnedGross, 0),
       totalExpenses: cars.reduce((s, c) => s + c.expenses, 0),
+      totalOwnerExpenses: cars.reduce((s, c) => s + c.ownerExpenses, 0),
       totalOwnerShare: cars.reduce((s, c) => s + c.ownerShare, 0),
       totalEpureShare: cars.reduce((s, c) => s + c.epureShare, 0),
       totalActiveOwnerShare: cars.reduce((s, c) => s + c.activeOwnerShare, 0),

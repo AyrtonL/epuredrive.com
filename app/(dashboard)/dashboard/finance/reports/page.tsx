@@ -10,7 +10,7 @@ export default async function ReportsPage() {
     supabase.from('reservations').select('*').eq('tenant_id', tenantId),
     supabase.from('transactions').select('*').eq('tenant_id', tenantId).order('transaction_date', { ascending: false }),
     supabase.from('cars').select('id, make, model, model_full').eq('tenant_id', tenantId),
-    supabase.from('consignments').select('car_id, owner_percentage').eq('tenant_id', tenantId),
+    supabase.from('consignments').select('car_id, owner_percentage, owner_expense_percentage').eq('tenant_id', tenantId),
   ])
 
   return (
@@ -20,7 +20,7 @@ export default async function ReportsPage() {
         reservations={(reservations as Reservation[]) ?? []}
         expenses={(transactions as Transaction[]) ?? []}
         cars={(cars as Pick<Car, 'id' | 'make' | 'model' | 'model_full'>[]) ?? []}
-        consignments={(consignments as Pick<Consignment, 'car_id' | 'owner_percentage'>[]) ?? []}
+        consignments={(consignments as Pick<Consignment, 'car_id' | 'owner_percentage' | 'owner_expense_percentage'>[]) ?? []}
       />
     </div>
   )

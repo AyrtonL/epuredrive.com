@@ -15,22 +15,27 @@ interface Props {
   consignment?: Consignment | null
   cars: Car[]
   defaultPercentage?: number | null
+  defaultExpensePercentage?: number | null
 }
 
 const inputCls =
   'w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white'
 const labelCls = 'text-[11px] font-bold text-white/50 uppercase tracking-widest'
 
-export default function ConsignmentModal({ isOpen, onClose, ownerId, consignment, cars, defaultPercentage }: Props) {
+/** Empty input → null ("same as revenue split"); keeps a real 0. */
+const pctOrNull = (v: unknown): number | null =>
+  v == null || v === '' || !Number.isFinite(Number(v)) ? null : Math.min(100, Math.max(0, Number(v)))
+
+export default function ConsignmentModal({ isOpen, onClose, ownerId, consignment, cars, defaultPercentage, defaultExpensePercentage }: Props) {
   const [isPending, startTransition] = useTransition()
   const [errorStr, setErrorStr] = useState<string | null>(null)
   const router = useRouter()
   const [form, setForm] = useState<Partial<Consignment>>({})
 
   useEffect(() => {
-    setForm(consignment ?? { owner_percentage: defaultPercentage ?? 70 })
+    setForm(consignment ?? { owner_percentage: defaultPercentage ?? 70, owner_expense_percentage: defaultExpensePercentage ?? null })
     setErrorStr(null)
-  }, [consignment, isOpen, defaultPercentage])
+  }, [consignment, isOpen, defaultPercentage, defaultExpensePercentage])
 
   if (!isOpen) return null
   const isEditing = !!consignment
@@ -44,7 +49,8 @@ export default function ConsignmentModal({ isOpen, onClose, ownerId, consignment
     const data: ConsignmentInput = {
       owner_id: ownerId,
       car_id: Number(form.car_id),
-      owner_percentage: Number(form.owner_percentage) || 70,
+      owner_percentage: form.owner_percentage == null ? 70 : Number(form.owner_percentage),
+      owner_expense_percentage: pctOrNull(form.owner_expense_percentage),
       contract_start: form.contract_start || null,
       contract_end: form.contract_end || null,
       notes: form.notes || null,
@@ -78,11 +84,26 @@ export default function ConsignmentModal({ isOpen, onClose, ownerId, consignment
               </select>
             </div>
 
-            <div className="space-y-1">
-              <label className={labelCls}>Owner Split % (e.g. 70 = owner gets 70%)</label>
-              <input type="number" min="0" max="100" step="1" required value={form.owner_percentage ?? 70}
-                onChange={e => setForm({ ...form, owner_percentage: Number(e.target.value) })} className={inputCls} />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className={labelCls}>Revenue Split %</label>
+                <input type="number" min="0" max="100" step="1" required value={form.owner_percentage ?? 70}
+                  onChange={e => setForm({ ...form, owner_percentage: Number(e.target.value) })} className={inputCls} />
+              </div>
+              <div className="space-y-1">
+                <label className={labelCls}>Expense Share %</label>
+                <input type="number" min="0" max="100" step="1"
+                  placeholder={`Same as revenue (${form.owner_percentage ?? 70})`}
+                  value={form.owner_expense_percentage ?? ''}
+                  onChange={e => setForm({ ...form, owner_expense_percentage: e.target.value === '' ? null : Number(e.target.value) })}
+                  className={inputCls} />
+              </div>
             </div>
+            <p className="text-[11px] text-white/40 -mt-2">
+              Owner gets the revenue % of every completed rental and pays the expense % of this car&apos;s expenses
+              (maintenance, fuel, insurance…). Example: 70 / 100 = owner keeps 70% of revenue and covers all expenses.
+              Leave expense share empty to split expenses the same as revenue.
+            </p>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">

@@ -16,6 +16,10 @@ const inputCls =
   'w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white'
 const labelCls = 'text-[11px] font-bold text-white/50 uppercase tracking-widest'
 
+/** Empty input → null ("same as revenue split"); keeps a real 0. */
+const pctOrNull = (v: unknown): number | null =>
+  v == null || v === '' || !Number.isFinite(Number(v)) ? null : Math.min(100, Math.max(0, Number(v)))
+
 export default function OwnerModal({ isOpen, onClose, owner }: Props) {
   const [isPending, startTransition] = useTransition()
   const [errorStr, setErrorStr] = useState<string | null>(null)
@@ -41,6 +45,7 @@ export default function OwnerModal({ isOpen, onClose, owner }: Props) {
       email: form.email || null,
       phone: form.phone || null,
       default_percentage: Number(form.default_percentage) || 70,
+      default_expense_percentage: pctOrNull(form.default_expense_percentage),
       notes: form.notes || null,
     }
     startTransition(async () => {
@@ -82,11 +87,24 @@ export default function OwnerModal({ isOpen, onClose, owner }: Props) {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className={labelCls}>Default Split % (owner&apos;s share on new cars)</label>
-              <input type="number" min="0" max="100" step="1" value={form.default_percentage ?? 70}
-                onChange={e => setForm({ ...form, default_percentage: Number(e.target.value) })} className={inputCls} />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className={labelCls}>Default Revenue Split %</label>
+                <input type="number" min="0" max="100" step="1" value={form.default_percentage ?? 70}
+                  onChange={e => setForm({ ...form, default_percentage: Number(e.target.value) })} className={inputCls} />
+              </div>
+              <div className="space-y-1">
+                <label className={labelCls}>Default Expense Share %</label>
+                <input type="number" min="0" max="100" step="1"
+                  placeholder={`Same as revenue (${form.default_percentage ?? 70})`}
+                  value={form.default_expense_percentage ?? ''}
+                  onChange={e => setForm({ ...form, default_expense_percentage: e.target.value === '' ? null : Number(e.target.value) })}
+                  className={inputCls} />
+              </div>
             </div>
+            <p className="text-[11px] text-white/40 -mt-2">
+              Owner&apos;s share of rental revenue and of the car&apos;s expenses on new cars. Leave expense share empty to split expenses like revenue.
+            </p>
 
             <div className="space-y-1">
               <label className={labelCls}>Notes</label>

@@ -11,6 +11,11 @@
 // transactions alone counts every cost exactly once. Loan principal moves cash
 // but is not a cost: it is excluded from operating profit and subtracted only
 // in cash flow.
+//
+// Consigned cars: the owner's split is a cost line ("owner payouts"). Each
+// completed rental adds owner_percentage of it; each expense on that car takes
+// back owner_expense_percentage of it (the owner pays their share of the
+// car's costs). Same formula as lib/consignments/split.ts.
 
 import { loanStatus, type LoanTerms } from '@/lib/finance/car-roi'
 import { revenueBucket } from '@/lib/finance/revenue'
@@ -20,6 +25,7 @@ import {
   LOAN_PRINCIPAL_CATEGORY,
   type RecurringFrequency,
 } from '@/lib/expenses/recurring'
+import { ownerExpensePct, ownerRevenuePct, type ConsignmentPcts } from '@/lib/consignments/split'
 
 export interface PnlReservation {
   car_id: number | null
@@ -68,7 +74,9 @@ export interface PnlMonth {
   insurance: number
   interest: number
   other: number
-  /** maintenance + insurance + interest + other */
+  /** Consignment owners' net split: revenue cut − their share of expenses */
+  ownerPayouts: number
+  /** maintenance + insurance + interest + other + ownerPayouts */
   costs: number
   operatingProfit: number
   principal: number
@@ -86,7 +94,9 @@ export interface PnlCarRow {
   maintenance: number
   interest: number
   otherCosts: number
-  /** revenue − maintenance − interest − other per-car costs */
+  /** Consigned cars: owner's net split (negative = owner owes); 0 otherwise */
+  ownerPayout: number
+  /** revenue − maintenance − interest − other per-car costs − owner payout */
   operatingNet: number
   principal: number
   monthlyPayment: number | null
@@ -98,6 +108,7 @@ export interface PnlCarRow {
 export interface PnlTotals {
   revenue: number
   costs: number
+  ownerPayouts: number
   operatingProfit: number
   principal: number
   cashFlow: number
@@ -198,6 +209,8 @@ export interface BuildPnlInput {
   from: string
   /** Today, YYYY-MM-DD — the window ends here */
   today: string
+  /** Consignment splits by car (optional — no consignments = no owner payouts) */
+  consignments?: readonly (ConsignmentPcts & { car_id: number | null })[]
   /** Closed months averaged for break-even (default 3) */
   breakEvenMonths?: number
 }
@@ -206,15 +219,23 @@ export function buildPnl(input: BuildPnlInput): PnlReport {
   const { from, today } = input
   const months = monthRange(monthOf(from), monthOf(today))
   const byMonth = new Map<string, PnlMonth>(
-    months.map((m) => [m, { month: m, revenue: 0, maintenance: 0, insurance: 0, interest: 0, other: 0, costs: 0, operatingProfit: 0, principal: 0, cashFlow: 0 }])
+    months.map((m) => [m, { month: m, revenue: 0, maintenance: 0, insurance: 0, interest: 0, other: 0, ownerPayouts: 0, costs: 0, operatingProfit: 0, principal: 0, cashFlow: 0 }])
   )
 
   const carIds = new Set(input.cars.map((c) => c.id))
-  const carAcc = new Map<number, { revenue: number; nights: number; firstPickup: string | null; maintenance: number; interest: number; other: number; principal: number }>()
+  type CarAcc = { revenue: number; nights: number; firstPickup: string | null; maintenance: number; interest: number; other: number; ownerPayout: number; principal: number }
+  const emptyAcc = (): CarAcc => ({ revenue: 0, nights: 0, firstPickup: null, maintenance: 0, interest: 0, other: 0, ownerPayout: 0, principal: 0 })
+  const carAcc = new Map<number, CarAcc>()
   const acc = (id: number) => {
     let a = carAcc.get(id)
-    if (!a) { a = { revenue: 0, nights: 0, firstPickup: null, maintenance: 0, interest: 0, other: 0, principal: 0 }; carAcc.set(id, a) }
+    if (!a) { a = emptyAcc(); carAcc.set(id, a) }
     return a
+  }
+
+  // car_id → owner's revenue / expense fractions for consigned cars.
+  const splitByCar = new Map<number, { rev: number; exp: number }>()
+  for (const c of input.consignments ?? []) {
+    if (c.car_id != null) splitByCar.set(c.car_id, { rev: ownerRevenuePct(c) / 100, exp: ownerExpensePct(c) / 100 })
   }
 
   let inProgress = 0
@@ -245,6 +266,11 @@ export function buildPnl(input: BuildPnlInput): PnlReport {
     const amount = num(r.total_amount)
     m.revenue += amount
     if (r.car_id != null && carIds.has(r.car_id)) acc(r.car_id).revenue += amount
+    const split = r.car_id != null ? splitByCar.get(r.car_id) : undefined
+    if (split) {
+      m.ownerPayouts += amount * split.rev
+      if (carIds.has(r.car_id!)) acc(r.car_id!).ownerPayout += amount * split.rev
+    }
   }
 
   let sharedCosts = 0
@@ -263,6 +289,12 @@ export function buildPnl(input: BuildPnlInput): PnlReport {
       continue
     }
     m[group] += amount
+    // The owner of a consigned car carries their share of its expenses.
+    const split = t.car_id != null ? splitByCar.get(t.car_id) : undefined
+    if (split) {
+      m.ownerPayouts -= amount * split.exp
+      if (car) car.ownerPayout -= amount * split.exp
+    }
     if (car) {
       if (group === 'maintenance') car.maintenance += amount
       else if (group === 'interest') car.interest += amount
@@ -273,7 +305,7 @@ export function buildPnl(input: BuildPnlInput): PnlReport {
   }
 
   for (const m of byMonth.values()) {
-    m.costs = m.maintenance + m.insurance + m.interest + m.other
+    m.costs = m.maintenance + m.insurance + m.interest + m.other + m.ownerPayouts
     m.operatingProfit = m.revenue - m.costs
     m.cashFlow = m.operatingProfit - m.principal
   }
@@ -283,7 +315,7 @@ export function buildPnl(input: BuildPnlInput): PnlReport {
 
   const cars: PnlCarRow[] = input.cars
     .map((c) => {
-      const a = carAcc.get(c.id) ?? { revenue: 0, nights: 0, firstPickup: null, maintenance: 0, interest: 0, other: 0, principal: 0 }
+      const a = carAcc.get(c.id) ?? emptyAcc()
       const f = financingByCar.get(c.id)
       const terms = f ? loanTerms(f) : null
       const loan = terms ? loanStatus(terms, today) : null
@@ -302,7 +334,8 @@ export function buildPnl(input: BuildPnlInput): PnlReport {
         maintenance: a.maintenance,
         interest: a.interest,
         otherCosts: a.other,
-        operatingNet: a.revenue - a.maintenance - a.interest - a.other,
+        ownerPayout: a.ownerPayout,
+        operatingNet: a.revenue - a.maintenance - a.interest - a.other - a.ownerPayout,
         principal: a.principal,
         monthlyPayment: loan && !loan.paidOff ? loan.payment : null,
         currentValue,
@@ -318,6 +351,7 @@ export function buildPnl(input: BuildPnlInput): PnlReport {
   const totals: PnlTotals = {
     revenue: sum('revenue'),
     costs: sum('costs'),
+    ownerPayouts: sum('ownerPayouts'),
     operatingProfit: sum('operatingProfit'),
     principal: sum('principal'),
     cashFlow: sum('cashFlow'),
@@ -329,7 +363,9 @@ export function buildPnl(input: BuildPnlInput): PnlReport {
   // what it has been earning in recent closed months.
   const closed = monthList.filter((m) => m.month < monthOf(today))
   const recent = closed.slice(-(input.breakEvenMonths ?? 3))
-  const avgRevenue = recent.length ? recent.reduce((s, m) => s + m.revenue, 0) / recent.length : 0
+  // Revenue kept after consignment owners are paid — owner payouts are not in
+  // monthlyCashNeed, so they come off the revenue side instead.
+  const avgRevenue = recent.length ? recent.reduce((s, m) => s + m.revenue - m.ownerPayouts, 0) / recent.length : 0
   const avgMaintenance = closed.length ? closed.reduce((s, m) => s + m.maintenance, 0) / closed.length : 0
   const loanPayments = cars.reduce((s, c) => s + (c.monthlyPayment ?? 0), 0)
   const recurring = input.recurring

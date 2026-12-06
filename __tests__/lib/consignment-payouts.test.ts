@@ -65,15 +65,57 @@ describe('computeCarPayout', () => {
     expect(out.activeOwnerShare).toBe(250)    // 500 * 0.50 (informational)
   })
 
-  it('net never goes below zero', () => {
+  it('keeps expenses that exceed revenue: owner share goes negative (owner owes)', () => {
+    // Real case: a consigned car with no rentals yet but $890.92 of expenses.
     const out = computeCarPayout(
-      con({ owner_percentage: 70 }),
-      [res({ total_amount: 100, status: 'completed' })],
-      [tx({ amount: 500 })],
+      con({ owner_percentage: 40 }),
+      [],
+      [tx({ amount: 890.92 })],
       WIDE_FROM, WIDE_TO
     )
-    expect(out.net).toBe(0)
-    expect(out.ownerShare).toBe(0)
+    expect(out.net).toBeCloseTo(-890.92)
+    expect(out.ownerExpenses).toBeCloseTo(356.368)  // 40% of the expenses
+    expect(out.ownerShare).toBeCloseTo(-356.368)    // owner owes their share
+    expect(out.epureShare).toBeCloseTo(-534.552)
+  })
+
+  it('uses a separate expense % when set (owner 70% of revenue, 100% of expenses)', () => {
+    const out = computeCarPayout(
+      con({ owner_percentage: 70, owner_expense_percentage: 100 }),
+      [res({ total_amount: 1000, status: 'completed' })],
+      [tx({ amount: 200 })],
+      WIDE_FROM, WIDE_TO
+    )
+    expect(out.ownerExpensePct).toBe(100)
+    expect(out.ownerExpenses).toBe(200)
+    expect(out.ownerShare).toBe(500)  // 700 − 200
+    expect(out.epureShare).toBe(300)  // 300 − 0
+  })
+
+  it('expense % of 0 means the company absorbs every expense', () => {
+    const out = computeCarPayout(
+      con({ owner_percentage: 60, owner_expense_percentage: '0' as unknown as number }),
+      [res({ total_amount: 1000, status: 'completed' })],
+      [tx({ amount: 100 })],
+      WIDE_FROM, WIDE_TO
+    )
+    expect(out.ownerShare).toBe(600)
+    expect(out.epureShare).toBe(300)  // 400 − 100
+  })
+
+  it('ignores loan principal and expenses outside the period', () => {
+    const out = computeCarPayout(
+      con({ owner_percentage: 50 }),
+      [res({ total_amount: 1000, status: 'completed' })],
+      [
+        tx({ id: 'a', amount: 100 }),
+        tx({ id: 'b', amount: 999, category: 'loan_principal' }),
+        tx({ id: 'c', amount: 999, transaction_date: '2025-01-01' }),
+      ],
+      '2026-06-01', '2026-06-30'
+    )
+    expect(out.expenses).toBe(100)
+    expect(out.ownerShare).toBe(450)
   })
 
   it('respects the period window via overlapsRange', () => {

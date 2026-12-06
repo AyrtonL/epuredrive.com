@@ -14,6 +14,7 @@ import {
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
 import { isOperatingExpense } from '@/lib/expenses/recurring'
+import { ownerRevenuePct, ownerExpensePct } from '@/lib/consignments/split'
 
 interface ReportCar {
   id: number
@@ -22,7 +23,7 @@ interface ReportCar {
   model_full: string | null
 }
 
-type ReportConsignment = Pick<Consignment, 'car_id' | 'owner_percentage'>
+type ReportConsignment = Pick<Consignment, 'car_id' | 'owner_percentage' | 'owner_expense_percentage'>
 
 interface Props {
   reservations: Reservation[]
@@ -76,15 +77,15 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
     })
   }, [expenses, dateFrom, dateTo])
 
-  // Consignment cars only bring in their owner's split as pass-through — the
-  // company's actual revenue on those bookings is just its cut. Map car_id →
-  // owner_percentage so every "revenue" figure below counts the earned share,
-  // not the full tariff, for consigned vehicles.
-  const ownerPctByCar = useMemo(() => {
-    const map = new Map<number, number>()
+  // Consignment cars: the company only keeps its cut of the revenue, and only
+  // pays its cut of the car's expenses — the owner's expense share comes out
+  // of the owner's payout (see lib/consignments/split.ts). Map car_id → both
+  // percentages so every figure below is the company's real number.
+  const splitByCar = useMemo(() => {
+    const map = new Map<number, { revenuePct: number; expensePct: number }>()
     consignments.forEach((c) => {
-      if (c.car_id != null && c.owner_percentage != null) {
-        map.set(c.car_id, Number(c.owner_percentage) || 0)
+      if (c.car_id != null) {
+        map.set(c.car_id, { revenuePct: ownerRevenuePct(c), expensePct: ownerExpensePct(c) })
       }
     })
     return map
@@ -92,10 +93,16 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
 
   const companyAmount = useCallback((r: Pick<Reservation, 'car_id' | 'total_amount'>): number => {
     const total = Number(r.total_amount) || 0
-    if (r.car_id == null) return total
-    const ownerPct = ownerPctByCar.get(r.car_id)
-    return ownerPct ? total * (1 - ownerPct / 100) : total
-  }, [ownerPctByCar])
+    const split = r.car_id != null ? splitByCar.get(r.car_id) : undefined
+    return split ? total * (1 - split.revenuePct / 100) : total
+  }, [splitByCar])
+
+  /** The company's portion of an expense (the owner's share is billed to the owner). */
+  const companyExpense = useCallback((e: Pick<Transaction, 'car_id' | 'amount'>): number => {
+    const total = Number(e.amount) || 0
+    const split = e.car_id != null ? splitByCar.get(e.car_id) : undefined
+    return split ? total * (1 - split.expensePct / 100) : total
+  }, [splitByCar])
 
   // Revenue = earned (completed) only, net of consignment owner splits. A/R =
   // confirmed/pending (booked, unearned) taken from the full non-cancelled set
@@ -105,7 +112,8 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
     .filter((r) => revenueBucket(r.status) === 'upcoming')
     .reduce((s, r) => s + companyAmount(r), 0)
   // Loan principal is debt repayment, not a cost — it's listed but not subtracted.
-  const totalExpenses = filteredExp.filter(isOperatingExpense).reduce((s, e) => s + (Number(e.amount) || 0), 0)
+  // Consigned-car expenses count only the company's share.
+  const totalExpenses = filteredExp.filter(isOperatingExpense).reduce((s, e) => s + companyExpense(e), 0)
   const netProfit = totalRevenue - totalExpenses
   
   // Utilization Logic
@@ -199,13 +207,13 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
         type: 'EXPENSE',
         date: e.transaction_date,
         label: e.description || e.category || 'General Expense',
-        amount: -(Number(e.amount) || 0),
+        amount: -companyExpense(e),
         status: 'PAID',
         color: 'text-red-400'
       }))
     ]
     return combined.sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 15)
-  }, [filteredAllRes, filteredExp, cars, companyAmount])
+  }, [filteredAllRes, filteredExp, cars, companyAmount, companyExpense])
 
   // CSV Export
   function exportCSV() {
@@ -505,7 +513,14 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
                       </span>
                     </td>
                     <td data-primary className="py-4 px-4 text-white/60 font-medium">{e.description || '—'}</td>
-                    <td data-badge className="py-4 px-4 text-right text-red-500 font-bold whitespace-nowrap">{fmt(Number(e.amount) || 0)}</td>
+                    <td data-badge className="py-4 px-4 text-right text-red-500 font-bold whitespace-nowrap">
+                      {fmt(Number(e.amount) || 0)}
+                      {e.car_id != null && splitByCar.has(e.car_id) && (
+                        <div className="text-[10px] text-white/40 font-medium" title="Consigned car — the owner covers the rest">
+                          Company share {fmt(companyExpense(e))}
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

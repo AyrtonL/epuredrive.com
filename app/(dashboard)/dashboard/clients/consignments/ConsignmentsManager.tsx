@@ -20,6 +20,9 @@ interface Props {
 }
 
 const money = (n: number) => formatMoney(n, { cents: false })
+/** Signed money: negative balances read as "-$356" (owner owes). */
+const signedMoney = (n: number) => (n < 0 ? `-${money(-n)}` : money(n))
+const pctNum = (v: unknown): number | null => (v == null || v === '' ? null : Number(v))
 
 export default function ConsignmentsManager({ owners, consignments, cars, reservations, expenses }: Props) {
   const router = useRouter()
@@ -33,6 +36,7 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
   const [carModalOpen, setCarModalOpen] = useState(false)
   const [carOwnerId, setCarOwnerId] = useState<string>('')
   const [carDefaultPct, setCarDefaultPct] = useState<number | null>(70)
+  const [carDefaultExpPct, setCarDefaultExpPct] = useState<number | null>(null)
   const [editingCar, setEditingCar] = useState<Consignment | null>(null)
 
   const carMap = useMemo(
@@ -52,10 +56,10 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
   function openEditOwner(o: ConsignmentOwner) { setEditingOwner(o); setOwnerModalOpen(true) }
 
   function openAddCar(o: ConsignmentOwner) {
-    setCarOwnerId(o.id); setCarDefaultPct(o.default_percentage == null ? 70 : Number(o.default_percentage)); setEditingCar(null); setCarModalOpen(true)
+    setCarOwnerId(o.id); setCarDefaultPct(o.default_percentage == null ? 70 : Number(o.default_percentage)); setCarDefaultExpPct(pctNum(o.default_expense_percentage)); setEditingCar(null); setCarModalOpen(true)
   }
   function openEditCar(o: ConsignmentOwner, c: Consignment) {
-    setCarOwnerId(o.id); setCarDefaultPct(o.default_percentage == null ? 70 : Number(o.default_percentage)); setEditingCar(c); setCarModalOpen(true)
+    setCarOwnerId(o.id); setCarDefaultPct(o.default_percentage == null ? 70 : Number(o.default_percentage)); setCarDefaultExpPct(pctNum(o.default_expense_percentage)); setEditingCar(c); setCarModalOpen(true)
   }
 
   function handleDeleteOwner(o: ConsignmentOwner) {
@@ -114,6 +118,7 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
                   <div className="text-white/40 text-xs mt-1">
                     {g.owner.email || ''}{g.owner.phone ? ` · ${g.owner.phone}` : ''}
                     {g.owner.default_percentage != null ? ` · default ${Number(g.owner.default_percentage)}%` : ''}
+                    {g.owner.default_expense_percentage != null ? ` · ${Number(g.owner.default_expense_percentage)}% of expenses` : ''}
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
@@ -127,11 +132,13 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
               </div>
 
               {/* Combined payout */}
-              <div className="px-6 py-4 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-white/10">
+              <div className="px-6 py-4 grid grid-cols-2 md:grid-cols-6 gap-4 border-b border-white/10">
                 {[
-                  ['Combined Owner Payout', money(g.totalOwnerShare), 'text-emerald-400'],
-                  ["éPure's Share", money(g.totalEpureShare), 'text-blue-400'],
+                  [g.totalOwnerShare < 0 ? 'Owner Owes' : 'Combined Owner Payout', signedMoney(g.totalOwnerShare), g.totalOwnerShare < 0 ? 'text-red-400' : 'text-emerald-400'],
+                  ["éPure's Share", signedMoney(g.totalEpureShare), g.totalEpureShare < 0 ? 'text-red-400' : 'text-blue-400'],
                   ['Completed Revenue', money(g.totalEarnedGross), 'text-white/60'],
+                  ['Total Expenses', g.totalExpenses > 0 ? `-${money(g.totalExpenses)}` : money(0), 'text-red-400/70'],
+                  ["Owner's Expenses", g.totalOwnerExpenses > 0 ? `-${money(g.totalOwnerExpenses)}` : money(0), 'text-red-400/60'],
                   ['In Progress (active)', money(g.totalActiveOwnerShare), 'text-amber-400/70'],
                 ].map(([label, value, cls]) => (
                   <div key={label as string}>
@@ -165,6 +172,9 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
                           <div>
                             <div className="text-[9px] text-white/30 uppercase tracking-widest">Split</div>
                             <div className="text-sm font-bold text-emerald-300">{cp.ownerPct}%</div>
+                            <div className="text-[10px] text-white/40" title="Owner's share of this car's expenses">
+                              {cp.ownerExpensePct}% exp
+                            </div>
                           </div>
                           <div>
                             <div className="text-[9px] text-white/30 uppercase tracking-widest">Completed</div>
@@ -173,10 +183,13 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
                           <div>
                             <div className="text-[9px] text-white/30 uppercase tracking-widest">Expenses</div>
                             <div className="text-sm font-bold text-red-400/60">{cp.expenses > 0 ? `-${money(cp.expenses)}` : money(0)}</div>
+                            {cp.expenses > 0 && (
+                              <div className="text-[10px] text-white/40">owner -{money(cp.ownerExpenses)}</div>
+                            )}
                           </div>
                           <div>
-                            <div className="text-[9px] text-white/30 uppercase tracking-widest">Owner Share</div>
-                            <div className="text-sm font-black text-emerald-400">{money(cp.ownerShare)}</div>
+                            <div className="text-[9px] text-white/30 uppercase tracking-widest">{cp.ownerShare < 0 ? 'Owner Owes' : 'Owner Share'}</div>
+                            <div className={`text-sm font-black ${cp.ownerShare < 0 ? 'text-red-400' : 'text-emerald-400'}`}>{signedMoney(cp.ownerShare)}</div>
                           </div>
                           <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button onClick={() => openEditCar(g.owner, con)}
@@ -202,6 +215,7 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
         onClose={() => setCarModalOpen(false)}
         ownerId={carOwnerId}
         defaultPercentage={carDefaultPct}
+        defaultExpensePercentage={carDefaultExpPct}
         consignment={editingCar}
         cars={selectableCars}
       />
