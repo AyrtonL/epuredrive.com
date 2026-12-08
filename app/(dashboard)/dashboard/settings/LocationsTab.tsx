@@ -9,6 +9,8 @@ interface Props {
   setBusinessHours: (v: string) => void
   googleReviewUrl: string
   setGoogleReviewUrl: (v: string) => void
+  metaPixelId: string
+  setMetaPixelId: (v: string) => void
   locations: PickupLocation[]
   setLocations: (v: PickupLocation[] | ((prev: PickupLocation[]) => PickupLocation[])) => void
 }
@@ -21,6 +23,7 @@ const labelCls = 'text-[11px] font-bold text-white/50 uppercase tracking-widest 
 export default function LocationsTab({
   whatsappPhone, setWhatsappPhone, businessHours, setBusinessHours,
   googleReviewUrl, setGoogleReviewUrl,
+  metaPixelId, setMetaPixelId,
   locations, setLocations,
 }: Props) {
 
@@ -60,6 +63,14 @@ export default function LocationsTab({
               placeholder="e.g. https://g.page/r/XXXXXXXX/review" className={inputCls} />
             <p className="text-[10px] text-white/20 pl-1">
               From Google Business Profile → &quot;Ask for reviews&quot;. Happy direct customers (4–5★) get a button to post their review on Google. Never shown to Turo guests.
+            </p>
+          </div>
+          <div className="space-y-1 md:col-span-2">
+            <label className={labelCls}>Meta Pixel ID (Instagram / Facebook ads)</label>
+            <input type="text" inputMode="numeric" value={metaPixelId} onChange={e => setMetaPixelId(e.target.value)}
+              placeholder="e.g. 1234567890123456" className={inputCls} />
+            <p className="text-[10px] text-white/20 pl-1">
+              From Meta Events Manager → Data sources. Your booking site reports booking starts, requests, payments and WhatsApp clicks to it, so your ads can optimise for real bookings. Loads only for visitors who accept cookies.
             </p>
           </div>
         </div>

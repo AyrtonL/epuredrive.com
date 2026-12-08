@@ -40,6 +40,7 @@ export interface Tenant {
   description: string | null
   hero_image_url: string | null
   whatsapp_phone: string | null
+  meta_pixel_id?: string | null
   business_hours: string | null
   pickup_locations: PickupLocation[]
   company_address: string | null

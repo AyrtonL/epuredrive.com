@@ -10,6 +10,7 @@ import JsonLd from '@/components/JsonLd'
 import CarDetailView from '@/components/sites/CarDetailView'
 import { PUBLIC_CAR_COLUMNS } from '@/lib/sites/public-car'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import BookingPaidPixel from '@/components/sites/BookingPaidPixel'
 
 interface Props {
   params: { slug: string; carId: string }
@@ -119,6 +120,9 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
           </svg>
           Payment confirmed! Your booking has been received. The operator will be in touch shortly.
         </div>
+      )}
+      {searchParams.booked === 'true' && (
+        <BookingPaidPixel />
       )}
       <a
         href={`${base}/fleet`}

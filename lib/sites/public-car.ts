@@ -12,4 +12,4 @@ export const PUBLIC_CAR_COLUMNS =
 // tokens (square_access_token / square_refresh_token), Stripe customer or
 // subscription ids, owner contact, notes or internal timestamps.
 export const PUBLIC_TENANT_COLUMNS =
-  'id, name, slug, plan, status, brand_name, logo_url, primary_color, accent_color, tagline, description, hero_image_url, site_theme, whatsapp_phone, business_hours, pickup_locations, company_address, company_phone, experience_pillars, how_it_works, custom_domain, payment_processor, stripe_account_id, square_merchant_id, card_surcharge_rate'
+  'id, name, slug, plan, status, brand_name, logo_url, primary_color, accent_color, tagline, description, hero_image_url, site_theme, whatsapp_phone, meta_pixel_id, business_hours, pickup_locations, company_address, company_phone, experience_pillars, how_it_works, custom_domain, payment_processor, stripe_account_id, square_merchant_id, card_surcharge_rate'

@@ -9,6 +9,7 @@
 // refresh requests"), which on 2026-10-25 logged the user out.
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
+import { canAccessPath, isRestrictedPath } from '@/lib/navigation/role-access'
 
 /** Never let a slow Auth server hold the page: past this, render as-is. */
 const REFRESH_TIMEOUT_MS = 5000
@@ -48,12 +49,34 @@ export async function refreshSession(
     },
   })
 
+  let userId: string | null = null
   try {
     // Reads the cookie and only calls Auth when the access token has expired.
     // The dashboard layout still verifies the user with getUser().
-    await supabase.auth.getSession()
+    const { data } = await supabase.auth.getSession()
+    userId = data.session?.user.id ?? null
   } catch (err) {
     console.error('[middleware] session refresh failed', err instanceof Error ? err.message : err)
   }
-  return response
+
+  const { pathname } = request.nextUrl
+  if (!userId || !isRestrictedPath(pathname)) return response
+
+  // Role gate: the sidebar hides these sections, this stops direct URLs too.
+  // A failed lookup lets the request through — the page's own auth still runs.
+  try {
+    const { data: profile, error } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
+    if (error || !profile) return response
+    if (canAccessPath(profile.role as string | null, pathname)) return response
+  } catch (err) {
+    console.error('[middleware] role lookup failed', err instanceof Error ? err.message : err)
+    return response
+  }
+
+  const home = request.nextUrl.clone()
+  home.pathname = '/dashboard'
+  home.search = ''
+  const redirect = NextResponse.redirect(home)
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+  return redirect
 }

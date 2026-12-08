@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { ICONS, IconChevron, IconLogout } from './icons'
 import { activeHref } from '@/lib/navigation/active-nav'
+import { canAccessPath } from '@/lib/navigation/role-access'
 
 // ── Navigation Structure ───────────────────────────────────────────────────────
 
@@ -54,12 +55,7 @@ const NAV: NavEntry[] = [
       { label: 'Reviews', href: '/dashboard/clients/reviews' },
     ],
   },
-  {
-    label: 'Marketing',
-    children: [
-      { label: 'Channels', href: '/dashboard/marketing' },
-    ],
-  },
+  { label: 'Marketing', href: '/dashboard/marketing' },
   {
     label: 'Integrations',
     children: [
@@ -214,13 +210,14 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
   const toggle = useCallback((label: string) =>
     setOpen((prev) => ({ ...prev, [label]: !prev[label] })), [])
 
-  // Role-based visibility
-  const hidden: string[] = []
-  if (role === 'staff') hidden.push('Finance', 'Clients', 'Settings')
-  if (role === 'finance') hidden.push('Maintenance', 'Integrations', 'Team', 'Admin')
+  // Role-based visibility: links into sections the role can't open (same list
+  // the middleware enforces). A group whose children are all hidden disappears.
+  const roleHiddenItems = fullNav
+    .flatMap((e) => (isGroup(e) ? e.children : [e]))
+    .filter((item) => !canAccessPath(role, item.href))
+    .map((item) => item.label)
 
-  // Combine role-hidden and flag-hidden items
-  const allHiddenItems = [...hidden, ...flagHiddenItems]
+  const allHiddenItems = [...roleHiddenItems, ...flagHiddenItems]
 
   const renderIcon = (label: string, className: string) => {
     const logo = LOGO_IMAGES[label]
@@ -295,7 +292,7 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
                   <span className="flex-1 text-left">{entry.label}</span>
                   <IconChevron className="w-3.5 h-3.5 opacity-40" open={isOpen} />
                 </button>
-                <div className={`overflow-hidden transition-all duration-300 ease-out ${isOpen ? 'max-h-96 opacity-100 mt-0.5' : 'max-h-0 opacity-0'}`}>
+                <div className={`overflow-hidden transition-all duration-300 ease-out ${isOpen ? 'max-h-[40rem] opacity-100 mt-0.5' : 'max-h-0 opacity-0'}`}>
                   <div className="ml-4 pl-3 border-l border-white/[0.06] space-y-0.5 py-1">
                     {visibleChildren.map((child) => {
                       const active = isActive(pathname, child.href)

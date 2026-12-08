@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { normalizeGoogleReviewUrl } from '@/lib/marketing/googleReview'
+import { normalizeMetaPixelId } from '@/lib/marketing/metaPixelId'
 import { createClient } from '@/lib/supabase/server'
 import { requireTenantId } from '@/lib/supabase/dashboard-auth'
 import { isFeatureEnabled } from '@/lib/supabase/feature-flags'
@@ -70,6 +71,7 @@ export async function updateTenantBranding(data: {
   whatsapp_phone?: string | null
   business_hours?: string | null
   google_review_url?: string | null
+  meta_pixel_id?: string | null
   pickup_locations?: Array<{ label: string; address: string; note: string; fee: number; maps_query: string; delivery_to_customer?: boolean }>
   experience_pillars?: ExperiencePillar[] | null
   how_it_works?: HowItWorksStep[] | null
@@ -120,6 +122,12 @@ export async function updateTenantBranding(data: {
     const { url, error: urlError } = normalizeGoogleReviewUrl(data.google_review_url)
     if (urlError) return { error: urlError }
     data = { ...data, google_review_url: url }
+  }
+
+  if (data.meta_pixel_id !== undefined) {
+    const { id, error: pixelError } = normalizeMetaPixelId(data.meta_pixel_id)
+    if (pixelError) return { error: pixelError }
+    data = { ...data, meta_pixel_id: id }
   }
 
   // If slug is changing, sync Netlify domain aliases

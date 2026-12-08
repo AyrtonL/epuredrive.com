@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import type { Tenant } from '@/lib/supabase/types'
 import type { Metadata } from 'next'
 import CookieConsent from '@/components/sites/CookieConsent'
+import TenantMetaPixel from '@/components/sites/TenantMetaPixel'
 import { getSiteBase } from '@/lib/utils/site-base'
 
 interface Props {
@@ -47,7 +48,7 @@ export default async function TenantLayout({ children, params }: Props) {
   const supabase = createClient()
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('id, name, slug, logo_url, brand_name, primary_color, accent_color, plan, tagline, site_theme')
+    .select('id, name, slug, logo_url, brand_name, primary_color, accent_color, plan, tagline, site_theme, meta_pixel_id')
     .eq('slug', params.slug)
     .single()
 
@@ -181,6 +182,7 @@ export default async function TenantLayout({ children, params }: Props) {
         `}} />
 
         <CookieConsent />
+        <TenantMetaPixel pixelId={typedTenant.meta_pixel_id} />
 
         {/* Powered by badge — hidden for Max/Enterprise (white-label) */}
         {!['max', 'enterprise'].includes((tenant as Tenant & { plan?: string }).plan ?? '') && (

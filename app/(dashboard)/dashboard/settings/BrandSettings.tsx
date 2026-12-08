@@ -25,6 +25,7 @@ interface Props {
     whatsapp_phone?: string | null
     business_hours?: string | null
     google_review_url?: string | null
+    meta_pixel_id?: string | null
     pickup_locations?: PickupLocation[]
     experience_pillars?: ExperiencePillar[] | null
     how_it_works?: HowItWorksStep[] | null
@@ -54,6 +55,7 @@ export default function BrandSettings({ tenant }: Props) {
   const [whatsappPhone, setWhatsappPhone] = useState(tenant?.whatsapp_phone || '')
   const [businessHours, setBusinessHours] = useState(tenant?.business_hours || '')
   const [googleReviewUrl, setGoogleReviewUrl] = useState(tenant?.google_review_url || '')
+  const [metaPixelId, setMetaPixelId] = useState(tenant?.meta_pixel_id || '')
 
   // Pickup locations
   const [locations, setLocations] = useState<PickupLocation[]>(
@@ -90,6 +92,7 @@ export default function BrandSettings({ tenant }: Props) {
         whatsapp_phone: whatsappPhone.replace(/\D/g, '') || null,
         business_hours: businessHours.trim() || null,
         google_review_url: googleReviewUrl.trim() || null,
+        meta_pixel_id: metaPixelId.trim() || null,
         pickup_locations: locations.filter(l => l.label.trim()),
         experience_pillars: pillars,
         how_it_works: howItWorks,
@@ -139,6 +142,7 @@ export default function BrandSettings({ tenant }: Props) {
           whatsappPhone={whatsappPhone} setWhatsappPhone={setWhatsappPhone}
           businessHours={businessHours} setBusinessHours={setBusinessHours}
           googleReviewUrl={googleReviewUrl} setGoogleReviewUrl={setGoogleReviewUrl}
+          metaPixelId={metaPixelId} setMetaPixelId={setMetaPixelId}
           locations={locations} setLocations={setLocations}
         />
       )}
