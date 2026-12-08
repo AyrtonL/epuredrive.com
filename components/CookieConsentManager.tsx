@@ -6,7 +6,16 @@ import GoogleAds from './GoogleAds'
 import MetaPixel from './MetaPixel'
 import { getStoredConsent } from './CookieConsentBanner'
 
-export default function CookieConsentManager() {
+interface Props {
+  /**
+   * Rental-company booking sites load the company's own pixel instead
+   * (TenantMetaPixel). The platform pixel's fbq('track', 'PageView') reaches
+   * every pixel on the page, so loading both double-counted their visits.
+   */
+  isTenantSite?: boolean
+}
+
+export default function CookieConsentManager({ isTenantSite = false }: Props) {
   const [consented, setConsented] = useState(false)
 
   useEffect(() => {
@@ -28,7 +37,7 @@ export default function CookieConsentManager() {
     <>
       <GoogleAnalytics />
       <GoogleAds />
-      <MetaPixel />
+      {!isTenantSite && <MetaPixel />}
     </>
   )
 }

@@ -68,7 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={`${outfit.variable} ${manrope.variable} ${outfit.className}`}>
         <GoogleAnalytics />
-        <CookieConsentManager />
+        <CookieConsentManager isTenantSite={isTenantSite} />
         {!isTenantSite && <CookieConsentBanner />}
         {children}
       </body>
