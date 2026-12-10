@@ -143,6 +143,42 @@ export function agreementRequestEmail(params: {
   }
 }
 
+function escapeEmailText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+export function identityVerificationRequestEmail(params: {
+  customerName: string
+  brand: TenantBrand
+  carName: string
+  pickupDate: string
+  verifyUrl: string
+}): { subject: string; html: string } {
+  const pickup = params.pickupDate
+    ? new Date(params.pickupDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    : '—'
+  const brandName = escapeEmailText(params.brand.name)
+  return {
+    subject: `Verify your driver's license — ${params.brand.name}`,
+    html: tenantCompactLayout({
+      brand: params.brand,
+      subheadline: 'Before Pickup',
+      headline: "Verify your driver's license.",
+      body: `Hi ${escapeEmailText(params.customerName)}, <strong>${brandName}</strong> asks every renter to verify their identity before pickup. It takes about two minutes: a photo of your driver's license and a quick selfie, handled securely by Stripe.`,
+      details: [
+        { label: 'Vehicle', value: escapeEmailText(params.carName) },
+        { label: 'Pickup', value: pickup },
+      ],
+      cta: { label: 'Verify My Identity', href: params.verifyUrl },
+      note: `Or copy this link: ${params.verifyUrl}`,
+    }),
+  }
+}
+
 export function agreementSignedCustomerEmail(params: {
   customerName: string
   brand: TenantBrand

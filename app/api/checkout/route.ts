@@ -7,6 +7,7 @@ import { getCardSurchargeRate } from '@/lib/pricing/cardSurcharge'
 import { isAllowedBookingOrigin } from '@/lib/booking/origin'
 import { prepareBooking } from '@/lib/booking/prepare'
 import type { PickupLocation } from '@/lib/supabase/types'
+import { canUseRenterProtection, depositHoldCents } from '@/lib/stripe/renter-protection'
 
 export async function POST(request: NextRequest) {
   const limited = rateLimit(request, 'checkout', { windowMs: 60_000, max: 10 })
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
 
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('id, name, brand_name, stripe_account_id, slug, plan, payment_processor, card_surcharge_rate, pickup_locations')
+    .select('id, name, brand_name, stripe_account_id, slug, plan, complimentary_access, trial_started_at, payment_processor, card_surcharge_rate, pickup_locations, deposit_hold_amount')
     .eq('id', tenantId)
     .single()
 
@@ -123,13 +124,29 @@ export async function POST(request: NextRequest) {
   // rate would still be passed to Stripe if one is ever reintroduced.
   const applicationFeeCents = Math.round(totalCents * getPlatformFeeRate(tenant.plan))
 
+  // Security deposit hold: save the card on a Stripe customer (on the
+  // operator's account) so the deposit can be held on pickup day.
+  const saveCardForDeposit = depositHoldCents(tenant) > 0 && canUseRenterProtection(tenant)
+  const paymentIntentData = {
+    ...(applicationFeeCents > 0 ? { application_fee_amount: applicationFeeCents } : {}),
+    ...(saveCardForDeposit ? { setup_future_usage: 'off_session' as const } : {}),
+  }
+
   try {
     const session = await stripe.checkout.sessions.create(
       {
         mode: 'payment',
         line_items: lineItems,
-        ...(applicationFeeCents > 0
-          ? { payment_intent_data: { application_fee_amount: applicationFeeCents } }
+        ...(Object.keys(paymentIntentData).length > 0 ? { payment_intent_data: paymentIntentData } : {}),
+        ...(saveCardForDeposit
+          ? {
+              customer_creation: 'always' as const,
+              custom_text: {
+                submit: {
+                  message: `${tenantName} will hold a $${(depositHoldCents(tenant) / 100).toFixed(2)} security deposit on this card on pickup day. The hold is released after the vehicle is returned, minus any damage or fees under your rental agreement.`,
+                },
+              },
+            }
           : {}),
         customer_email: customerEmail,
         metadata: {
@@ -145,6 +162,7 @@ export async function POST(request: NextRequest) {
           pickup_location: pickupLocation ?? '',
           extras: quote.extras.length > 0 ? JSON.stringify(quote.extras) : '',
           payment_method: 'card',
+          deposit_hold: saveCardForDeposit ? String(depositHoldCents(tenant)) : '',
         },
         success_url: `${origin}/sites/${tenant.slug}/${carId}?booked=true`,
         cancel_url: `${origin}/sites/${tenant.slug}/${carId}`,

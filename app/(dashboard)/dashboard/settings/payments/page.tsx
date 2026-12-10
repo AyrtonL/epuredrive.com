@@ -7,13 +7,15 @@ import StripeDisconnectButton from './StripeDisconnectButton'
 import SquareConnectButton from './SquareConnectButton'
 import PaymentProcessorToggle from './PaymentProcessorToggle'
 import RentalFeesForm from './RentalFeesForm'
+import RenterProtectionForm from './RenterProtectionForm'
+import { canUseRenterProtection } from '@/lib/stripe/renter-protection'
 import RecentPayments from './RecentPayments'
 
 export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ connected?: string; square_connected?: string; error?: string }> }) {
   const { supabase, tenantId } = await requireTenantId()
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('fuel_charge_per_level, plan, square_merchant_id, square_location_id, payment_processor, stripe_account_id')
+    .select('fuel_charge_per_level, plan, complimentary_access, trial_started_at, square_merchant_id, square_location_id, payment_processor, stripe_account_id, require_id_verification, deposit_hold_amount')
     .eq('id', tenantId)
     .single()
 
@@ -224,6 +226,28 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
           </div>
         </div>
         <RentalFeesForm initialValue={tenant?.fuel_charge_per_level ?? null} />
+      </div>
+
+      {/* Renter Protection */}
+      <div className="glass border border-white/10 rounded-3xl p-8 lg:p-10">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div>
+            <h3 className="text-white font-bold text-base">Renter Protection</h3>
+            <p className="text-[10px] text-white/30 uppercase tracking-widest font-bold">ID Check & Deposit Hold</p>
+          </div>
+        </div>
+        <RenterProtectionForm
+          requireIdVerification={tenant?.require_id_verification ?? false}
+          depositHoldAmount={tenant?.deposit_hold_amount != null ? Number(tenant.deposit_hold_amount) : null}
+          allowed={canUseRenterProtection(tenant)}
+          stripeConnected={status.chargesEnabled}
+        />
       </div>
     </div>
   )

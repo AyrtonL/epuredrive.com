@@ -1,7 +1,9 @@
 /**
  * POST /api/stripe/connect-webhook
  * Handles Stripe Connect events from connected accounts (tenant payments).
- * Listens to: checkout.session.completed (rental payments)
+ * Listens to: checkout.session.completed (rental payments), charge.refunded,
+ *   identity.verification_session.* (renter ID checks) and
+ *   payment_intent.canceled (security deposit holds that expired)
  * Requires: STRIPE_CONNECT_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE_KEY
  */
 
@@ -19,6 +21,17 @@ import {
   type TenantBrand,
 } from '@/lib/email/templates/rentals'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import {
+  RENTER_PROTECTION_TENANT_COLUMNS,
+  canUseRenterProtection,
+  depositHoldCents,
+  identityStatusFromStripe,
+  placeDepositHold,
+  savedCardFromPaymentIntent,
+  todayEastern,
+  type RenterProtectionTenant,
+} from '@/lib/stripe/renter-protection'
+import { requestIdentityVerification } from '@/lib/stripe/identity-request'
 
 const TENANT_BRAND_COLUMNS =
   'name, brand_name, slug, logo_url, owner_email, owner_phone, company_phone, whatsapp_phone, company_address'
@@ -169,6 +182,22 @@ export async function POST(request: Request) {
       return new Response('Reservation insert failed', { status: 500 })
     }
 
+    // ── Renter protection: deposit hold + ID verification ──
+    // Failures here never fail the webhook: the booking is already paid.
+    try {
+      await applyRenterProtection(supabase, {
+        tenantId,
+        connectedAccountId: connectedAccountId ?? null,
+        reservationId: reservation.id,
+        bookingCode: reservation.booking_code ?? null,
+        paymentIntentId,
+        pickupDate: startDate,
+        depositHoldRequested: Boolean(metadata.deposit_hold),
+      })
+    } catch (e) {
+      console.error('[connect-webhook] Renter protection setup failed:', e)
+    }
+
     // In-app notification
     createInAppNotification({
       tenantId,
@@ -266,5 +295,91 @@ export async function POST(request: Request) {
     }
   }
 
+  // ── identity.verification_session.* — renter ID check progress ──
+  if (type.startsWith('identity.verification_session.')) {
+    const session = data.object as Record<string, unknown>
+    const sessionId = session.id as string | undefined
+    if (sessionId) {
+      const status = identityStatusFromStripe(session.status as string | undefined)
+      await supabase
+        .from('reservations')
+        .update({
+          identity_status: status,
+          ...(status === 'verified' ? { identity_verified_at: new Date().toISOString() } : {}),
+        })
+        .eq('identity_session_id', sessionId)
+    }
+  }
+
+  // ── payment_intent.canceled — a deposit hold expired or was cancelled ──
+  if (type === 'payment_intent.canceled') {
+    const intent = data.object as Record<string, unknown>
+    const meta = intent.metadata as Record<string, string> | undefined
+    if (meta?.kind === 'deposit_hold' && intent.id) {
+      // Only rows still marked held: a release from the dashboard already set 'released'.
+      await supabase
+        .from('reservations')
+        .update({ deposit_hold_status: 'expired' })
+        .eq('deposit_hold_intent_id', intent.id as string)
+        .eq('deposit_hold_status', 'held')
+    }
+  }
+
   return new Response('ok', { status: 200 })
+}
+
+async function applyRenterProtection(
+  supabase: ReturnType<typeof createAdminClient>,
+  p: {
+    tenantId: string
+    connectedAccountId: string | null
+    reservationId: string
+    bookingCode: string | null
+    paymentIntentId: string | null
+    pickupDate: string
+    depositHoldRequested: boolean
+  },
+) {
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select(RENTER_PROTECTION_TENANT_COLUMNS)
+    .eq('id', p.tenantId)
+    .single()
+  const rp = tenant as RenterProtectionTenant | null
+  if (!rp || !canUseRenterProtection(rp)) return
+
+  const stripeAccountId = p.connectedAccountId || rp.stripe_account_id
+  const stripe = getStripe()
+
+  // Save the card used at checkout so the deposit can be held on pickup day.
+  const holdCents = depositHoldCents(rp)
+  if (p.depositHoldRequested && holdCents > 0 && stripe && stripeAccountId && p.paymentIntentId) {
+    const card = await savedCardFromPaymentIntent(stripe, stripeAccountId, p.paymentIntentId)
+    await supabase
+      .from('reservations')
+      .update({
+        stripe_customer_id: card.customerId,
+        stripe_payment_method_id: card.paymentMethodId,
+        deposit_hold_status: 'scheduled',
+        deposit_hold_amount: holdCents / 100,
+      })
+      .eq('id', p.reservationId)
+
+    // Pickup today (or a same-day booking): hold right away. Later pickups are
+    // held by the daily deposit-holds job on the pickup date.
+    if (p.pickupDate && p.pickupDate <= todayEastern()) {
+      await placeDepositHold(supabase, stripe, stripeAccountId, {
+        id: p.reservationId,
+        tenant_id: p.tenantId,
+        booking_code: p.bookingCode,
+        stripe_customer_id: card.customerId,
+        stripe_payment_method_id: card.paymentMethodId,
+      }, holdCents)
+    }
+  }
+
+  if (rp.require_id_verification) {
+    const result = await requestIdentityVerification(supabase, p.tenantId, p.reservationId)
+    if (result.error) console.error('[connect-webhook] ID verification request:', result.error)
+  }
 }
