@@ -14,7 +14,7 @@ const FREE_LAUNCH_OVERRIDES: Record<Lang, Record<string, string>> = {
     'How much does éPure Drive cost?':
       'The Starter plan is free forever — no credit card required. During our Free Launch period, every account also gets every paid feature (live telematics, integrations, team management, custom agreements, priority support) at no cost. There is no transaction fee on online payments. When paid plans launch, existing accounts get at least 30 days\' notice, and the free Starter plan stays free.',
     'What payment processors do you support?':
-      'éPure Drive integrates with Stripe and Square for online card payments. You connect your own account, so payouts go directly to your bank — we never hold your money. There is no platform fee on online payments; only your processor's own fee applies.',
+      'éPure Drive integrates with Stripe and Square for online card payments. You connect your own account, so payouts go directly to your bank — we never hold your money. There is no platform fee on online payments; only your processor\'s own fee applies.',
   },
   es: {
     '¿Cuánto cuesta éPure Drive?':
@@ -48,7 +48,7 @@ const FAQS: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'What payment processors do you support?',
-      a: 'éPure Drive integrates with Stripe and Square for online card payments. You connect your own account, so payouts go directly to your bank — we never hold your money. There is no platform fee on any plan; only your processor's own fee applies.',
+      a: 'éPure Drive integrates with Stripe and Square for online card payments. You connect your own account, so payouts go directly to your bank — we never hold your money. There is no platform fee on any plan; only your processor\'s own fee applies.',
     },
     {
       q: 'Does éPure Drive integrate with Turo?',
