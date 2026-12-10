@@ -49,10 +49,10 @@ export default async function RolesPage() {
   // Fetch tenant plan
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('plan')
+    .select('plan, complimentary_access, trial_started_at')
     .eq('id', tenantId)
     .single()
-  const effectivePlan = getEffectivePlan(tenant?.plan)
+  const effectivePlan = getEffectivePlan(tenant)
   const canInvite = effectivePlan === 'pro' || effectivePlan === 'max'
 
   // Active team members: profiles that have completed onboarding (full_name set)

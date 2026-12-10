@@ -11,13 +11,13 @@ export default async function DomainPage() {
   const { supabase, tenantId } = await requireTenantId()
 
   const [{ data: tenant }, flagEnabled] = await Promise.all([
-    supabase.from('tenants').select('name, slug, brand_name, plan, custom_domain').eq('id', tenantId).single(),
+    supabase.from('tenants').select('name, slug, brand_name, plan, complimentary_access, trial_started_at, custom_domain').eq('id', tenantId).single(),
     isFeatureEnabled(tenantId, 'custom_domains'),
   ])
 
   // `custom_domains` is a single global on/off switch (no per-plan gating in
   // isFeatureEnabled itself), so plan eligibility is enforced separately here.
-  const effectivePlan = getEffectivePlan(tenant?.plan)
+  const effectivePlan = getEffectivePlan(tenant)
   const customDomainsEnabled = flagEnabled && isPlanAtLeast(effectivePlan, CUSTOM_DOMAIN_MIN_PLAN)
 
   return (

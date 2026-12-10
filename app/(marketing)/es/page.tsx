@@ -44,7 +44,7 @@ const PRICING_PLANS_ES = [
     price: 39,
     billingPeriod: 'month' as const,
     description:
-      'Hasta 60 vehículos, 0% de comisión en pagos online, acceso a API y soporte prioritario.',
+      'Hasta 60 vehículos, sin comisión en pagos online, acceso a API y soporte prioritario.',
     features: ['Hasta 60 vehículos', 'Acceso a API', 'Soporte prioritario'],
     url: 'https://epuredrive.com/sign-up?plan=max',
   },
@@ -335,7 +335,7 @@ export default function HomePageEs() {
                 <span className="text-5xl font-extrabold text-white tracking-tight">$0</span>
               </div>
               <div className="text-charcoal text-sm mb-1">para siempre</div>
-              <div className="text-charcoal/60 text-[11px] mb-8">2% de comisión sobre pagos online</div>
+              <div className="text-charcoal/60 text-[11px] mb-8">Sin comisión sobre pagos online</div>
 
               <ul className="space-y-3 text-sm text-grey mb-10 font-light flex-1">
                 <li className="flex items-center gap-3">
@@ -398,7 +398,7 @@ export default function HomePageEs() {
                 <span className="text-5xl font-extrabold text-white tracking-tight">$19</span>
               </div>
               <div className="text-charcoal text-sm mb-1">/ mes</div>
-              <div className="text-charcoal/60 text-[11px] mb-8">1% de comisión sobre pagos online</div>
+              <div className="text-charcoal/60 text-[11px] mb-8">Sin comisión sobre pagos online</div>
 
               <ul className="space-y-3 text-sm text-grey mb-10 font-light flex-1">
                 <li className="flex items-center gap-3">
@@ -453,7 +453,7 @@ export default function HomePageEs() {
                 <span className="text-5xl font-extrabold text-white tracking-tight">$39</span>
               </div>
               <div className="text-charcoal text-sm mb-1">/ mes</div>
-              <div className="text-amber-400/40 text-[11px] mb-8">0% de comisión sobre pagos online</div>
+              <div className="text-amber-400/40 text-[11px] mb-8">Sin comisión sobre pagos online</div>
 
               <ul className="space-y-3 text-sm text-grey mb-10 font-light flex-1">
                 <li className="flex items-center gap-3">

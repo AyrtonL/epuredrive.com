@@ -9,13 +9,14 @@ export default async function AgreementSettingsPage() {
 
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('name, brand_name, plan, logo_url, primary_color, company_address, company_phone, agreement_clauses, agreement_template_url')
+    .select('name, brand_name, plan, complimentary_access, trial_started_at, logo_url, primary_color, company_address, company_phone, agreement_clauses, agreement_template_url')
     .eq('id', tenantId)
     .single()
 
-  // Pass the effective plan so the custom-template gate respects free-launch mode
+  // Pass the effective plan so the custom-template gate respects free launch,
+  // complimentary access and the free trial
   const tenantWithEffectivePlan = tenant
-    ? { ...tenant, plan: getEffectivePlan(tenant.plan) }
+    ? { ...tenant, plan: getEffectivePlan(tenant) }
     : null
 
   return (

@@ -7,6 +7,7 @@ import { requireTenantId } from '@/lib/supabase/dashboard-auth'
 import { sendEmail } from '@/lib/email/resend'
 import { planLimitWarningEmail } from '@/lib/email/templates/platform'
 import type { Car } from '@/lib/supabase/types'
+import { getEffectivePlan } from '@/lib/plan/effective-plan'
 
 async function getTenantId(): Promise<string> {
   const { tenantId } = await requireTenantId()
@@ -28,11 +29,12 @@ export async function createCar(
 
   // Enforce vehicle limit based on plan
   const [{ data: tenant }, { count }] = await Promise.all([
-    supabase.from('tenants').select('plan').eq('id', tenantId).single(),
+    supabase.from('tenants').select('plan, complimentary_access, trial_started_at').eq('id', tenantId).single(),
     supabase.from('cars').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId),
   ])
 
-  const plan = tenant?.plan || 'free'
+  // Free launch, complimentary accounts and the free trial count as Max
+  const plan = getEffectivePlan(tenant)
   const limit = PLAN_VEHICLE_LIMITS[plan] ?? PLAN_VEHICLE_LIMITS.free
   const currentCount = count ?? 0
 

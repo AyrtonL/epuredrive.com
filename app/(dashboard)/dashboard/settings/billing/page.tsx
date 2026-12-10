@@ -1,5 +1,5 @@
 import { requireTenantId } from '@/lib/supabase/dashboard-auth'
-import { isFreeLaunchMode } from '@/lib/plan/effective-plan'
+import { isFreeLaunchMode, isTrialActive, getTrialDaysLeft, getTrialEndsAt } from '@/lib/plan/effective-plan'
 import PageHeader from '@/components/dashboard/PageHeader'
 import UpgradeButton from './UpgradeButton'
 import DeactivateButton from './DeactivateButton'
@@ -17,12 +17,17 @@ export default async function BillingPage({
 
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('name, plan, slug, brand_name, stripe_subscription_id')
+    .select('name, plan, slug, brand_name, stripe_subscription_id, complimentary_access, trial_started_at')
     .eq('id', tenantId)
     .single()
 
   const plan = tenant?.plan || 'free'
   const freeLaunch = isFreeLaunchMode()
+  const paying = plan !== 'free'
+  const complimentary = !freeLaunch && !paying && tenant?.complimentary_access === true
+  const onTrial = !freeLaunch && !paying && !complimentary && isTrialActive(tenant)
+  const trialDaysLeft = onTrial ? getTrialDaysLeft(tenant) : 0
+  const trialEndsAt = onTrial ? getTrialEndsAt(tenant) : null
 
   const plans = [
     {
@@ -63,6 +68,27 @@ export default async function BillingPage({
             <div className="text-emerald-300/80 text-xs mt-1">
               Every account has full access to telematics, integrations, team management, custom agreements and priority support. Paid plans coming soon.
             </div>
+          </div>
+        </div>
+      )}
+
+      {complimentary && (
+        <div className="p-5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 rounded-2xl text-sm">
+          <div className="font-bold text-emerald-200">Your account keeps every feature free.</div>
+          <div className="text-emerald-300/80 text-xs mt-1">
+            Thanks for joining éPure Drive early. As an early account you have full access at no cost; you don&apos;t need to pick a plan.
+          </div>
+        </div>
+      )}
+
+      {onTrial && (
+        <div className="p-5 bg-violet-500/10 border border-violet-500/20 text-violet-200 rounded-2xl text-sm">
+          <div className="font-bold">
+            Free trial: {trialDaysLeft} {trialDaysLeft === 1 ? 'day' : 'days'} left
+          </div>
+          <div className="text-violet-200/70 text-xs mt-1">
+            You have every Max feature until {trialEndsAt?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}.
+            Pick Pro or Max below to keep them; otherwise your account moves to the free plan (up to 5 vehicles).
           </div>
         </div>
       )}

@@ -84,33 +84,10 @@ const sections = [
     title: 'Transaction Fees',
     content: (
       <>
-        {FREE_LAUNCH && (
-          <div className="glass rounded-xl p-4 mb-2 border border-emerald-500/20">
-            <strong className="text-emerald-300">Free Launch period:</strong> <span className="text-silver">a flat <strong className="text-white">1%</strong> transaction fee applies to every account, regardless of plan. The plan-tiered table below describes the fee structure that will apply when the Free Launch period ends.</span>
-          </div>
-        )}
-        <p>When a Tenant accepts online payments from End Users through the Service via Stripe Connect, éPure charges a <strong className="text-white">transaction fee</strong> on each successful payment. This fee is automatically deducted from the payment before the remaining amount is deposited into the Tenant&apos;s connected Stripe account.</p>
-        <p>Transaction fee rates vary by Subscription plan:</p>
-        <div className="glass rounded-xl p-4 mt-2 mb-2">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-[10px] uppercase tracking-widest text-white/40 font-bold">
-                <th className="text-left pb-2">Plan</th>
-                <th className="text-right pb-2">Transaction Fee</th>
-              </tr>
-            </thead>
-            <tbody className="text-charcoal">
-              <tr className="border-t border-white/[0.06]"><td className="py-2 text-white font-medium">Starter</td><td className="py-2 text-right">2%</td></tr>
-              <tr className="border-t border-white/[0.06]"><td className="py-2 text-white font-medium">Pro</td><td className="py-2 text-right">1%</td></tr>
-              <tr className="border-t border-white/[0.06]"><td className="py-2 text-white font-medium">Max</td><td className="py-2 text-right">0%</td></tr>
-              <tr className="border-t border-white/[0.06]"><td className="py-2 text-white font-medium">Enterprise</td><td className="py-2 text-right">Custom</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p>Transaction fees are in addition to any fees charged by Stripe for payment processing (typically 2.9% + $0.30 per transaction). Stripe&apos;s processing fees are deducted separately by Stripe and are subject to Stripe&apos;s own terms.</p>
-        <p>éPure reserves the right to adjust transaction fee rates with at least <strong className="text-white">30 days&apos; notice</strong>. Upgrading your plan takes effect immediately, and the lower transaction fee rate applies to all payments processed after the upgrade.</p>
-        <p>Tenants who do not use the integrated online payment system (for example, those who collect payments directly outside the Service) are not subject to transaction fees.</p>
-      </>
+        <p>éPure does <strong className="text-white">not</strong> charge a transaction fee on online payments, on any Subscription plan. When a Tenant accepts online payments from End Users through the Service via Stripe Connect or Square, the full payment goes to the Tenant&apos;s connected account.</p>
+        <p>Payment processors charge their own processing fees (for Stripe, typically 2.9% + $0.30 per transaction). Those fees are deducted by the processor and are subject to the processor&apos;s own terms.</p>
+        <p>If éPure ever introduces a transaction fee, we will give at least <strong className="text-white">30 days&apos; notice</strong> before it applies.</p>
+              </>
     ),
   },
   {
@@ -252,7 +229,7 @@ export default function TermsPage() {
           Terms of Service
         </h1>
         <p className="text-charcoal text-lg max-w-xl mx-auto">
-          Last updated: April 2026
+          Last updated: December 2026
         </p>
       </div>
 

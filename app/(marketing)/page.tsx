@@ -45,7 +45,7 @@ const PRICING_PLANS = [
     price: 39,
     billingPeriod: 'month' as const,
     description:
-      'Up to 60 vehicles, 0% platform fee on online payments, API access, and priority support.',
+      'Up to 60 vehicles, no platform fee on online payments, API access, and priority support.',
     features: ['Up to 60 vehicles', 'API access', 'Priority support'],
     url: 'https://epuredrive.com/sign-up?plan=max',
   },
@@ -341,7 +341,7 @@ export default function HomePage() {
                 <span className="text-5xl font-extrabold text-white tracking-tight">$0</span>
               </div>
               <div className="text-charcoal text-sm mb-1">forever</div>
-              <div className="text-charcoal/60 text-[11px] mb-8">2% transaction fee on online payments</div>
+              <div className="text-charcoal/60 text-[11px] mb-8">No transaction fee on online payments</div>
 
               <ul className="space-y-3 text-sm text-grey mb-10 font-light flex-1">
                 <li className="flex items-center gap-3">
@@ -404,7 +404,7 @@ export default function HomePage() {
                 <span className="text-5xl font-extrabold text-white tracking-tight">$19</span>
               </div>
               <div className="text-charcoal text-sm mb-1">/ month</div>
-              <div className="text-charcoal/60 text-[11px] mb-8">1% transaction fee on online payments</div>
+              <div className="text-charcoal/60 text-[11px] mb-8">No transaction fee on online payments</div>
 
               <ul className="space-y-3 text-sm text-grey mb-10 font-light flex-1">
                 <li className="flex items-center gap-3">
@@ -459,7 +459,7 @@ export default function HomePage() {
                 <span className="text-5xl font-extrabold text-white tracking-tight">$39</span>
               </div>
               <div className="text-charcoal text-sm mb-1">/ month + taxes</div>
-              <div className="text-amber-400/40 text-[11px] mb-8">0% transaction fee on online payments</div>
+              <div className="text-amber-400/40 text-[11px] mb-8">No transaction fee on online payments</div>
 
               <ul className="space-y-3 text-sm text-grey mb-10 font-light flex-1">
                 <li className="flex items-center gap-3">
