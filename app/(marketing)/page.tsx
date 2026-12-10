@@ -11,6 +11,7 @@ import FAQ from '@/components/marketing/FAQ'
 import DemoVideo from '@/components/marketing/DemoVideo'
 import SavingsCalculator from '@/components/marketing/SavingsCalculator'
 import InteractiveTour from '@/components/marketing/InteractiveTour'
+import RenterProtection from '@/components/marketing/RenterProtection'
 import JsonLd from '@/components/JsonLd'
 import {
   buildOrganizationSchema,
@@ -37,7 +38,7 @@ const PRICING_PLANS = [
     billingPeriod: 'month' as const,
     description:
       'Up to 25 vehicles, full brand customization, a custom domain, tax management, and unlimited team members.',
-    features: ['Up to 25 vehicles', 'Custom domain', 'Tax reports'],
+    features: ['Up to 25 vehicles', 'Custom domain', 'Tax reports', 'Driver’s license verification', 'Security deposit held on card'],
     url: 'https://epuredrive.com/sign-up?plan=pro',
   },
   {
@@ -300,6 +301,9 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ─────────────────── Renter protection ─────────────────── */}
+      <RenterProtection showPlan={showPricing} />
+
       {/* ─────────────────── Interactive tour ─────────────────── */}
       <InteractiveTour />
 
@@ -326,7 +330,7 @@ export default function HomePage() {
               Simple pricing
             </h2>
             <p className="text-lg text-charcoal font-light">
-              Start free. Upgrade when you demand more.
+              Start free. Every new account gets 30 days of every feature.
             </p>
           </div>
 
@@ -436,6 +440,16 @@ export default function HomePage() {
                   <span className="w-4 h-4 rounded-full bg-white/[0.07] border border-white/[0.12] flex items-center justify-center flex-shrink-0">
                     <svg className="w-2.5 h-2.5 text-silver" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                   </span> Unlimited team members
+                </li>
+                <li className="flex items-center gap-3">
+                  <span className="w-4 h-4 rounded-full bg-white/[0.07] border border-white/[0.12] flex items-center justify-center flex-shrink-0">
+                    <svg className="w-2.5 h-2.5 text-silver" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  </span> Driver’s license verification
+                </li>
+                <li className="flex items-center gap-3">
+                  <span className="w-4 h-4 rounded-full bg-white/[0.07] border border-white/[0.12] flex items-center justify-center flex-shrink-0">
+                    <svg className="w-2.5 h-2.5 text-silver" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  </span> Security deposit held on card
                 </li>
               </ul>
 

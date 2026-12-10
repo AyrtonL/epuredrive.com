@@ -10,6 +10,7 @@ import FAQ from '@/components/marketing/FAQ'
 import DemoVideo from '@/components/marketing/DemoVideo'
 import SavingsCalculator from '@/components/marketing/SavingsCalculator'
 import InteractiveTour from '@/components/marketing/InteractiveTour'
+import RenterProtection from '@/components/marketing/RenterProtection'
 import JsonLd from '@/components/JsonLd'
 import {
   buildOrganizationSchema,
@@ -36,7 +37,7 @@ const PRICING_PLANS_ES = [
     billingPeriod: 'month' as const,
     description:
       'Hasta 25 vehículos, personalización completa de marca, dominio propio, gestión de impuestos y miembros de equipo ilimitados.',
-    features: ['Hasta 25 vehículos', 'Dominio propio', 'Reportes fiscales'],
+    features: ['Hasta 25 vehículos', 'Dominio propio', 'Reportes fiscales', 'Verificación de licencia', 'Depósito retenido en la tarjeta'],
     url: 'https://epuredrive.com/sign-up?plan=pro',
   },
   {
@@ -294,6 +295,9 @@ export default function HomePageEs() {
         </div>
       </section>
 
+      {/* ─────────────────── Renter protection ─────────────────── */}
+      <RenterProtection lang="es" showPlan={showPricing} />
+
       {/* ─────────────────── Interactive tour ─────────────────── */}
       <InteractiveTour lang="es" />
 
@@ -320,7 +324,7 @@ export default function HomePageEs() {
               Precios simples
             </h2>
             <p className="text-lg text-charcoal font-light">
-              Empieza gratis. Mejora tu plan cuando necesites más.
+              Empieza gratis. Cada cuenta nueva tiene 30 días con todas las funciones.
             </p>
           </div>
 
@@ -430,6 +434,16 @@ export default function HomePageEs() {
                   <span className="w-4 h-4 rounded-full bg-white/[0.07] border border-white/[0.12] flex items-center justify-center flex-shrink-0">
                     <svg className="w-2.5 h-2.5 text-silver" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                   </span> Miembros de equipo ilimitados
+                </li>
+                <li className="flex items-center gap-3">
+                  <span className="w-4 h-4 rounded-full bg-white/[0.07] border border-white/[0.12] flex items-center justify-center flex-shrink-0">
+                    <svg className="w-2.5 h-2.5 text-silver" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  </span> Verificación de licencia
+                </li>
+                <li className="flex items-center gap-3">
+                  <span className="w-4 h-4 rounded-full bg-white/[0.07] border border-white/[0.12] flex items-center justify-center flex-shrink-0">
+                    <svg className="w-2.5 h-2.5 text-silver" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  </span> Depósito retenido en la tarjeta
                 </li>
               </ul>
 
