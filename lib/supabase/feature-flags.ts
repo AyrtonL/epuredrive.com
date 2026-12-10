@@ -1,11 +1,26 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from './server'
-import { isFreeLaunchMode, isPlanGatedFlag } from '@/lib/plan/effective-plan'
+import { hasFullAccess, isPlanGatedFlag } from '@/lib/plan/effective-plan'
+
+/**
+ * True when the tenant gets every paid feature for free right now (free
+ * launch, complimentary pre-launch account, or an active free trial).
+ */
+async function tenantHasFullAccess(supabase: ReturnType<typeof createClient>, tenantId: string): Promise<boolean> {
+  if (hasFullAccess(null)) return true // free-launch mode, no lookup needed
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select('plan, complimentary_access, trial_started_at')
+    .eq('id', tenantId)
+    .maybeSingle()
+  return hasFullAccess(tenant)
+}
 
 /**
  * Check if a feature flag is enabled for a specific tenant.
  * Resolution order:
- *   0. Free-launch mode: plan-gated flags are forced on
+ *   0. Full access (free launch, complimentary account or free trial):
+ *      plan-gated flags are forced on
  *   1. Per-tenant override in `tenant_feature_flags` → use that value
  *   2. No override → use global value from `feature_flags`
  *   3. Flag not found → return false
@@ -14,9 +29,9 @@ export async function isFeatureEnabled(
   tenantId: string,
   flagKey: string
 ): Promise<boolean> {
-  if (isFreeLaunchMode() && isPlanGatedFlag(flagKey)) return true
-
   const supabase = createClient()
+
+  if (isPlanGatedFlag(flagKey) && (await tenantHasFullAccess(supabase, tenantId))) return true
 
   // Check for per-tenant override first
   const { data: override } = await supabase
@@ -66,11 +81,14 @@ export async function getFeatureFlags(
   const overrideMap: Record<string, boolean> = {}
   for (const o of tenantOverrides ?? []) overrideMap[o.flag_key] = o.enabled
 
-  const freeLaunch = isFreeLaunchMode()
+  const fullAccess = flagKeys.some(isPlanGatedFlag)
+    ? await tenantHasFullAccess(supabase, tenantId)
+    : false
   const result: Record<string, boolean> = {}
   for (const key of flagKeys) {
-    // Free-launch mode forces plan-gated flags on, ignoring DB state
-    if (freeLaunch && isPlanGatedFlag(key)) {
+    // Full access (free launch, complimentary account, free trial) forces
+    // plan-gated flags on, ignoring DB state
+    if (fullAccess && isPlanGatedFlag(key)) {
       result[key] = true
       continue
     }

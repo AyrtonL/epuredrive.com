@@ -303,9 +303,9 @@ export async function saveCustomDomain(
   if (data.domain !== null) {
     const [flagEnabled, { data: tenant }] = await Promise.all([
       isFeatureEnabled(tenantId, 'custom_domains'),
-      supabase.from('tenants').select('plan').eq('id', tenantId).single(),
+      supabase.from('tenants').select('plan, complimentary_access, trial_started_at').eq('id', tenantId).single(),
     ])
-    const effectivePlan = getEffectivePlan(tenant?.plan)
+    const effectivePlan = getEffectivePlan(tenant)
     const allowed = flagEnabled && isPlanAtLeast(effectivePlan, CUSTOM_DOMAIN_MIN_PLAN)
     if (!allowed) {
       return { error: 'Custom domains require a Pro plan or higher. Contact support to upgrade.' }

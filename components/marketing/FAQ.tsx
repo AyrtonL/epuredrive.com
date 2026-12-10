@@ -32,7 +32,7 @@ const FAQS: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'How much does éPure Drive cost?',
-      a: 'The Starter plan is free forever — includes up to 5 vehicles, a branded fleet page on a {slug}.epuredrive.com subdomain, and full booking management. Paid plans start at $19/month for more vehicles, your own domain, and advanced features.',
+      a: 'The Starter plan is free forever — includes up to 5 vehicles, a branded fleet page on a {slug}.epuredrive.com subdomain, and full booking management. Paid plans start at $19/month for more vehicles, your own domain, and advanced features, and every new account gets all Max features free for 30 days.',
     },
     {
       q: 'Do I need a credit card to start?',
@@ -78,7 +78,7 @@ const FAQS: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: '¿Cuánto cuesta éPure Drive?',
-      a: 'El plan Starter es gratis para siempre — incluye hasta 5 vehículos, una página de flota con tu marca en un subdominio {slug}.epuredrive.com y gestión completa de reservas. Los planes pagos empiezan en $19/mes e incluyen más vehículos, tu propio dominio y funciones avanzadas.',
+      a: 'El plan Starter es gratis para siempre — incluye hasta 5 vehículos, una página de flota con tu marca en un subdominio {slug}.epuredrive.com y gestión completa de reservas. Los planes pagos empiezan en $19/mes e incluyen más vehículos, tu propio dominio y funciones avanzadas, y cada cuenta nueva tiene todas las funciones Max gratis por 30 días.',
     },
     {
       q: '¿Necesito tarjeta de crédito para empezar?',

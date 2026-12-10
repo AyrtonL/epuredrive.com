@@ -31,13 +31,75 @@ export function isFreeLaunchMode(): boolean {
   return FREE_LAUNCH_MODE
 }
 
+/** Length of the free trial every new account gets, counted from signup. */
+export const TRIAL_DAYS = 30
+
 /**
- * Returns the plan that gating logic should use. During free launch every
- * tenant is treated as 'max'; otherwise the actual plan is returned.
+ * The tenant columns that decide what a tenant can use. Select these and pass
+ * the row to `getEffectivePlan` / `hasFullAccess`.
+ *
+ * - `complimentary_access`: accounts that existed before paid plans launched
+ *   keep every feature for free (set once by migration, not editable by tenants).
+ * - `trial_started_at`: set at signup; new accounts get every feature for
+ *   TRIAL_DAYS from that date.
  */
-export function getEffectivePlan(actualPlan: string | null | undefined): string {
-  if (FREE_LAUNCH_MODE) return 'max'
-  return actualPlan ?? 'free'
+export const PLAN_ACCESS_COLUMNS = 'plan, complimentary_access, trial_started_at'
+
+export interface PlanAccess {
+  plan?: string | null
+  complimentary_access?: boolean | null
+  trial_started_at?: string | null
+}
+
+/** When the tenant's free trial ends, or null if there is no trial date. */
+export function getTrialEndsAt(tenant: PlanAccess | null | undefined): Date | null {
+  if (!tenant?.trial_started_at) return null
+  const start = new Date(tenant.trial_started_at)
+  if (Number.isNaN(start.getTime())) return null
+  return new Date(start.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000)
+}
+
+export function isTrialActive(tenant: PlanAccess | null | undefined, now: Date = new Date()): boolean {
+  const endsAt = getTrialEndsAt(tenant)
+  return endsAt !== null && now < endsAt
+}
+
+/** Whole days left in the trial (0 once it has ended). */
+export function getTrialDaysLeft(tenant: PlanAccess | null | undefined, now: Date = new Date()): number {
+  const endsAt = getTrialEndsAt(tenant)
+  if (!endsAt) return 0
+  return Math.max(0, Math.ceil((endsAt.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)))
+}
+
+/**
+ * True when the tenant gets every paid feature without paying: during free
+ * launch, for complimentary (pre-launch) accounts, and during the free trial.
+ */
+export function hasFullAccess(tenant: PlanAccess | null | undefined, now: Date = new Date()): boolean {
+  if (FREE_LAUNCH_MODE) return true
+  if (!tenant) return false
+  return tenant.complimentary_access === true || isTrialActive(tenant, now)
+}
+
+/**
+ * Returns the plan that gating logic should use.
+ *
+ * Pass the tenant row (with PLAN_ACCESS_COLUMNS) so complimentary access and
+ * the free trial are respected: those tenants are treated as 'max' unless
+ * they already pay for something higher. Passing only the plan string still
+ * works and only accounts for free-launch mode.
+ */
+export function getEffectivePlan(
+  source: string | PlanAccess | null | undefined,
+  now: Date = new Date(),
+): string {
+  if (source === null || source === undefined || typeof source === 'string') {
+    if (FREE_LAUNCH_MODE) return 'max'
+    return source ?? 'free'
+  }
+  const actual = source.plan ?? 'free'
+  if (hasFullAccess(source, now) && !isPlanAtLeast(actual, 'max')) return 'max'
+  return actual
 }
 
 /**

@@ -6,7 +6,7 @@ import { headers } from 'next/headers'
 import { createClient, getAuthUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getFeatureFlags } from '@/lib/supabase/feature-flags'
-import { getEffectivePlan } from '@/lib/plan/effective-plan'
+import { getEffectivePlan, type PlanAccess } from '@/lib/plan/effective-plan'
 import { provisionTenantForUser } from '@/lib/tenant/provision-tenant'
 import Sidebar from '@/components/dashboard/Sidebar'
 import HelpButton from '@/components/dashboard/HelpButton'
@@ -100,7 +100,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   // Fetch tenant plan, branding, and feature flags (only if user has a tenant)
-  let plan = 'free'
+  let planAccess: PlanAccess = { plan: 'free' }
   let featureFlags: Record<string, boolean> = {}
   let tenantName: string | null = null
   let tenantLogoUrl: string | null = null
@@ -109,12 +109,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
     const [{ data: tenant }, flags] = await Promise.all([
       supabase
         .from('tenants')
-        .select('plan, name, brand_name, logo_url')
+        .select('plan, complimentary_access, trial_started_at, name, brand_name, logo_url')
         .eq('id', profile.tenant_id)
         .single(),
       getFeatureFlags(profile.tenant_id, ['turo_sync', 'quickbooks_sync', 'custom_domains', 'api_access', 'webhooks', 'bouncie_telematics']),
     ])
-    plan = tenant?.plan ?? 'free'
+    planAccess = tenant ?? { plan: 'free' }
     tenantName = tenant?.brand_name || tenant?.name || null
     tenantLogoUrl = tenant?.logo_url || null
     featureFlags = flags
@@ -147,7 +147,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </Suspense>
         </main>
       </div>
-      <HelpButton plan={getEffectivePlan(plan)} />
+      <HelpButton plan={getEffectivePlan(planAccess)} />
       <ServiceWorkerRegister />
     </div>
     </ToastProvider>

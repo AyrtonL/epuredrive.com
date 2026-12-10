@@ -90,6 +90,9 @@ export default function PricingPage() {
           ) : (
             <>
               <p className="text-[11px] font-bold tracking-[0.25em] text-white/40 uppercase">Paid plans</p>
+              <p className="mt-3 text-sm text-white/55 leading-relaxed">
+                Every new account gets all Max features free for 30 days. No credit card needed to start.
+              </p>
               <div className="mt-4 space-y-5">
                 {PAID_PLANS.map((p) => (
                   <div key={p.name}>
