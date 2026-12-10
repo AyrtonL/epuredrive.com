@@ -20,27 +20,12 @@ export const PLAN_GATED_FLAGS = [
   'webhooks',
 ] as const
 
-/** Flat platform fee applied to every online payment during free launch. */
-export const FREE_LAUNCH_FEE_RATE = 0.01
-
 /**
- * Default per-plan fee table (used when free launch is off).
- *
- * `free` is the plan every tenant gets by default (see provision-tenant.ts)
- * and is what the marketing/terms pages display as "Starter" ($0/mo, 2%).
- * `starter` is a reserved key for a possible future *paid* mid-tier — not
- * currently sold, not assigned to any tenant, and intentionally not shown
- * on the public pricing/terms pages to avoid colliding with the "Starter"
- * name already used for the free plan. Rename one of the two before selling
- * an actual paid Starter tier.
+ * éPure Drive charges no platform fee on online payments, on any plan.
+ * Renters pay the operator directly; only the payment processor's own fee
+ * (Stripe or Square) applies.
  */
-const FEE_BY_PLAN: Record<string, number> = {
-  max: 0,
-  enterprise: 0,
-  pro: 0.01,
-  starter: 0.015,
-  free: 0.02,
-}
+export const PLATFORM_FEE_RATE = 0
 
 export function isFreeLaunchMode(): boolean {
   return FREE_LAUNCH_MODE
@@ -57,13 +42,10 @@ export function getEffectivePlan(actualPlan: string | null | undefined): string 
 
 /**
  * Returns the platform fee rate (0..1) to apply on a Stripe Connect payment.
- * During free launch every tenant gets a flat 1% rate regardless of their
- * stored plan.
+ * Always 0: there is no platform fee on any plan.
  */
-export function getPlatformFeeRate(actualPlan: string | null | undefined): number {
-  if (FREE_LAUNCH_MODE) return FREE_LAUNCH_FEE_RATE
-  const key = actualPlan ?? 'free'
-  return FEE_BY_PLAN[key] ?? FEE_BY_PLAN.free
+export function getPlatformFeeRate(_actualPlan?: string | null): number {
+  return PLATFORM_FEE_RATE
 }
 
 export function isPlanGatedFlag(flagKey: string): boolean {

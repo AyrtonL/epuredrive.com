@@ -20,8 +20,8 @@ const STARTER_FEATURES = [
 ]
 
 const PAID_PLANS = [
-  { name: 'Pro', price: '$19', detail: 'Up to 25 vehicles, your own domain, tax reports, full brand customization, 1% platform fee.' },
-  { name: 'Max', price: '$39', detail: 'Up to 60 vehicles, 0% platform fee, API access, priority support.' },
+  { name: 'Pro', price: '$19', detail: 'Up to 25 vehicles, your own domain, tax reports, full brand customization.' },
+  { name: 'Max', price: '$39', detail: 'Up to 60 vehicles, API access, priority support.' },
 ]
 
 export default function PricingPage() {
@@ -80,7 +80,7 @@ export default function PricingPage() {
               <p className="mt-4 text-sm text-white/55 leading-relaxed">
                 While we launch, every account gets the features planned for our paid plans at no cost:
                 live telematics, integrations, team management, custom rental agreements and priority support.
-                A flat 1% platform fee applies to online payments.
+                There is no platform fee on online payments.
               </p>
               <p className="mt-4 text-sm text-white/55 leading-relaxed">
                 Paid plans (Pro, Max and Enterprise) will be announced later. Existing accounts get at least
@@ -127,8 +127,8 @@ export default function PricingPage() {
             </tr>
             <tr>
               <td>Platform fee on online payments</td>
-              <td>{freeLaunch ? '1% during the launch period' : 'Depends on plan (see Terms)'}</td>
-              <td>éPure Drive</td>
+              <td>None, on every plan</td>
+              <td>—</td>
             </tr>
             <tr>
               <td>Card processing</td>
@@ -145,7 +145,7 @@ export default function PricingPage() {
       </div>
       <p>
         Payments go straight from your customer to your own Stripe or Square account; we never hold your money.
-        The fee schedule that applies after the launch period is in our <Link href="/terms">Terms of Service</Link>.
+        We don&apos;t take a cut of your bookings. See our <Link href="/terms">Terms of Service</Link> for details.
       </p>
 
       <h2>How this compares</h2>
@@ -159,8 +159,8 @@ export default function PricingPage() {
       <h2>Pricing questions</h2>
       <h3>Is the Starter plan really free forever?</h3>
       <p>
-        Yes. Starter has no monthly fee and no time limit. You only pay the platform fee on payments you
-        collect online, plus your card processor&apos;s fee.
+        Yes. Starter has no monthly fee and no time limit. There is no platform fee on payments you
+        collect online; only your card processor&apos;s fee applies.
       </p>
       <h3>Do I need a credit card to sign up?</h3>
       <p>No. You can create your account, add vehicles and publish your booking site without payment details.</p>

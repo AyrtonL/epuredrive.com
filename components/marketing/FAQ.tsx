@@ -12,15 +12,15 @@ type Lang = 'en' | 'es'
 const FREE_LAUNCH_OVERRIDES: Record<Lang, Record<string, string>> = {
   en: {
     'How much does éPure Drive cost?':
-      'The Starter plan is free forever — no credit card required. During our Free Launch period, every account also gets every paid feature (live telematics, integrations, team management, custom agreements, priority support) at no cost. A flat 1% transaction fee applies on online payments. When paid plans launch, existing accounts get at least 30 days\' notice, and the free Starter plan stays free.',
+      'The Starter plan is free forever — no credit card required. During our Free Launch period, every account also gets every paid feature (live telematics, integrations, team management, custom agreements, priority support) at no cost. There is no transaction fee on online payments. When paid plans launch, existing accounts get at least 30 days\' notice, and the free Starter plan stays free.',
     'What payment processors do you support?':
-      'éPure Drive integrates with Stripe and Square for online card payments. You connect your own account, so payouts go directly to your bank — we never hold your money. During the Free Launch period a flat 1% platform fee applies to every account.',
+      'éPure Drive integrates with Stripe and Square for online card payments. You connect your own account, so payouts go directly to your bank — we never hold your money. There is no platform fee on online payments; only your processor's own fee applies.',
   },
   es: {
     '¿Cuánto cuesta éPure Drive?':
-      'El plan Starter es gratis para siempre, sin tarjeta de crédito. Durante nuestro período de lanzamiento, además, cada cuenta tiene todas las funciones pagas (telemetría en vivo, integraciones, gestión de equipo, contratos personalizados, soporte prioritario) sin costo. Se aplica una comisión fija del 1% sobre pagos online. Cuando lancemos los planes pagos, las cuentas existentes tendrán al menos 30 días de aviso, y el plan Starter seguirá siendo gratis.',
+      'El plan Starter es gratis para siempre, sin tarjeta de crédito. Durante nuestro período de lanzamiento, además, cada cuenta tiene todas las funciones pagas (telemetría en vivo, integraciones, gestión de equipo, contratos personalizados, soporte prioritario) sin costo. No cobramos comisión sobre pagos online. Cuando lancemos los planes pagos, las cuentas existentes tendrán al menos 30 días de aviso, y el plan Starter seguirá siendo gratis.',
     '¿Qué procesadores de pago soportan?':
-      'éPure Drive se integra con Stripe y Square para pagos con tarjeta online. Conectas tu propia cuenta, así los depósitos van directo a tu banco; nunca tocamos tu dinero. Durante el período de lanzamiento se aplica una comisión fija del 1% a todas las cuentas.',
+      'éPure Drive se integra con Stripe y Square para pagos con tarjeta online. Conectas tu propia cuenta, así los depósitos van directo a tu banco; nunca tocamos tu dinero. No cobramos comisión de plataforma; solo aplica la comisión de tu procesador.',
   },
 }
 
@@ -32,7 +32,7 @@ const FAQS: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'How much does éPure Drive cost?',
-      a: 'The Starter plan is free forever — includes up to 5 vehicles, a branded fleet page on a {slug}.epuredrive.com subdomain, and full booking management. Paid plans start at $19/month for more vehicles, your own domain, and lower transaction fees.',
+      a: 'The Starter plan is free forever — includes up to 5 vehicles, a branded fleet page on a {slug}.epuredrive.com subdomain, and full booking management. Paid plans start at $19/month for more vehicles, your own domain, and advanced features.',
     },
     {
       q: 'Do I need a credit card to start?',
@@ -48,7 +48,7 @@ const FAQS: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'What payment processors do you support?',
-      a: 'éPure Drive integrates with Stripe and Square for online card payments. You connect your own account, so payouts go directly to your bank — we never hold your money. Pro plans pay a 1% platform fee; Max plans pay 0%.',
+      a: 'éPure Drive integrates with Stripe and Square for online card payments. You connect your own account, so payouts go directly to your bank — we never hold your money. There is no platform fee on any plan; only your processor's own fee applies.',
     },
     {
       q: 'Does éPure Drive integrate with Turo?',
@@ -78,7 +78,7 @@ const FAQS: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: '¿Cuánto cuesta éPure Drive?',
-      a: 'El plan Starter es gratis para siempre — incluye hasta 5 vehículos, una página de flota con tu marca en un subdominio {slug}.epuredrive.com y gestión completa de reservas. Los planes pagos empiezan en $19/mes e incluyen más vehículos, menor comisión y funciones avanzadas.',
+      a: 'El plan Starter es gratis para siempre — incluye hasta 5 vehículos, una página de flota con tu marca en un subdominio {slug}.epuredrive.com y gestión completa de reservas. Los planes pagos empiezan en $19/mes e incluyen más vehículos, tu propio dominio y funciones avanzadas.',
     },
     {
       q: '¿Necesito tarjeta de crédito para empezar?',
@@ -94,7 +94,7 @@ const FAQS: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: '¿Qué procesadores de pago soportan?',
-      a: 'éPure Drive se integra con Stripe y Square para pagos con tarjeta online. Conectas tu propia cuenta, así los depósitos van directo a tu banco; nunca tocamos tu dinero. Los planes Pro pagan 1% de comisión de plataforma; los Max pagan 0%.',
+      a: 'éPure Drive se integra con Stripe y Square para pagos con tarjeta online. Conectas tu propia cuenta, así los depósitos van directo a tu banco; nunca tocamos tu dinero. No cobramos comisión de plataforma en ningún plan; solo aplica la comisión de tu procesador.',
     },
     {
       q: '¿Se integra con Turo?',

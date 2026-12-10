@@ -57,7 +57,7 @@ export default function CompareHqRentalPage() {
             </tr>
             <tr>
               <td>Fee on online payments</td>
-              <td>1% platform fee during the launch period, plus card processing</td>
+              <td>No platform fee, only card processing</td>
               <td>Card processing through the connected gateway</td>
             </tr>
           </tbody>

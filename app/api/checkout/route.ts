@@ -119,18 +119,18 @@ export async function POST(request: NextRequest) {
   ]
   const totalCents = quote.totalCents
 
-  // Platform transaction fee — by plan tier, or flat 1% during free launch
-  const feeRate = getPlatformFeeRate(tenant.plan)
-  const applicationFeeCents = Math.round(totalCents * feeRate)
+  // No platform fee on online payments. Kept as a guard so a non-zero
+  // rate would still be passed to Stripe if one is ever reintroduced.
+  const applicationFeeCents = Math.round(totalCents * getPlatformFeeRate(tenant.plan))
 
   try {
     const session = await stripe.checkout.sessions.create(
       {
         mode: 'payment',
         line_items: lineItems,
-        payment_intent_data: {
-          application_fee_amount: applicationFeeCents,
-        },
+        ...(applicationFeeCents > 0
+          ? { payment_intent_data: { application_fee_amount: applicationFeeCents } }
+          : {}),
         customer_email: customerEmail,
         metadata: {
           tenant_id: tenantId,

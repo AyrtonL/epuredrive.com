@@ -40,7 +40,7 @@ const COPY: Record<Lang, Copy> = {
     savingsLabel: 'Total saved',
     pocketLabel: 'In your pocket — reinvest in your fleet, marketing, or yourself.',
     disclaimer:
-      'Reference monthly pricing observed on public pricing pages of HQ Rental, RentSyst, Bookinglayer and similar SaaS as of 2026. éPure Drive Starter plan: free forever; a 1% fee applies to online payments.',
+      'Reference monthly pricing observed on public pricing pages of HQ Rental, RentSyst, Bookinglayer and similar SaaS as of 2026. éPure Drive Starter plan: free forever, with no fee on online payments.',
     monthlyLabel: '/ month',
     yearlyLabel: '/ year',
     vehiclesLabel: 'Or estimate by fleet size',
@@ -61,7 +61,7 @@ const COPY: Record<Lang, Copy> = {
     savingsLabel: 'Total ahorrado',
     pocketLabel: 'En tu bolsillo: reinviértelo en tu flota, tu marketing o en ti.',
     disclaimer:
-      'Referencia: precios mensuales públicos de HQ Rental, RentSyst, Bookinglayer y SaaS similares (2026). Plan Starter de éPure Drive: gratis para siempre; se aplica una comisión del 1% a los pagos online.',
+      'Referencia: precios mensuales públicos de HQ Rental, RentSyst, Bookinglayer y SaaS similares (2026). Plan Starter de éPure Drive: gratis para siempre, sin comisión sobre los pagos online.',
     monthlyLabel: '/ mes',
     yearlyLabel: '/ año',
     vehiclesLabel: 'O estima por tamaño de flota',
