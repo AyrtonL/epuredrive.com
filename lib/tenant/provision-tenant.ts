@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { welcomeEmail, adminNewSignupEmail } from '@/lib/email/templates/platform'
+import { ensureTenantSubdomain } from '@/lib/netlify/domain-aliases'
 
 // Self-heal path for the "confirmed user, no tenant" dead end: the primary
 // provisioning flow (netlify/functions/create-tenant.js, run from the auth
@@ -75,6 +76,10 @@ export async function provisionTenantForUser(
       return null
     }
   }
+
+  // Register {slug}.epuredrive.com — this path used to skip it, leaving the
+  // company's booking site on Netlify's "Site not found".
+  await ensureTenantSubdomain(slug)
 
   if (email) {
     const operatorName = (metadata.company as string) || email.split('@')[0] || 'there'

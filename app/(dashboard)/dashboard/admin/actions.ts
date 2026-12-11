@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { ensureTenantSubdomain } from '@/lib/netlify/domain-aliases'
 
 // ── Auth guard ─────────────────────────────────────────────────────────────────
 
@@ -74,6 +75,11 @@ export async function createTenant(data: {
   })
 
   if (error) return { error: error.message }
+
+  const alias = await ensureTenantSubdomain(slug)
+  if (alias.error) {
+    await log(supabase, 'warning', 'admin', `Subdomain for ${slug} not registered yet: ${alias.error}`, null, userId)
+  }
 
   await log(supabase, 'info', 'admin', `Tenant created: ${data.name} (${slug})`, null, userId)
   revalidatePath('/dashboard/admin/tenants')
