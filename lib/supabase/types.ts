@@ -258,7 +258,7 @@ export interface Transaction {
 }
 
 export interface CarService {
-  id: number
+  id: string  // uuid
   car_id: number | null
   service_date: string | null
   service_type: string | null
@@ -271,6 +271,7 @@ export interface CarService {
   next_service_mileage: number | null
   notes: string | null
   tenant_id: string | null
+  created_at?: string | null
   // Set by trg_maintenance_before(): the auto-created expense in `transactions`
   // that mirrors this service's cost. DB-managed — never supplied by the client.
   transaction_id?: string | null

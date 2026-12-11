@@ -9,6 +9,9 @@ import DatePicker from '@/components/ui/DatePicker'
 import { useToast } from '@/components/ui/Toast'
 import { todayISO } from '@/lib/finance/revenue'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import type { DashLang } from '@/lib/i18n/dashboard'
+import { MAINTENANCE_TEXT, SERVICE_TYPE_OPTIONS, serviceTypeLabel } from '@/lib/i18n/maintenance'
+import { GENERAL_SERVICE_TYPE } from '@/lib/maintenance/reminders'
 
 interface Props {
   isOpen: boolean
@@ -16,9 +19,13 @@ interface Props {
   service?: CarService | null
   cars: Car[]
   preselectedCarId?: number | null
+  lang?: DashLang
 }
 
-export default function ServiceModal({ isOpen, onClose, service, cars, preselectedCarId }: Props) {
+const num = (v: unknown): number | null => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null)
+
+export default function ServiceModal({ isOpen, onClose, service, cars, preselectedCarId, lang = 'en' }: Props) {
+  const t = MAINTENANCE_TEXT[lang]
   const [isPending, startTransition] = useTransition()
   const [errorStr, setErrorStr] = useState<string | null>(null)
   const router = useRouter()
@@ -34,6 +41,7 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
       const car = carId ? cars.find(c => c.id === carId) : null
       setFormData({
         service_date: todayISO(),
+        service_type: GENERAL_SERVICE_TYPE,
         car_id: carId,
         mileage: car?.mileage ?? undefined,
       })
@@ -44,32 +52,50 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
   if (!isOpen) return null
 
   const isEditing = !!service
+  // Retired vehicles stay out of the list, except the one this record belongs to.
+  const carOptions = cars.filter((c) => c.status !== 'retired' || c.id === formData.car_id)
+
+  /**
+   * Changing the mileage or the interval updates "Next at" when it was the
+   * automatic value (mileage + interval), so an edited record does not keep a
+   * stale reminder. A number typed by hand is left alone.
+   */
+  function setMileageFields(patch: { mileage?: number | undefined; mileage_interval?: number | undefined }) {
+    setFormData((prev) => {
+      const oldAuto = num(prev.mileage) != null && num(prev.mileage_interval) != null ? num(prev.mileage)! + num(prev.mileage_interval)! : null
+      const next = { ...prev, ...patch }
+      if (prev.next_service_mileage != null && num(prev.next_service_mileage) === oldAuto) {
+        next.next_service_mileage = undefined
+      }
+      return next
+    })
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setErrorStr(null)
 
     if (!formData.car_id) {
-      setErrorStr('Please select a vehicle.')
+      setErrorStr(t.errVehicle)
       return
     }
     if (!formData.service_date) {
-      setErrorStr('Service date is required.')
+      setErrorStr(t.errDate)
       return
     }
 
-    const serviceMileage = formData.mileage != null && formData.mileage !== ('' as any) ? Number(formData.mileage) : null
-    const interval = formData.mileage_interval != null && formData.mileage_interval !== ('' as any) ? Number(formData.mileage_interval) : null
-    const nextMileage = formData.next_service_mileage != null && formData.next_service_mileage !== ('' as any)
-      ? Number(formData.next_service_mileage)
-      : (serviceMileage && interval ? serviceMileage + interval : null)
+    const serviceMileage = num(formData.mileage)
+    const interval = num(formData.mileage_interval)
+    const nextMileage = num(formData.next_service_mileage) ?? (serviceMileage != null && interval ? serviceMileage + interval : null)
 
     const dataToSubmit: Omit<CarService, 'id' | 'tenant_id'> = {
       car_id: Number(formData.car_id),
       service_date: formData.service_date,
-      service_type: formData.service_type || null,
+      // The column is required: an empty choice is "general maintenance".
+      // (Saving General Maintenance used to fail because it sent nothing.)
+      service_type: formData.service_type || GENERAL_SERVICE_TYPE,
       description: formData.description || null,
-      cost: formData.cost != null && formData.cost !== ('' as any) ? Number(formData.cost) : null,
+      cost: num(formData.cost),
       mileage: serviceMileage,
       mileage_interval: interval,
       provider: formData.provider || null,
@@ -98,7 +124,7 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
           if (!car?.mileage || serviceMileage > car.mileage) {
             const mileageResult = await updateCarMileage(Number(formData.car_id), serviceMileage)
             if (mileageResult.error) {
-              toast.error(`Record saved, but odometer update failed: ${mileageResult.error}`)
+              toast.error(t.odometerFailed(mileageResult.error))
             }
           }
         }
@@ -106,7 +132,7 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
         onClose()
         router.refresh()
       } catch (err) {
-        setErrorStr(err instanceof Error ? err.message : 'An unexpected error occurred.')
+        setErrorStr(err instanceof Error ? err.message : t.errUnexpected)
       }
     })
   }
@@ -119,10 +145,12 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/5 rounded-t-3xl">
             <h3 className="text-lg font-bold text-white tracking-wide">
-              {isEditing ? 'Edit Maintenance Record' : 'Log Maintenance'}
+              {isEditing ? t.formEdit : t.formNew}
             </h3>
             <button
+              type="button"
               onClick={onClose}
+              aria-label={t.close}
               className="text-white/40 hover:text-white transition-colors p-1"
             >
               ✕
@@ -138,22 +166,22 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
             )}
 
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1 col-span-2 md:col-span-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1 sm:col-span-1">
                   <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">
-                    Select Car <span className="text-primary">*</span>
+                    {t.vehicle} <span className="text-primary">*</span>
                   </label>
                   <select
                     value={formData.car_id || ''}
                     onChange={e => {
                       const carId = Number(e.target.value)
                       const car = cars.find(c => c.id === carId)
-                      setFormData({ ...formData, car_id: carId, mileage: car?.mileage ?? undefined })
+                      setFormData({ ...formData, car_id: carId, mileage: car?.mileage ?? undefined, next_service_mileage: isEditing ? formData.next_service_mileage : undefined })
                     }}
                     className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
                   >
-                    <option value="" disabled className="bg-[#0d0d0d]">Choose vehicle...</option>
-                    {cars.map(c => (
+                    <option value="" disabled className="bg-[#0d0d0d]">{t.chooseVehicle}</option>
+                    {carOptions.map(c => (
                       <option key={c.id} value={c.id} className="bg-[#0d0d0d]">
                         {carDisplayName(c)}
                       </option>
@@ -161,37 +189,36 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Mileage at Service</label>
+                  <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.mileageAtService}</label>
                   <input
-                    type="number" min="0" placeholder="e.g. 24500"
+                    type="number" min="0" placeholder="24500"
                     value={formData.mileage ?? ''}
-                    onChange={e => setFormData({ ...formData, mileage: e.target.value === '' ? undefined : Number(e.target.value) })}
+                    onChange={e => setMileageFields({ mileage: e.target.value === '' ? undefined : Number(e.target.value) })}
                     className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Service Type</label>
+                  <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.serviceType}</label>
                   <select
-                    value={formData.service_type || ''}
+                    value={formData.service_type || GENERAL_SERVICE_TYPE}
                     onChange={e => setFormData({ ...formData, service_type: e.target.value })}
                     className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
                   >
-                    <option value="" className="bg-[#0d0d0d]">General Maintenance</option>
-                    <option value="oil_change" className="bg-[#0d0d0d]">Oil Change</option>
-                    <option value="tires" className="bg-[#0d0d0d]">Tires / Rotation</option>
-                    <option value="brakes" className="bg-[#0d0d0d]">Brakes</option>
-                    <option value="inspection" className="bg-[#0d0d0d]">Inspection</option>
-                    <option value="repair" className="bg-[#0d0d0d]">Repair</option>
-                    <option value="cleaning" className="bg-[#0d0d0d]">Cleaning / Detail</option>
+                    {SERVICE_TYPE_OPTIONS.map((type) => (
+                      <option key={type} value={type} className="bg-[#0d0d0d]">{serviceTypeLabel(type, lang)}</option>
+                    ))}
+                    {formData.service_type && !SERVICE_TYPE_OPTIONS.includes(formData.service_type) && (
+                      <option value={formData.service_type} className="bg-[#0d0d0d]">{serviceTypeLabel(formData.service_type, lang)}</option>
+                    )}
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Provider</label>
+                  <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.provider}</label>
                   <input
-                    type="text" placeholder="e.g. Master Mechanic"
+                    type="text" placeholder={t.providerPlaceholder}
                     value={formData.provider || ''}
                     onChange={e => setFormData({ ...formData, provider: e.target.value })}
                     className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
@@ -199,10 +226,10 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">
-                    Date <span className="text-primary">*</span>
+                    {t.date} <span className="text-primary">*</span>
                   </label>
                   <DatePicker
                     value={formData.service_date || ''}
@@ -212,20 +239,21 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Cost ($)</label>
+                  <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.cost}</label>
                   <input
-                    type="number" step="0.01" min="0" placeholder="optional"
+                    type="number" step="0.01" min="0" placeholder={t.optional}
                     value={formData.cost ?? ''}
                     onChange={e => setFormData({ ...formData, cost: e.target.value === '' ? undefined : Number(e.target.value) })}
                     className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
                   />
+                  <p className="text-[11px] text-white/40">{t.costHint}</p>
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Description</label>
+                <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.description}</label>
                 <textarea
-                  placeholder="e.g. Oil change, new tires..." rows={3}
+                  placeholder={t.descriptionPlaceholder} rows={3}
                   value={formData.description || ''}
                   onChange={e => setFormData({ ...formData, description: e.target.value })}
                   className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white resize-none"
@@ -233,9 +261,9 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Notes</label>
+                <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.notes}</label>
                 <textarea
-                  placeholder="Additional details about the service..." rows={2}
+                  placeholder={t.notesPlaceholder} rows={2}
                   value={formData.notes || ''}
                   onChange={e => setFormData({ ...formData, notes: e.target.value })}
                   className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white resize-none"
@@ -243,19 +271,20 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
               </div>
 
               <div className="pt-4 border-t border-white/5">
-                <h4 className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-4">Next Service Reminders</h4>
+                <h4 className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-1">{t.remindersTitle}</h4>
+                <p className="text-[12px] text-white/45 mb-4">{t.remindersHint}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Interval (mi)</label>
+                    <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.interval}</label>
                     <input
-                      type="number" min="0" step="500" placeholder="e.g. 5000"
+                      type="number" min="0" step="1" placeholder="5000"
                       value={formData.mileage_interval ?? ''}
-                      onChange={e => setFormData({ ...formData, mileage_interval: e.target.value === '' ? undefined : Number(e.target.value) })}
+                      onChange={e => setMileageFields({ mileage_interval: e.target.value === '' ? undefined : Number(e.target.value) })}
                       className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Next at (mi)</label>
+                    <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.nextAt}</label>
                     <input
                       type="number"
                       placeholder={formData.mileage && formData.mileage_interval ? String(Number(formData.mileage) + Number(formData.mileage_interval)) : 'auto'}
@@ -265,7 +294,7 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Due Date</label>
+                    <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.dueDate}</label>
                     <DatePicker
                       value={formData.next_service_date || ''}
                       onChange={(v) => setFormData({ ...formData, next_service_date: v })}
@@ -282,14 +311,14 @@ export default function ServiceModal({ isOpen, onClose, service, cars, preselect
                 onClick={onClose}
                 className="bg-white/5 text-white/80 hover:bg-white/10 px-6 py-2.5 rounded-xl text-sm font-semibold transition-all"
               >
-                Cancel
+                {t.cancel}
               </button>
               <button
                 type="submit"
                 disabled={isPending}
                 className="bg-white text-black hover:bg-white/90 px-6 py-2.5 rounded-xl text-sm font-bold transition-all disabled:opacity-50"
               >
-                {isPending ? 'Saving...' : isEditing ? 'Save Changes' : 'Log Record'}
+                {isPending ? t.saving : isEditing ? t.saveChanges : t.logRecord}
               </button>
             </div>
           </form>

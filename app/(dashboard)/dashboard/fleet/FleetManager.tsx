@@ -11,13 +11,17 @@ import { carDisplayName, categoryLabel } from '@/lib/utils/car-display-name'
 import { formatMoney } from '@/lib/utils/format'
 import type { CarStatusKind, FleetCarInsight } from '@/lib/fleet/car-status'
 
+// Badges sit on top of the car photo, and most photos have a bright sky at the
+// top. Solid colors with white text keep them readable on any photo (the old
+// see-through badges almost disappeared on light photos).
 const STATUS_BADGE: Record<CarStatusKind, string> = {
-  on_rent: 'bg-sky-500/20 text-sky-200 border-sky-400/30',
-  overdue: 'bg-red-500/25 text-red-200 border-red-400/40',
-  available: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30',
-  maintenance: 'bg-amber-500/20 text-amber-200 border-amber-400/30',
-  retired: 'bg-white/10 text-white/60 border-white/20',
+  on_rent: 'bg-sky-600 text-white border-sky-400/60',
+  overdue: 'bg-red-600 text-white border-red-400/60',
+  available: 'bg-emerald-600 text-white border-emerald-400/60',
+  maintenance: 'bg-amber-500 text-black border-amber-300/60',
+  retired: 'bg-neutral-800 text-white/85 border-white/25',
 }
+const BADGE_BASE = 'text-[10px] uppercase tracking-widest font-bold px-3 py-1 rounded-full border shadow-md shadow-black/40'
 
 const IDLE_THRESHOLD_PCT = 15
 
@@ -134,20 +138,18 @@ export default function FleetManager({ initialCars, consignedCarIds = [], insigh
                     No Image
                   </div>
                 )}
-                {/* Live status badge (on rent / overdue / available / …) */}
-                {insights[c.id] && (
-                  <div className="absolute top-4 right-4">
-                    <span className={`text-[10px] uppercase tracking-widest font-bold px-3 py-1 rounded-full backdrop-blur-md border ${STATUS_BADGE[insights[c.id].status.kind]}`}>
-                      {insights[c.id].status.label}
-                    </span>
-                  </div>
-                )}
-                {/* Consignment Badge */}
-                {consignedIds.has(c.id) && (
-                  <div className="absolute top-4 left-4">
-                    <span className="text-[10px] uppercase tracking-widest font-bold px-3 py-1 rounded-full backdrop-blur-md border bg-purple-500/20 text-purple-300 border-purple-500/30">
-                      Consignment
-                    </span>
+                {/* Badges: consignment on the left, live status (on rent / overdue / available / …) on the right.
+                    One row that wraps, so two long labels never cover each other on narrow cards. */}
+                {(insights[c.id] || consignedIds.has(c.id)) && (
+                  <div className="absolute top-3 inset-x-3 flex flex-wrap items-start justify-between gap-2">
+                    {consignedIds.has(c.id) ? (
+                      <span className={`${BADGE_BASE} bg-purple-600 text-white border-purple-400/60`}>Consignment</span>
+                    ) : <span />}
+                    {insights[c.id] && (
+                      <span className={`${BADGE_BASE} ${STATUS_BADGE[insights[c.id].status.kind]}`}>
+                        {insights[c.id].status.label}
+                      </span>
+                    )}
                   </div>
                 )}
               </Link>
