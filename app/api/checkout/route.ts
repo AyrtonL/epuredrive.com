@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isValidPhone } from '@/lib/booking/customer'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripe } from '@/lib/stripe'
 import { rateLimit } from '@/lib/rate-limit'
@@ -39,6 +40,10 @@ export async function POST(request: NextRequest) {
   if (!carId || !tenantId || !startDate || !endDate || !customerName || !customerEmail) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
+  if (!isValidPhone(customerPhone)) {
+    return NextResponse.json({ error: 'Enter a phone number so the company can reach you.' }, { status: 400 })
+  }
+  const lang = data.lang === 'es' ? 'es' : 'en'
 
   // Fetch car and tenant
   const { data: car } = await supabase
@@ -168,7 +173,9 @@ export async function POST(request: NextRequest) {
           payment_method: 'card',
           deposit_hold: saveCardForDeposit ? String(depositHoldCents(tenant)) : '',
         },
-        success_url: `${origin}/sites/${tenant.slug}/${carId}?booked=true`,
+        // Stripe's page in the renter's language; back to the confirmation page once paid.
+        locale: lang === 'es' ? 'es' : 'auto',
+        success_url: `${origin}/sites/${tenant.slug}/booking-confirmation?paid=1&car=${encodeURIComponent(carName)}`,
         cancel_url: `${origin}/sites/${tenant.slug}/${carId}`,
       },
       {
@@ -180,6 +187,7 @@ export async function POST(request: NextRequest) {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Stripe session creation failed'
     console.error('Stripe checkout error:', message)
-    return NextResponse.json({ error: message }, { status: 500 })
+    // Stripe's own wording is for developers; the renter gets a plain message.
+    return NextResponse.json({ error: 'Online payment is not available right now. Please try again, or choose pay at pickup.' }, { status: 500 })
   }
 }

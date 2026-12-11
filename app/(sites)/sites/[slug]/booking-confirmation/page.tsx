@@ -1,69 +1,90 @@
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import type React from 'react'
 import FleetBackLink from '@/components/sites/FleetBackLink'
 import FleetBrowseLink from '@/components/sites/FleetBrowseLink'
+import BookingPaidPixel from '@/components/sites/BookingPaidPixel'
 import { getSiteBase } from '@/lib/utils/site-base'
+import { getSiteLang } from '@/lib/i18n/site-server'
+import { longSiteDate, siteDict } from '@/lib/i18n/site'
 
 interface Props {
   params: { slug: string }
-  searchParams: { id?: string; car?: string }
+  /** code: booking code of a pay-at-pickup request. paid=1: back from Stripe/Square. */
+  searchParams: { code?: string; car?: string; paid?: string }
 }
 
 export const metadata: Metadata = {
-  title: 'Reservation Confirmed',
+  title: 'Reservation',
   robots: { index: false },
 }
 
+const BOOKING_CODE = /^E-[A-Z0-9]{4,10}$/
+
 export default async function BookingConfirmationPage({ params, searchParams }: Props) {
   const supabase = createClient()
+  const lang = getSiteLang()
+  const t = siteDict(lang)
 
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('id, name, brand_name, slug, whatsapp_phone')
+    .select('id, name, brand_name, slug, whatsapp_phone, plan')
     .eq('slug', params.slug)
     .single()
 
   if (!tenant) notFound()
 
+  const base = getSiteBase(params.slug)
+  const paid = searchParams.paid === '1'
   const tenantName = (tenant.brand_name || tenant.name) as string
-  const reservationId = searchParams.id ? Number(searchParams.id) : null
-  const carName = searchParams.car ? decodeURIComponent(searchParams.car) : 'your vehicle'
+  const carName = searchParams.car ? decodeURIComponent(searchParams.car).slice(0, 120) : t.yourVehicle
+  const code = (searchParams.code ?? '').trim().toUpperCase()
 
-  // Fetch reservation details if we have an ID
+  // Reservations have no public read policy, so the summary used to never show.
+  // Read it server-side by its random booking code (not the guessable numeric
+  // id), scoped to this company, and show only trip details, no personal data.
   let reservation: {
-    id: number
-    customer_name: string | null
+    booking_code: string | null
     pickup_date: string | null
     return_date: string | null
     pickup_time: string | null
     return_time: string | null
     pickup_location: string | null
     total_amount: number | null
+    tax_amount: number | null
     status: string | null
   } | null = null
 
-  if (reservationId) {
-    const { data } = await supabase
+  if (BOOKING_CODE.test(code)) {
+    const { data } = await createAdminClient()
       .from('reservations')
-      .select('id, customer_name, pickup_date, return_date, pickup_time, return_time, pickup_location, total_amount, status')
-      .eq('id', reservationId)
+      .select('booking_code, pickup_date, return_date, pickup_time, return_time, pickup_location, total_amount, tax_amount, status')
+      .eq('booking_code', code)
       .eq('tenant_id', tenant.id)
-      .single()
+      .maybeSingle()
     reservation = data
   }
 
+  const ref = reservation?.booking_code ?? ''
   const cleanPhone = tenant.whatsapp_phone?.replace(/\D/g, '') ?? null
   const waMsg = cleanPhone
-    ? encodeURIComponent(`Hi! I just submitted a reservation request${reservationId ? ` (Ref #${reservationId})` : ''} for the ${carName}. Can you confirm?`)
+    ? encodeURIComponent(paid ? t.waFollowUpPaid(ref, carName) : t.waFollowUp(ref, carName))
+    : null
+  const whiteLabel = ['max', 'enterprise'].includes((tenant as { plan?: string | null }).plan ?? '')
+  const when = (d: string, time: string | null) => `${longSiteDate(d, lang)}${time ? ' · ' + time : ''}`
+  // total_amount is revenue before taxes; the renter paid both.
+  const renterTotal = reservation?.total_amount != null
+    ? Number(reservation.total_amount) + Number(reservation.tax_amount ?? 0)
     : null
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-6 py-24">
+    <main data-light-adapt className="min-h-screen flex flex-col items-center justify-center px-6 py-24">
+      {paid && <BookingPaidPixel />}
       <div className="w-full max-w-lg">
         <div className="mb-10">
-          <FleetBackLink base={getSiteBase(params.slug)} />
+          <FleetBackLink base={base} lang={lang} />
         </div>
 
         <div className="glass border border-white/10 rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden">
@@ -71,52 +92,39 @@ export default async function BookingConfirmationPage({ params, searchParams }: 
 
           {/* Check icon */}
           <div className="w-20 h-20 rounded-[1.5rem] bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-8 mx-auto relative z-10">
-            <svg className="w-10 h-10 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="w-10 h-10 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           </div>
 
           <div className="text-center mb-8 relative z-10">
-            <p className="text-[10px] font-black uppercase tracking-[.4em] text-green-400/60 mb-3">Request Received</p>
+            <p className="text-[10px] font-black uppercase tracking-[.4em] text-green-500/80 mb-3">
+              {paid ? t.paymentReceived : t.requestReceived}
+            </p>
             <h1 className="text-3xl font-outfit font-black text-white tracking-tight italic mb-3">
-              You&apos;re all set!
+              {t.allSet}
             </h1>
-            <p className="text-white/40 text-sm leading-relaxed">
-              Your reservation request for the{' '}
-              <span className="text-white font-bold">{carName}</span> has been submitted to{' '}
-              <span className="text-white font-bold">{tenantName}</span>.
-              {' '}A confirmation email is on its way.
+            <p className="text-white/60 text-sm leading-relaxed">
+              {paid ? t.confirmPaid(carName, tenantName) : t.confirmRequest(carName, tenantName)}
             </p>
           </div>
 
           {/* Reservation details */}
           {reservation && (
             <div className="bg-white/5 border border-white/5 rounded-2xl p-6 mb-8 space-y-3 relative z-10">
-              <DetailRow label="Ref #" value={`#${reservation.id}`} />
-              {reservation.pickup_date && (
-                <DetailRow
-                  label="Pickup"
-                  value={`${reservation.pickup_date}${reservation.pickup_time ? ' · ' + reservation.pickup_time : ''}`}
-                />
-              )}
-              {reservation.return_date && (
-                <DetailRow
-                  label="Return"
-                  value={`${reservation.return_date}${reservation.return_time ? ' · ' + reservation.return_time : ''}`}
-                />
-              )}
-              {reservation.pickup_location && (
-                <DetailRow label="Location" value={reservation.pickup_location} />
-              )}
-              {reservation.total_amount != null && (
-                <DetailRow label="Est. Total" value={`$${Number(reservation.total_amount).toLocaleString()}`} />
+              {reservation.booking_code && <DetailRow label={t.refLabel} value={reservation.booking_code} />}
+              {reservation.pickup_date && <DetailRow label={t.pickup} value={when(reservation.pickup_date, reservation.pickup_time)} />}
+              {reservation.return_date && <DetailRow label={t.return} value={when(reservation.return_date, reservation.return_time)} />}
+              {reservation.pickup_location && <DetailRow label={t.location} value={reservation.pickup_location} />}
+              {renterTotal != null && (
+                <DetailRow label={t.estTotal} value={`$${renterTotal.toLocaleString(lang === 'es' ? 'es-US' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} />
               )}
               <div className="pt-2 border-t border-white/5">
                 <DetailRow
-                  label="Status"
+                  label={t.status}
                   value={
-                    <span className="text-yellow-400 font-black uppercase tracking-widest text-[10px]">
-                      {reservation.status ?? 'Pending'}
+                    <span className="text-yellow-500 font-black uppercase tracking-widest text-[10px]">
+                      {t.statusNames[reservation.status ?? 'pending'] ?? reservation.status}
                     </span>
                   }
                 />
@@ -127,33 +135,35 @@ export default async function BookingConfirmationPage({ params, searchParams }: 
           {/* Actions */}
           <div className="space-y-3 relative z-10">
             <a
-              href={`${getSiteBase(params.slug)}/my-booking`}
-              className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl bg-white/5 border border-white/5 text-white/40 text-[10px] font-black uppercase tracking-widest hover:bg-white/10 hover:text-white transition-all"
+              href={`${base}/my-booking`}
+              className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl bg-white/5 border border-white/5 text-white/60 text-[10px] font-black uppercase tracking-widest hover:bg-white/10 hover:text-white transition-all"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              View My Booking Status
+              {t.viewMyBooking}
             </a>
             {cleanPhone && waMsg && (
               <a
                 href={`https://wa.me/${cleanPhone}?text=${waMsg}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-3 w-full py-4 rounded-2xl border border-[#25D366]/20 bg-[#25D366]/5 text-[#25D366] text-[10px] font-black uppercase tracking-widest hover:bg-[#25D366]/10 transition-all"
+                className="flex items-center justify-center gap-3 w-full py-4 rounded-2xl border border-[#25D366]/20 bg-[#25D366]/5 text-[#1fa855] text-[10px] font-black uppercase tracking-widest hover:bg-[#25D366]/10 transition-all"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                 </svg>
-                Follow up on WhatsApp
+                {t.followUpWhatsapp}
               </a>
             )}
-            <FleetBrowseLink base={getSiteBase(params.slug)} />
+            <FleetBrowseLink base={base} lang={lang} />
           </div>
 
-          <p className="text-center text-[9px] font-bold uppercase tracking-[0.3em] text-white/15 mt-8 relative z-10">
-            Powered by éPure Drive
-          </p>
+          {!whiteLabel && (
+            <p className="text-center text-[9px] font-bold uppercase tracking-[0.3em] text-white/25 mt-8 relative z-10">
+              {t.poweredBy}
+            </p>
+          )}
         </div>
       </div>
     </main>
@@ -163,7 +173,7 @@ export default async function BookingConfirmationPage({ params, searchParams }: 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0">{label}</span>
+      <span className="text-[10px] font-black uppercase tracking-widest text-white/40 shrink-0">{label}</span>
       <span className="text-[12px] font-semibold text-white text-right">{value}</span>
     </div>
   )

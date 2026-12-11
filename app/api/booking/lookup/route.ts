@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
   const supabase = createAdminClient()
   let query = supabase
     .from('reservations')
-    .select('id, booking_code, customer_email, customer_name, pickup_date, return_date, pickup_time, return_time, pickup_location, total_amount, status, car_id')
+    .select('id, booking_code, customer_email, customer_name, pickup_date, return_date, pickup_time, return_time, pickup_location, total_amount, tax_amount, status, car_id')
     .eq('tenant_id', tenantId)
   query = 'id' in ref ? query.eq('id', ref.id) : query.eq('booking_code', ref.code)
   const { data, error } = await query.maybeSingle()
@@ -80,7 +80,8 @@ export async function GET(request: NextRequest) {
       pickupTime: data.pickup_time,
       returnTime: data.return_time,
       pickupLocation: data.pickup_location,
-      totalAmount: data.total_amount,
+      // Same figure as the confirmation page and the charge: rental total plus tax.
+      totalAmount: data.total_amount == null ? null : Number(data.total_amount) + Number(data.tax_amount ?? 0),
       status: data.status,
     },
   })

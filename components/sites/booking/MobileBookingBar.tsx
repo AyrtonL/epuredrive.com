@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { formatMoney } from '@/lib/utils/format'
+import { useSiteLang } from '../SiteLang'
 
 interface Props {
   hidden: boolean
@@ -23,6 +24,7 @@ interface Props {
  * `position: fixed` into "fixed to the widget".
  */
 export default function MobileBookingBar({ hidden, hasDates, totalCents, days, dailyRate, actionLabel, disabled, onAction }: Props) {
+  const { t } = useSiteLang()
   const [mounted, setMounted] = useState(false)
   useEffect(() => { setMounted(true) }, [])
   if (!mounted) return null
@@ -40,14 +42,14 @@ export default function MobileBookingBar({ hidden, hasDates, totalCents, days, d
             <div className="text-xl font-black text-white tracking-tight leading-none tabular-nums">
               {formatMoney(totalCents / 100, { cents: 'always' })}
             </div>
-            <div className="text-xs text-white/55 mt-1">Total · {days} day{days === 1 ? '' : 's'}</div>
+            <div className="text-xs text-white/55 mt-1">{t.barTotalDays(days)}</div>
           </>
         ) : (
           <>
             <div className="text-xl font-black text-white tracking-tight leading-none">
-              ${dailyRate}<span className="text-xs font-semibold text-white/55 ml-1">/ day</span>
+              ${dailyRate}<span className="text-xs font-semibold text-white/55 ml-1">{t.perDay}</span>
             </div>
-            <div className="text-xs text-white/55 mt-1">Pick dates for the total</div>
+            <div className="text-xs text-white/55 mt-1">{t.barPickDates}</div>
           </>
         )}
       </div>

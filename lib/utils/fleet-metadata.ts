@@ -6,6 +6,7 @@ interface TenantMeta {
   brand_name: string | null
   slug: string
   logo_url: string | null
+  custom_domain?: string | null
 }
 
 interface CarMeta {
@@ -35,8 +36,10 @@ function clampDescription(text: string): string {
   return `${cut.slice(0, lastSpace > 80 ? lastSpace : cut.length)}…`
 }
 
-export function tenantSiteUrl(slug: string): string {
-  return `https://${slug}.epuredrive.com`
+/** The company's public site: its own domain when it has one, else its subdomain. */
+export function tenantSiteUrl(slug: string, customDomain?: string | null): string {
+  const domain = customDomain?.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '')
+  return domain ? `https://${domain}` : `https://${slug}.epuredrive.com`
 }
 
 /**
@@ -72,7 +75,7 @@ function socialTags(opts: {
 
 export function buildFleetMetadata(tenant: TenantMeta, _slug: string): Metadata {
   const displayName = tenant.brand_name ?? tenant.name
-  const canonicalUrl = tenantSiteUrl(tenant.slug)
+  const canonicalUrl = tenantSiteUrl(tenant.slug, tenant.custom_domain)
   const title = `${displayName} — Fleet`
   const description = `Browse available vehicles from ${displayName}.`
 
@@ -90,7 +93,7 @@ export function buildFleetMetadata(tenant: TenantMeta, _slug: string): Metadata 
 
 export function buildFleetListMetadata(tenant: TenantMeta): Metadata {
   const displayName = tenant.brand_name ?? tenant.name
-  const url = `${tenantSiteUrl(tenant.slug)}/fleet`
+  const url = `${tenantSiteUrl(tenant.slug, tenant.custom_domain)}/fleet`
   const title = `${displayName} — Full Fleet`
   const description = `Browse all vehicles available from ${displayName}. Check live availability and book online.`
 
@@ -109,7 +112,7 @@ export function buildCarMetadata(car: CarMeta, tenant: TenantMeta): Metadata {
   const description = clampDescription(
     car.description ?? `Rent the ${name} from ${displayName}. Book online today.`
   )
-  const url = `${tenantSiteUrl(tenant.slug)}/${car.id}`
+  const url = `${tenantSiteUrl(tenant.slug, tenant.custom_domain)}/${car.id}`
 
   const ogImageUrl =
     resolveImageUrl(car.gallery?.[0] ?? null) ?? resolveImageUrl(car.image_url)

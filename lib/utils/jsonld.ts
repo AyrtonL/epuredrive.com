@@ -86,6 +86,8 @@ export function buildBreadcrumbSchema(items: BreadcrumbItem[]): Record<string, u
 interface AutoRentalInput {
   name: string
   slug: string
+  /** Public site URL; defaults to the epuredrive.com subdomain */
+  url?: string
   logoUrl: string | null
   description?: string | null
   telephone?: string | null
@@ -118,7 +120,7 @@ export function buildAutoRentalSchema(tenant: AutoRentalInput): Record<string, u
     '@context': 'https://schema.org',
     '@type': 'AutoRental',
     name: tenant.name,
-    url: `https://${tenant.slug}.epuredrive.com`,
+    url: tenant.url ?? `https://${tenant.slug}.epuredrive.com`,
     ...(tenant.logoUrl ? { image: tenant.logoUrl, logo: tenant.logoUrl } : {}),
     ...(tenant.description ? { description: tenant.description } : {}),
     ...(tenant.telephone ? { telephone: formatTelephone(tenant.telephone) } : {}),
@@ -146,7 +148,7 @@ interface CarProductInput {
 
 export function buildCarProductSchema(
   car: CarProductInput,
-  tenant: { name: string; slug: string }
+  tenant: { name: string; slug: string; url?: string }
 ): Record<string, unknown> {
   const modelDisplay = car.modelFull ?? car.model
   return {
@@ -167,7 +169,7 @@ export function buildCarProductSchema(
       seller: {
         '@type': 'AutoRental',
         name: tenant.name,
-        url: `https://${tenant.slug}.epuredrive.com`,
+        url: tenant.url ?? `https://${tenant.slug}.epuredrive.com`,
       },
     },
   }

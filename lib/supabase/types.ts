@@ -35,6 +35,8 @@ export interface Tenant {
   slug: string
   plan: string | null
   logo_url: string | null
+  /** Company-owned domain (e.g. rentals.example.com); null when the site lives on slug.epuredrive.com */
+  custom_domain?: string | null
   primary_color: string | null
   accent_color: string | null
   brand_name: string | null

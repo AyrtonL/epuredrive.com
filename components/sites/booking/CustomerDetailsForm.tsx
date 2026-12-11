@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { validateCustomer, type CustomerInput } from '@/lib/booking/customer'
 import { FIELD, FIELD_ERROR, LABEL, PRIMARY_BTN } from './styles'
+import { useSiteLang } from '../SiteLang'
 
 interface Props {
   value: CustomerInput
@@ -17,18 +18,19 @@ interface Props {
 
 type Field = keyof CustomerInput
 
-const FIELDS: { key: Field; label: string; type: string; autoComplete: string; inputMode?: 'email' | 'tel'; placeholder: string }[] = [
-  { key: 'name', label: 'Full name', type: 'text', autoComplete: 'name', placeholder: 'Jane Smith' },
-  { key: 'email', label: 'Email', type: 'email', autoComplete: 'email', inputMode: 'email', placeholder: 'jane@example.com' },
-  { key: 'phone', label: 'Phone (optional)', type: 'tel', autoComplete: 'tel', inputMode: 'tel', placeholder: '(305) 555-0101' },
-]
 
 /** Contact step. Scrolls itself into view and focuses the first field when it opens. */
 export default function CustomerDetailsForm({ value, onChange, onSubmit, onBack, submitting, submitLabel, submittingLabel, serverError }: Props) {
   const rootRef = useRef<HTMLFormElement>(null)
   const firstRef = useRef<HTMLInputElement>(null)
+  const { lang, t } = useSiteLang()
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
-  const errors = useMemo(() => validateCustomer(value), [value])
+  const errors = useMemo(() => validateCustomer(value, lang), [value, lang])
+  const FIELDS: { key: Field; label: string; hint?: string; type: string; autoComplete: string; inputMode?: 'email' | 'tel'; placeholder: string }[] = [
+    { key: 'name', label: t.fullName, type: 'text', autoComplete: 'name', placeholder: 'Jane Smith' },
+    { key: 'email', label: t.email, type: 'email', autoComplete: 'email', inputMode: 'email', placeholder: 'jane@example.com' },
+    { key: 'phone', label: t.phone, hint: t.phoneHint, type: 'tel', autoComplete: 'tel', inputMode: 'tel', placeholder: '+1 (305) 555-0101' },
+  ]
 
   useEffect(() => {
     rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -45,7 +47,7 @@ export default function CustomerDetailsForm({ value, onChange, onSubmit, onBack,
 
   return (
     <form ref={rootRef} onSubmit={handleSubmit} noValidate className="space-y-4 scroll-mt-28">
-      <div className="text-base font-bold text-white">Your details</div>
+      <div className="text-base font-bold text-white">{t.yourDetails}</div>
       {FIELDS.map((f, i) => {
         const err = touched[f.key] ? errors[f.key] : undefined
         return (
@@ -68,7 +70,9 @@ export default function CustomerDetailsForm({ value, onChange, onSubmit, onBack,
               onBlur={() => setTouched((t) => ({ ...t, [f.key]: true }))}
               className={`${FIELD} ${err ? FIELD_ERROR : ''}`}
             />
-            {err && <p id={`booking-${f.key}-err`} className="text-red-400 text-xs mt-1.5 ml-1">{err}</p>}
+            {err
+              ? <p id={`booking-${f.key}-err`} className="text-red-400 text-xs mt-1.5 ml-1">{err}</p>
+              : f.hint && <p className="text-white/45 text-xs mt-1.5 ml-1">{f.hint}</p>}
           </div>
         )
       })}
@@ -87,7 +91,7 @@ export default function CustomerDetailsForm({ value, onChange, onSubmit, onBack,
         onClick={onBack}
         className="w-full text-white/60 text-sm py-2 hover:text-white transition-colors"
       >
-        ← Change dates or extras
+        {t.changeTrip}
       </button>
     </form>
   )
