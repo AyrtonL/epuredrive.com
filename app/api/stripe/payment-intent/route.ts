@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimit } from '@/lib/rate-limit'
+import { stripeEnv } from '@/lib/stripe'
 
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'https://epuredrive.com'
 
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403, headers: CORS })
   }
 
-  const stripeKey = process.env.STRIPE_SECRET_KEY
+  const stripeKey = stripeEnv.secretKey
   if (!stripeKey) {
     return NextResponse.json({ error: 'Payment service not configured' }, { status: 500, headers: CORS })
   }

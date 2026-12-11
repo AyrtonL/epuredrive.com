@@ -9,7 +9,7 @@
 
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getStripe } from '@/lib/stripe'
+import { getStripe, isStripeTestMode, stripeEnv } from '@/lib/stripe'
 import crypto from 'crypto'
 import { sendEmail } from '@/lib/email/resend'
 import { dispatchWebhookEvent } from '@/lib/webhooks/dispatch'
@@ -77,7 +77,7 @@ function verifySignature(rawBody: string, sigHeader: string, secret: string): vo
 export async function POST(request: Request) {
   const rawBody = await request.text()
   const sig = request.headers.get('stripe-signature') || ''
-  const webhookSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET
+  const webhookSecret = stripeEnv.connectWebhookSecret
 
   if (!webhookSecret) {
     return new Response('Missing connect webhook secret', { status: 500 })
@@ -169,6 +169,7 @@ export async function POST(request: Request) {
         source: 'stripe',
         stripe_payment_id: paymentIntentId,
         stripe_session_id: sessionId,
+        stripe_livemode: !isStripeTestMode(),
         booking_code: bookingCode,
         notes: `Paid online — ${days} day${days !== 1 ? 's' : ''} via Stripe Checkout`,
         extras,

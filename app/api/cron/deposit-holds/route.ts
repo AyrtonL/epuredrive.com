@@ -7,7 +7,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getStripe } from '@/lib/stripe'
+import { getStripe, isStripeTestMode } from '@/lib/stripe'
 import {
   RENTER_PROTECTION_TENANT_COLUMNS,
   canUseRenterProtection,
@@ -30,9 +30,15 @@ export async function POST(request: NextRequest) {
   const supabase = createAdminClient()
   const today = todayEastern()
 
+  // Live and test bookings share one database; each site only touches its own.
+  const modeFilter = isStripeTestMode()
+    ? 'stripe_livemode.eq.false'
+    : 'stripe_livemode.is.null,stripe_livemode.eq.true'
+
   const { data: due, error } = await supabase
     .from('reservations')
     .select('id, tenant_id, booking_code, status, deposit_hold_status, deposit_hold_amount, stripe_customer_id, stripe_payment_method_id, pickup_date, return_date')
+    .or(modeFilter)
     .in('deposit_hold_status', ['scheduled', 'expired'])
     .in('status', ['confirmed', 'active'])
     .lte('pickup_date', today)

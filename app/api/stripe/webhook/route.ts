@@ -17,10 +17,11 @@ import {
   paymentReceiptEmail,
   paymentFailedEmail,
 } from '@/lib/email/templates/platform'
+import { isStripeTestMode, stripeEnv } from '@/lib/stripe'
 
 const STARTER_PRICE_ID = 'price_1TDaQ3HAH4zJnnwfasGBYtYO'
-const PRO_PRICE_ID = process.env.STRIPE_PRICE_PRO ?? 'price_1TOeR2HAH4zJnnwfoIUGUERS'
-const MAX_PRICE_ID = process.env.STRIPE_PRICE_MAX ?? 'price_1TOeR5HAH4zJnnwftxKqDqG2'
+const PRO_PRICE_ID = stripeEnv.pricePro ?? (isStripeTestMode() ? undefined : 'price_1TOeR2HAH4zJnnwfoIUGUERS')
+const MAX_PRICE_ID = stripeEnv.priceMax ?? (isStripeTestMode() ? undefined : 'price_1TOeR5HAH4zJnnwftxKqDqG2')
 
 function resolvePlan(priceId: string | undefined, metaPlan: string | undefined): string {
   // Prefer the plan name set in checkout metadata (most reliable)
@@ -51,7 +52,7 @@ function verifySignature(rawBody: string, sigHeader: string, secret: string): vo
 export async function POST(request: Request) {
   const rawBody = await request.text()
   const sig = request.headers.get('stripe-signature') || ''
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
+  const webhookSecret = stripeEnv.webhookSecret
 
   if (!webhookSecret) {
     return new Response('Missing webhook secret', { status: 500 })

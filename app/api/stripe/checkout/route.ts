@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimit } from '@/lib/rate-limit'
+import { stripeEnv } from '@/lib/stripe'
 
 export async function POST(request: NextRequest) {
   const limited = rateLimit(request, 'stripe-checkout', { windowMs: 60_000, max: 10 })
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'priceId and tenantId are required' }, { status: 400 })
   }
 
-  const secretKey = process.env.STRIPE_SECRET_KEY
+  const secretKey = stripeEnv.secretKey
   if (!secretKey) {
     return NextResponse.json({ error: 'Missing Stripe secret key' }, { status: 500 })
   }
