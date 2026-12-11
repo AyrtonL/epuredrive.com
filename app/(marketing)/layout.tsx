@@ -39,13 +39,6 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
               {t.pricing[1]}
             </a>
             <a
-              href={t.switch[0]}
-              hrefLang={lang === 'es' ? 'en' : 'es'}
-              className="text-sm text-charcoal hover:text-white transition-colors hidden md:block"
-            >
-              {t.switch[1]}
-            </a>
-            <a
               href="/login"
               className="text-sm text-grey hover:text-white transition-colors"
             >
@@ -61,7 +54,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
         </div>
       </nav>
       <main>{children}</main>
-      <MarketingFooter />
+      <MarketingFooter languageSwitch={{ href: t.switch[0], label: t.switch[1], hrefLang: lang === 'es' ? 'en' : 'es' }} />
     </>
   )
 }
