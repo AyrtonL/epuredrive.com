@@ -98,6 +98,7 @@ export function useBookingSubmit(lang: SiteLang = 'en') {
           total_amount: p.total,
           notes: p.extras.map((e) => `${e.name} ($${e.subtotal})`).join(', ') || null,
           extras: p.extras.length > 0 ? p.extras : undefined,
+          lang,
         }),
       })
       if (!res.ok) { setError(await readError(res, t.errGeneric, lang)); return }

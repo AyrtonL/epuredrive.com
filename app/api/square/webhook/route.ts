@@ -12,6 +12,7 @@ import {
 import crypto from 'crypto'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { parseTaxLines } from '@/lib/pricing/taxes'
+import { emailLang } from '@/lib/email/lang'
 
 /**
  * Verify Square webhook signature.
@@ -113,6 +114,7 @@ export async function POST(request: NextRequest) {
       pickup_time: string | null; return_time: string | null; pickup_location: string | null;
       total_amount: number | null; extras: unknown;
       tax_amount?: number | string | null; tax_lines?: unknown;
+      lang?: string | null;
     } | null = null
 
     if (orderId) {
@@ -188,6 +190,7 @@ export async function POST(request: NextRequest) {
         notes: `Paid online — ${days > 0 ? `${days} day${days !== 1 ? 's' : ''} ` : ''}via Square`,
         extras: pendingCheckout?.extras || null,
         payment_method: 'card',
+        lang: emailLang(pendingCheckout?.lang),
       })
       .select('id, booking_code')
       .single()
@@ -282,6 +285,7 @@ export async function POST(request: NextRequest) {
           returnDate: pendingCheckout?.return_date || 'N/A',
           pickupLocation: pendingCheckout?.pickup_location || 'To be confirmed',
           reservationId: reservation.id,
+          lang: emailLang(pendingCheckout?.lang),
         }),
       }).catch(e => console.error('[square-webhook] Customer email failed:', e))
     }

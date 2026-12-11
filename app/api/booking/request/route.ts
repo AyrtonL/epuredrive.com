@@ -10,6 +10,7 @@ import { isAllowedBookingOrigin } from '@/lib/booking/origin'
 import { prepareBooking } from '@/lib/booking/prepare'
 import { isValidPhone } from '@/lib/booking/customer'
 import type { PickupLocation } from '@/lib/supabase/types'
+import { emailLang, emailLocation, emailShownDate, type EmailLang } from '@/lib/email/lang'
 
 const rateLimitStore = new Map<string, number[]>()
 
@@ -61,6 +62,8 @@ export async function POST(request: NextRequest) {
 
   const pickupDate = data.pickup_date
   const returnDate = data.return_date
+  // The language the renter booked in: their emails follow it
+  const lang = emailLang(data.lang)
 
   // Verify tenant exists and get their info for notifications
   const { data: tenant, error: tenantErr } = await supabase
@@ -138,6 +141,7 @@ export async function POST(request: NextRequest) {
       extras: quote.extras.length > 0 ? quote.extras : null,
       booking_code: bookingCode,
       payment_method: 'cash',
+      lang,
     })
     .select('id, booking_code')
     .single()
@@ -165,8 +169,10 @@ export async function POST(request: NextRequest) {
   const results = await Promise.allSettled([
     sendEmail({
       to: customerEmail,
-      subject: `Reservation Request Received — ${vehicleName}`,
-      html: buildCustomerEmail(emailFields),
+      subject: lang === 'es'
+        ? `Recibimos tu solicitud de reserva — ${vehicleName}`
+        : `Reservation Request Received — ${vehicleName}`,
+      html: buildCustomerEmail({ ...emailFields, lang }),
     }),
     // Operator: every team member (tenants.owner_email is NULL for all tenants)
     emailTeam(supabase, data.tenant_id, 'new_booking', {
@@ -213,10 +219,14 @@ function buildCustomerEmail(p: {
   pickupLocation: string
   total: string
   bookingCode: string
+  lang: EmailLang
 }): string {
+  const es = p.lang === 'es'
+  const at = es ? ' a las ' : ' at '
+  const total = es && p.total === 'TBD' ? 'Por confirmar' : p.total
   return `
 <!DOCTYPE html>
-<html>
+<html lang="${p.lang}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#0a0a0a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#ffffff">
   <table width="100%" cellpadding="0" cellspacing="0" style="padding:40px 20px">
@@ -225,31 +235,35 @@ function buildCustomerEmail(p: {
         <!-- Header -->
         <tr><td style="padding:40px 40px 32px;border-bottom:1px solid rgba(255,255,255,0.06)">
           <p style="margin:0 0 8px;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:0.4em;color:rgba(255,255,255,0.3)">${escHtml(p.tenantName)}</p>
-          <h1 style="margin:0;font-size:28px;font-weight:900;letter-spacing:-0.03em;font-style:italic">Reservation Received</h1>
+          <h1 style="margin:0;font-size:28px;font-weight:900;letter-spacing:-0.03em;font-style:italic">${es ? 'Solicitud recibida' : 'Reservation Received'}</h1>
         </td></tr>
         <!-- Body -->
         <tr><td style="padding:32px 40px">
           <p style="margin:0 0 24px;color:rgba(255,255,255,0.5);font-size:14px;line-height:1.6">
-            Hi <strong style="color:#fff">${escHtml(p.customerName)}</strong>, your reservation request for the <strong style="color:#fff">${escHtml(p.vehicleName)}</strong> has been received. We'll confirm your booking shortly.
+            ${es
+              ? `Hola <strong style="color:#fff">${escHtml(p.customerName)}</strong>, recibimos tu solicitud de reserva del <strong style="color:#fff">${escHtml(p.vehicleName)}</strong>. Te confirmaremos la reserva en breve.`
+              : `Hi <strong style="color:#fff">${escHtml(p.customerName)}</strong>, your reservation request for the <strong style="color:#fff">${escHtml(p.vehicleName)}</strong> has been received. We'll confirm your booking shortly.`}
           </p>
           <!-- Details box -->
           <table width="100%" style="background:rgba(255,255,255,0.04);border-radius:16px;border:1px solid rgba(255,255,255,0.06);margin-bottom:24px">
             <tr><td style="padding:24px">
-              ${detailRow('Ref #', p.bookingCode)}
-              ${detailRow('Vehicle', p.vehicleName)}
-              ${detailRow('Pickup', `${p.pickupDate}${p.pickupTime ? ' at ' + p.pickupTime : ''}`)}
-              ${detailRow('Return', `${p.returnDate}${p.returnTime ? ' at ' + p.returnTime : ''}`)}
-              ${detailRow('Location', p.pickupLocation)}
-              ${detailRow('Estimated Total', p.total)}
+              ${detailRow(es ? 'N.º de reserva' : 'Ref #', p.bookingCode)}
+              ${detailRow(es ? 'Vehículo' : 'Vehicle', p.vehicleName)}
+              ${detailRow(es ? 'Recogida' : 'Pickup', `${emailShownDate(p.pickupDate, p.lang)}${p.pickupTime ? at + p.pickupTime : ''}`)}
+              ${detailRow(es ? 'Devolución' : 'Return', `${emailShownDate(p.returnDate, p.lang)}${p.returnTime ? at + p.returnTime : ''}`)}
+              ${detailRow(es ? 'Lugar' : 'Location', emailLocation(p.pickupLocation, p.lang))}
+              ${detailRow(es ? 'Total estimado' : 'Estimated Total', total)}
             </td></tr>
           </table>
           <p style="margin:0;color:rgba(255,255,255,0.3);font-size:12px;line-height:1.6">
-            Questions? Reply to this email or contact ${escHtml(p.tenantName)} directly.
+            ${es
+              ? `¿Preguntas? Responde a este email o contacta directamente a ${escHtml(p.tenantName)}.`
+              : `Questions? Reply to this email or contact ${escHtml(p.tenantName)} directly.`}
           </p>
         </td></tr>
         <!-- Footer -->
         <tr><td style="padding:24px 40px;border-top:1px solid rgba(255,255,255,0.06)">
-          <p style="margin:0;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:0.3em;color:rgba(255,255,255,0.15)">Powered by éPure Drive</p>
+          <p style="margin:0;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:0.3em;color:rgba(255,255,255,0.15)">${es ? 'Con la tecnología de éPure Drive' : 'Powered by éPure Drive'}</p>
         </td></tr>
       </table>
     </td></tr>

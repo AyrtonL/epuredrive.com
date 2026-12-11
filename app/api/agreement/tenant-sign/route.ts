@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { agreementClosedOutCustomerEmail } from '@/lib/email/templates'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { emailLang } from '@/lib/email/lang'
 
 export async function POST(req: NextRequest) {
   try {
@@ -122,6 +123,7 @@ export async function POST(req: NextRequest) {
         .maybeSingle()
 
       const carName = car ? `${carDisplayName(car)}` : 'Vehicle'
+      const lang = emailLang(reservation.lang)
 
       Promise.resolve().then(async () => {
         try {
@@ -130,11 +132,12 @@ export async function POST(req: NextRequest) {
             fromName: brand.name,
             replyTo: brand.email ?? undefined,
             ...agreementClosedOutCustomerEmail({
-              customerName: reservation.customer_name || 'Renter',
+              customerName: reservation.customer_name || (lang === 'es' ? 'cliente' : 'Renter'),
               brand,
               carName,
               totalAmount: reservation.total_amount,
-              signedBy: profile.full_name || 'the rental operator',
+              signedBy: profile.full_name || (lang === 'es' ? 'la empresa de alquiler' : 'the rental operator'),
+              lang,
             }),
           })
         } catch {

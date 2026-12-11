@@ -3,6 +3,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { identityVerificationRequestEmail, type TenantBrand } from '@/lib/email/templates/rentals'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { identityLink, newIdentityToken } from './renter-protection'
+import { emailLang } from '@/lib/email/lang'
 
 const BRAND_COLUMNS =
   'name, brand_name, logo_url, owner_email, owner_phone, company_phone, whatsapp_phone, company_address'
@@ -19,7 +20,7 @@ export async function requestIdentityVerification(
 ): Promise<{ error: string | null; link?: string }> {
   const { data: reservation } = await supabase
     .from('reservations')
-    .select('id, car_id, customer_name, customer_email, pickup_date, identity_token, identity_status')
+    .select('id, car_id, customer_name, customer_email, pickup_date, identity_token, identity_status, lang')
     .eq('id', reservationId)
     .eq('tenant_id', tenantId)
     .single()
@@ -58,6 +59,7 @@ export async function requestIdentityVerification(
     address: tenant?.company_address ?? null,
   }
 
+  const lang = emailLang(reservation.lang)
   let sendError: string | null = null
   try {
     const result = await sendEmail({
@@ -65,11 +67,12 @@ export async function requestIdentityVerification(
       fromName: brand.name,
       replyTo: brand.email ?? undefined,
       ...identityVerificationRequestEmail({
-        customerName: reservation.customer_name || 'there',
+        customerName: reservation.customer_name || (lang === 'es' ? 'cliente' : 'there'),
         brand,
         carName: car ? carDisplayName(car) || 'Your rental' : 'Your rental',
         pickupDate: reservation.pickup_date || '',
         verifyUrl: link,
+        lang,
       }),
     })
     sendError = result.error

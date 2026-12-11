@@ -1,13 +1,14 @@
 // lib/email/templates/_layout.ts
+import type { EmailLang } from '../lang'
 
 const APP_URL = 'https://epuredrive.com'
 const ASSETS = `${APP_URL}/assets/email`
 export const LOGO_BLACK = `${ASSETS}/logo-black.png`
 export const CAR = (n: number) => `${ASSETS}/car-${n}.jpg`
 
-function wrapper(inner: string): string {
+function wrapper(inner: string, lang: EmailLang = 'en'): string {
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -119,7 +120,7 @@ function tenantHeader(brand: TenantBrand): string {
 </tr>`
 }
 
-function tenantFooter(brand: TenantBrand): string {
+function tenantFooter(brand: TenantBrand, lang: EmailLang = 'en'): string {
   const safeName = escapeHtml(brand.name)
   const addressLine = brand.address
     ? `<br/><span style="color:#bbb;">${escapeHtml(brand.address)}</span>`
@@ -132,7 +133,7 @@ function tenantFooter(brand: TenantBrand): string {
     </p>
     <p style="margin:8px 0 0;font-size:9px;color:#c5c5c5;letter-spacing:0.12em;text-transform:uppercase;
               font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-      Powered by <a href="${APP_URL}" style="color:#c5c5c5;text-decoration:none;">epuredrive.com</a>
+      ${lang === 'es' ? 'Con la tecnología de' : 'Powered by'} <a href="${APP_URL}" style="color:#c5c5c5;text-decoration:none;">epuredrive.com</a>
     </p>
   </td>
 </tr>`
@@ -146,6 +147,8 @@ export interface TenantCompactLayoutParams {
   details?: Array<{ label: string; value: string }>
   cta?: { label: string; href: string }
   note?: string
+  /** The renter's language: sets <html lang> and the footer line. */
+  lang?: EmailLang
 }
 
 /** Tenant-branded single-column layout for customer-facing reservation emails. */
@@ -189,8 +192,8 @@ export function tenantCompactLayout(p: TenantCompactLayoutParams): string {
           : ''}
       </td>
     </tr>
-    ${tenantFooter(p.brand)}
-  `)
+    ${tenantFooter(p.brand, p.lang)}
+  `, p.lang)
 }
 
 export interface HeroLayoutParams {

@@ -198,6 +198,7 @@ export interface Reservation {
   identity_verified_at?: string | null
   deposit_hold_intent_id?: string | null
   stripe_livemode?: boolean | null  // true = live, false = test (staging), null = before Dec 2026 (live)
+  lang?: 'en' | 'es' | null  // language the renter booked in; their emails follow it (null = English)
   deposit_hold_status?: string | null  // 'scheduled' | 'held' | 'released' | 'captured' | 'expired' | 'failed'
   deposit_hold_amount?: number | null
   deposit_captured_amount?: number | null

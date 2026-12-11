@@ -5,6 +5,7 @@ import { insuranceRequestEmail, type TenantBrand } from '@/lib/email/templates/r
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { appUrl } from '@/lib/stripe/renter-protection'
 import { insuranceLink, insuranceToken } from './renter-insurance'
+import { emailLang } from '@/lib/email/lang'
 
 const BRAND_COLUMNS =
   'slug, name, brand_name, logo_url, owner_email, owner_phone, company_phone, whatsapp_phone, company_address'
@@ -31,7 +32,7 @@ export async function requestRenterInsurance(
 ): Promise<{ error: string | null; link?: string }> {
   const { data: reservation } = await supabase
     .from('reservations')
-    .select('id, car_id, customer_name, customer_email, pickup_date')
+    .select('id, car_id, customer_name, customer_email, pickup_date, lang')
     .eq('id', reservationId)
     .eq('tenant_id', tenantId)
     .single()
@@ -57,6 +58,7 @@ export async function requestRenterInsurance(
     address: tenant.company_address ?? null,
   }
 
+  const lang = emailLang(reservation.lang)
   let sendError: string | null = null
   try {
     const result = await sendEmail({
@@ -64,11 +66,12 @@ export async function requestRenterInsurance(
       fromName: brand.name,
       replyTo: brand.email ?? undefined,
       ...insuranceRequestEmail({
-        customerName: reservation.customer_name || 'there',
+        customerName: reservation.customer_name || (lang === 'es' ? 'cliente' : 'there'),
         brand,
         carName: car ? carDisplayName(car) || 'Your rental' : 'Your rental',
         pickupDate: reservation.pickup_date || '',
         insuranceUrl: link,
+        lang,
       }),
     })
     sendError = result.error
