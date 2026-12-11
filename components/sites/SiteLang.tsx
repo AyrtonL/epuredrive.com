@@ -1,7 +1,6 @@
 'use client'
 
 import { createContext, useContext, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
 import { SITE_LANG_COOKIE, siteDict, type SiteDict, type SiteLang } from '@/lib/i18n/site'
 
 type SiteTheme = 'dark' | 'light'
@@ -20,7 +19,6 @@ export function useSiteLang(): { lang: SiteLang; theme: SiteTheme; t: SiteDict }
 /** EN/ES switch for the site menu. Remembers the choice for a year. */
 export function SiteLangSwitch({ className = '', full = false }: { className?: string; full?: boolean }) {
   const { lang, t } = useSiteLang()
-  const router = useRouter()
   const next: SiteLang = lang === 'es' ? 'en' : 'es'
   return (
     <button
@@ -30,7 +28,8 @@ export function SiteLangSwitch({ className = '', full = false }: { className?: s
       title={t.langSwitchLabel}
       onClick={() => {
         document.cookie = `${SITE_LANG_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`
-        router.refresh()
+        // A full reload: router.refresh() can serve the cached page in the old language.
+        window.location.reload()
       }}
       className={className}
     >

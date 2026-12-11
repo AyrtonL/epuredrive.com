@@ -16,9 +16,8 @@ interface Props {
   searchParams: { code?: string; car?: string; paid?: string }
 }
 
-export const metadata: Metadata = {
-  title: 'Reservation',
-  robots: { index: false },
+export function generateMetadata(): Metadata {
+  return { title: getSiteLang() === 'es' ? 'Reserva' : 'Reservation', robots: { index: false } }
 }
 
 const BOOKING_CODE = /^E-[A-Z0-9]{4,10}$/

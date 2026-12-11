@@ -27,8 +27,8 @@ export default function CustomerDetailsForm({ value, onChange, onSubmit, onBack,
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
   const errors = useMemo(() => validateCustomer(value, lang), [value, lang])
   const FIELDS: { key: Field; label: string; hint?: string; type: string; autoComplete: string; inputMode?: 'email' | 'tel'; placeholder: string }[] = [
-    { key: 'name', label: t.fullName, type: 'text', autoComplete: 'name', placeholder: 'Jane Smith' },
-    { key: 'email', label: t.email, type: 'email', autoComplete: 'email', inputMode: 'email', placeholder: 'jane@example.com' },
+    { key: 'name', label: t.fullName, type: 'text', autoComplete: 'name', placeholder: lang === 'es' ? 'Ana García' : 'Jane Smith' },
+    { key: 'email', label: t.email, type: 'email', autoComplete: 'email', inputMode: 'email', placeholder: lang === 'es' ? 'ana@ejemplo.com' : 'jane@example.com' },
     { key: 'phone', label: t.phone, hint: t.phoneHint, type: 'tel', autoComplete: 'tel', inputMode: 'tel', placeholder: '+1 (305) 555-0101' },
   ]
 
