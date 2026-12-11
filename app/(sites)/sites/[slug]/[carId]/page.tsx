@@ -120,7 +120,7 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
   )
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-12" data-light-adapt>
+    <div className="max-w-6xl mx-auto px-6 py-12" data-light-adapt>
       <JsonLd schema={breadcrumbSchema} />
       <JsonLd schema={carProductSchema} />
       {searchParams.booked === 'true' && (

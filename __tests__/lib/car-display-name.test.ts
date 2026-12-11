@@ -1,5 +1,5 @@
 // __tests__/lib/car-display-name.test.ts
-import { carDisplayName, categoryLabel } from '@/lib/utils/car-display-name'
+import { carDisplayName, categoryLabel, modelWithoutMake } from '@/lib/utils/car-display-name'
 
 describe('carDisplayName', () => {
   it('joins make and model_full', () => {
@@ -46,5 +46,16 @@ describe('categoryLabel', () => {
     expect(categoryLabel('LUXURY')).toBe('Luxury')
     expect(categoryLabel('')).toBeNull()
     expect(categoryLabel(null)).toBeNull()
+  })
+})
+
+describe('modelWithoutMake', () => {
+  it('drops a leading make that is repeated in the model', () => {
+    expect(modelWithoutMake('NISSAN', 'Nissan Pathfinder')).toBe('Pathfinder')
+  })
+  it('leaves a model without the make alone', () => {
+    expect(modelWithoutMake('Audi', 'A3 2.0 FWD')).toBe('A3 2.0 FWD')
+    expect(modelWithoutMake('Tesla', 'Tesla')).toBe('Tesla')
+    expect(modelWithoutMake(null, 'X5')).toBe('X5')
   })
 })

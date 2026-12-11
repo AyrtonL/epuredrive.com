@@ -1,4 +1,5 @@
 'use client'
+import { modelWithoutMake } from '@/lib/utils/car-display-name'
 import { useState, useMemo, useEffect } from 'react'
 import Image from 'next/image'
 import type { Car, PickupLocation } from '@/lib/supabase/types'
@@ -67,10 +68,16 @@ export default function FleetGrid({ cars, base }: Props) {
     })
   }, [cars, search, activeCategory])
 
+  // With a handful of cars a search box and a single chip only push the cars down.
+  const showSearch = cars.length >= 6
+  const showChips = categories.length >= 2
+
   return (
     <section id="cars" className="max-w-7xl mx-auto px-6 pb-32">
       {/* Search + category filters */}
+      {(showSearch || showChips) && (
       <div className="flex flex-col md:flex-row gap-4 mb-10 items-center justify-between md:sticky md:top-24 z-[90] py-4 px-6 bg-[#040404]/80 backdrop-blur-xl rounded-[2rem] border border-white/5 shadow-2xl">
+        {showSearch && (
         <div className="relative flex-1 w-full">
           <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -83,8 +90,9 @@ export default function FleetGrid({ cars, base }: Props) {
             className="w-full bg-white/5 border border-white/5 rounded-2xl pl-11 pr-4 py-3.5 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-white/10 transition-all font-outfit"
           />
         </div>
+        )}
 
-        {categories.length > 0 && (
+        {showChips && (
           <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 scrollbar-hide">
             <button
               onClick={() => setActiveCategory(null)}
@@ -112,6 +120,7 @@ export default function FleetGrid({ cars, base }: Props) {
           </div>
         )}
       </div>
+      )}
 
       {/* Results count */}
       {filtered.length > 0 && (
@@ -170,7 +179,7 @@ export default function FleetGrid({ cars, base }: Props) {
               <div className="absolute bottom-0 left-0 right-0 p-5">
                 <div className="text-[10px] font-black uppercase tracking-[.25em] text-white/60 mb-0.5">{car.make}</div>
                 <h3 className="font-outfit font-black text-lg text-white tracking-tight leading-tight mb-3">
-                  {car.model_full || car.model}
+                  {modelWithoutMake(car.make, car.model_full || car.model)}
                 </h3>
                 <div className="flex items-center justify-between">
                   {car.daily_rate ? (

@@ -46,7 +46,7 @@ export default function HeroSection({ tenant, carCount, slug, locations }: Props
         }`} />
       </div>
 
-      <div className="relative z-10 w-full max-w-5xl mx-auto px-6 text-center pt-16 pb-24">
+      <div className="relative z-10 w-full max-w-5xl mx-auto px-6 text-center pt-10 sm:pt-16 pb-24">
         <div className={`inline-flex items-center gap-2.5 rounded-full px-4 py-2 mb-8 animate-fade-in ${
           isLight
             ? 'bg-gray-900/[0.06] border border-gray-900/[0.10]'
@@ -62,14 +62,14 @@ export default function HeroSection({ tenant, carCount, slug, locations }: Props
           {tagline}
         </h1>
 
-        <p className={`text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-10 animate-fade-in animation-delay-200 ${
+        <p className={`hidden sm:block text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-10 animate-fade-in animation-delay-200 ${
           isLight ? 'text-gray-600' : 'text-grey'
         }`}>
           {description}
         </p>
 
         {/* Quick stats */}
-        <div className="mb-10 sm:mb-12 flex justify-center gap-8 sm:gap-12 animate-fade-in animation-delay-300">
+        <div className="hidden sm:flex mb-10 sm:mb-12 justify-center gap-8 sm:gap-12 animate-fade-in animation-delay-300">
           {[
             { value: String(carCount), label: 'Vehicles' },
             { value: '24/7', label: 'Support' },
@@ -82,7 +82,7 @@ export default function HeroSection({ tenant, carCount, slug, locations }: Props
           ].map((s) => (
             <div key={s.label} className="text-center">
               <div className={`font-outfit font-black text-2xl italic tracking-tighter ${isLight ? 'text-gray-900' : 'text-white'}`}>{s.value}</div>
-              <div className={`text-[8px] font-black uppercase tracking-[.3em] mt-1 ${isLight ? 'text-gray-400' : 'text-white/20'}`}>{s.label}</div>
+              <div className={`text-[10px] font-black uppercase tracking-[.3em] mt-1 ${isLight ? 'text-gray-500' : 'text-white/50'}`}>{s.label}</div>
             </div>
           ))}
         </div>
