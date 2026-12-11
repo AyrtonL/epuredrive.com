@@ -7,13 +7,10 @@
 // at /.netlify/functions/stripe-webhook returns a clear message instead of 404.
 // Remove this file once the Stripe Dashboard endpoint has been updated.
 
-exports.handler = async () => {
+export default async () => {
   console.warn('[stripe-webhook] DEPRECATED — migrate endpoint to /api/stripe/webhook')
-  return {
-    statusCode: 410,
-    body: JSON.stringify({
-      error: 'This webhook endpoint is deprecated. Use /api/stripe/webhook instead.',
-    }),
-    headers: { 'Content-Type': 'application/json' },
-  }
+  return Response.json(
+    { error: 'This webhook endpoint is deprecated. Use /api/stripe/webhook instead.' },
+    { status: 410 },
+  )
 }

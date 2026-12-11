@@ -2,9 +2,8 @@
 // Trusted the tenant_id in `state` without checking the session (see gmail-oauth-start).
 // Replaced by /api/integrations/turo/gmail/callback.
 
-exports.handler = async () => {
-  return {
-    statusCode: 410,
-    body: JSON.stringify({ error: 'This endpoint has been retired.' }),
-  };
-};
+export default async () =>
+  new Response(JSON.stringify({ error: 'This endpoint has been retired.' }), {
+    status: 410,
+    headers: { 'Content-Type': 'application/json' },
+  });

@@ -2,20 +2,16 @@
 // Returns public Supabase credentials for client-side initialization.
 // These are public/anon credentials (not secrets) — RLS enforces security.
 
-exports.handler = async () => {
+export default async () => {
   const url = process.env.SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
 
   if (!url || !key) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'Server misconfigured' }) };
+    return Response.json({ error: 'Server misconfigured' }, { status: 500 });
   }
 
-  return {
-    statusCode: 200,
-    headers: {
-      'Content-Type': 'application/json',
-      'Cache-Control': 'public, max-age=3600',
-    },
-    body: JSON.stringify({ url, key }),
-  };
+  return Response.json(
+    { url, key },
+    { headers: { 'Cache-Control': 'public, max-age=3600' } },
+  );
 };

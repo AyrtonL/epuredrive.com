@@ -9,10 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 const RETENTION_DAYS = 90
 const RETENTION_MS = RETENTION_DAYS * 24 * 3600 * 1000
 
-type HandlerResponse = { statusCode: number; body: string }
-type Handler = () => Promise<HandlerResponse>
-
-export const handler: Handler = async () => {
+export default async (): Promise<Response> => {
   const supabase = createAdminClient()
   const cutoff = new Date(Date.now() - RETENTION_MS).toISOString()
 
@@ -26,11 +23,11 @@ export const handler: Handler = async () => {
       '[telematics-positions-prune] delete failed',
       error.message,
     )
-    return { statusCode: 500, body: 'prune_failed' }
+    return new Response('prune_failed', { status: 500 })
   }
 
   console.log(
     `[telematics-positions-prune] deleted ${count ?? 0} positions older than ${cutoff}`,
   )
-  return { statusCode: 200, body: `pruned:${count ?? 0}` }
+  return new Response(`pruned:${count ?? 0}`, { status: 200 })
 }

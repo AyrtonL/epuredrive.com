@@ -2,9 +2,8 @@
 // Unauthenticated, used only by the removed legacy static dashboard.
 // Replaced by the billing page in /dashboard/settings/billing.
 
-exports.handler = async () => {
-  return {
-    statusCode: 410,
-    body: JSON.stringify({ error: 'This endpoint has been retired.' }),
-  };
-};
+export default async () =>
+  new Response(JSON.stringify({ error: 'This endpoint has been retired.' }), {
+    status: 410,
+    headers: { 'Content-Type': 'application/json' },
+  });

@@ -3,9 +3,8 @@
 // connect their own iCloud mailbox to another tenant and inject fake bookings.
 // Replaced by /api/integrations/turo/icloud/connect.
 
-exports.handler = async () => {
-  return {
-    statusCode: 410,
-    body: JSON.stringify({ error: 'This endpoint has been retired.' }),
-  };
-};
+export default async () =>
+  new Response(JSON.stringify({ error: 'This endpoint has been retired.' }), {
+    status: 410,
+    headers: { 'Content-Type': 'application/json' },
+  });

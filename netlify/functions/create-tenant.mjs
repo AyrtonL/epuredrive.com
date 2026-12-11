@@ -58,21 +58,28 @@ function brandedEmail({ headline, body }) {
 </body></html>`;
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: JSON.stringify({ error: 'Method not allowed' }) };
+function json(status, data, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...headers },
+  });
+}
+
+export default async (req) => {
+  if (req.method !== 'POST') {
+    return json(405, { error: 'Method not allowed' });
   }
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!SUPABASE_URL || !serviceKey) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'Server misconfigured' }) };
+    return json(500, { error: 'Server misconfigured' });
   }
 
   // 0 — Verify caller's Supabase JWT
-  const authHeader = event.headers.authorization || event.headers.Authorization || '';
+  const authHeader = req.headers.get('authorization') || '';
   const token = authHeader.replace(/^Bearer\s+/i, '').trim();
   if (!token) {
-    return { statusCode: 401, body: JSON.stringify({ error: 'Missing Authorization header' }) };
+    return json(401, { error: 'Missing Authorization header' });
   }
 
   const verifyRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
@@ -82,18 +89,20 @@ exports.handler = async (event) => {
     },
   });
   if (!verifyRes.ok) {
-    return { statusCode: 401, body: JSON.stringify({ error: 'Invalid or expired session' }) };
+    return json(401, { error: 'Invalid or expired session' });
   }
   const verifiedUser = await verifyRes.json();
   const userId = verifiedUser?.id;
   const email = verifiedUser?.email;
   if (!userId) {
-    return { statusCode: 401, body: JSON.stringify({ error: 'Could not verify user' }) };
+    return json(401, { error: 'Could not verify user' });
   }
 
   let body = {};
-  try { body = event.body ? JSON.parse(event.body) : {}; }
-  catch { return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
+  try {
+    const raw = await req.text();
+    body = raw ? JSON.parse(raw) : {};
+  } catch { return json(400, { error: 'Invalid JSON' }); }
 
   const company = body.company;
 
@@ -112,12 +121,12 @@ exports.handler = async (event) => {
   // A failed read must never look like "no tenant" — that re-provisioned an
   // existing user into a new empty tenant on 2026-10-13.
   if (!profileRes.ok) {
-    return { statusCode: 503, body: JSON.stringify({ error: 'Could not read profile — try again' }) };
+    return json(503, { error: 'Could not read profile — try again' });
   }
   const profiles = await profileRes.json();
   const hasProfile = Array.isArray(profiles) && profiles.length > 0;
   if (profiles[0]?.tenant_id) {
-    return { statusCode: 200, body: JSON.stringify({ tenantId: profiles[0].tenant_id }) };
+    return json(200, { tenantId: profiles[0].tenant_id });
   }
 
   // 2 — Create tenant
@@ -135,11 +144,11 @@ exports.handler = async (event) => {
   });
   const tenants = await tenantRes.json();
   if (!tenantRes.ok) {
-    return { statusCode: 400, body: JSON.stringify({ error: tenants.message || 'Failed to create tenant' }) };
+    return json(400, { error: tenants.message || 'Failed to create tenant' });
   }
   const tenantId = tenants[0]?.id;
   if (!tenantId) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'Tenant created but no ID returned' }) };
+    return json(500, { error: 'Tenant created but no ID returned' });
   }
 
   // 3 — Link the profile: insert a new one, or fill ONLY a null tenant_id on
@@ -157,7 +166,7 @@ exports.handler = async (event) => {
       });
   if (!profileWriteRes.ok) {
     const profileErr = await profileWriteRes.json().catch(() => ({}));
-    return { statusCode: 500, body: JSON.stringify({ error: profileErr.message || 'Tenant created but profile write failed' }) };
+    return json(500, { error: profileErr.message || 'Tenant created but profile write failed' });
   }
 
   // 4 — Notify: welcome email to the user, alert email to the admin
@@ -211,5 +220,5 @@ exports.handler = async (event) => {
     }
   }
 
-  return { statusCode: 200, body: JSON.stringify({ tenantId, slug }) };
+  return json(200, { tenantId, slug });
 };

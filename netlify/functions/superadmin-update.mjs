@@ -14,23 +14,30 @@ function sbHeaders(key) {
   };
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'Method not allowed' };
+function json(status, data, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...headers },
+  });
+}
+
+export default async (req) => {
+  if (req.method !== 'POST') {
+    return new Response('Method not allowed', { status: 405 });
   }
 
-  const authHeader = event.headers['authorization'] || '';
+  const authHeader = req.headers.get('authorization') || '';
   const token      = authHeader.replace(/^Bearer\s+/i, '').trim();
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!token)                  return { statusCode: 401, body: JSON.stringify({ error: 'Missing token' }) };
-  if (!SUPABASE_URL || !serviceKey) return { statusCode: 500, body: JSON.stringify({ error: 'Server config error' }) };
+  if (!token)                  return json(401, { error: 'Missing token' });
+  if (!SUPABASE_URL || !serviceKey) return json(500, { error: 'Server config error' });
 
   // Verify JWT
   const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
     headers: { 'Authorization': `Bearer ${token}`, 'apikey': serviceKey },
   });
-  if (!userRes.ok) return { statusCode: 401, body: JSON.stringify({ error: 'Invalid token' }) };
+  if (!userRes.ok) return json(401, { error: 'Invalid token' });
   const user = await userRes.json();
 
   // Check is_super_admin
@@ -39,16 +46,16 @@ exports.handler = async (event) => {
   });
   const profiles = await profRes.json();
   if (!profiles?.[0]?.is_super_admin) {
-    return { statusCode: 403, body: JSON.stringify({ error: 'Forbidden' }) };
+    return json(403, { error: 'Forbidden' });
   }
 
   // Parse body
   let body;
-  try { body = JSON.parse(event.body); } catch { return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
+  try { body = JSON.parse(await req.text()); } catch { return json(400, { error: 'Invalid JSON' }); }
 
   const { tenantId, updates } = body;
   if (!tenantId || !updates) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'tenantId and updates required' }) };
+    return json(400, { error: 'tenantId and updates required' });
   }
 
   // Whitelist allowed fields
@@ -57,13 +64,13 @@ exports.handler = async (event) => {
   allowed.forEach(k => { if (updates[k] !== undefined) safe[k] = updates[k]; });
 
   if (!Object.keys(safe).length) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'No valid fields to update' }) };
+    return json(400, { error: 'No valid fields to update' });
   }
 
   // Validate plan value if present
   const validPlans = ['free', 'starter', 'pro', 'enterprise', 'suspended'];
   if (safe.plan && !validPlans.includes(safe.plan)) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid plan value' }) };
+    return json(400, { error: 'Invalid plan value' });
   }
 
   const patchRes = await fetch(`${SUPABASE_URL}/rest/v1/tenants?id=eq.${tenantId}`, {
@@ -73,8 +80,8 @@ exports.handler = async (event) => {
   });
 
   if (!patchRes.ok) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'Update failed' }) };
+    return json(500, { error: 'Update failed' });
   }
 
-  return { statusCode: 200, body: JSON.stringify({ ok: true }) };
+  return json(200, { ok: true });
 };

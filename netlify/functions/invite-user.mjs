@@ -3,9 +3,8 @@
 // This function had no authentication, allowing anyone to invite users
 // to any tenant with any role (including admin).
 
-exports.handler = async () => {
-  return {
-    statusCode: 410,
-    body: JSON.stringify({ error: 'This endpoint has been retired. Use /api/team/invite instead.' }),
-  };
-};
+export default async () =>
+  new Response(JSON.stringify({ error: 'This endpoint has been retired. Use /api/team/invite instead.' }), {
+    status: 410,
+    headers: { 'Content-Type': 'application/json' },
+  });

@@ -6,33 +6,40 @@
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const ALLOWED_ROLES = ['admin', 'finance', 'staff'];
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: JSON.stringify({ error: 'Method not allowed' }) };
+function json(status, data, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...headers },
+  });
+}
+
+export default async (req) => {
+  if (req.method !== 'POST') {
+    return json(405, { error: 'Method not allowed' });
   }
 
   // Verify caller is authenticated
-  const authHeader = event.headers['authorization'] || '';
+  const authHeader = req.headers.get('authorization') || '';
   const callerToken = authHeader.replace('Bearer ', '').trim();
   if (!callerToken) {
-    return { statusCode: 401, body: JSON.stringify({ error: 'Unauthorized' }) };
+    return json(401, { error: 'Unauthorized' });
   }
 
   let body;
-  try { body = JSON.parse(event.body); }
-  catch { return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
+  try { body = JSON.parse(await req.text()); }
+  catch { return json(400, { error: 'Invalid JSON' }); }
 
   const { targetUserId, newRole } = body;
   if (!targetUserId || !newRole) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'targetUserId and newRole are required' }) };
+    return json(400, { error: 'targetUserId and newRole are required' });
   }
   if (!ALLOWED_ROLES.includes(newRole)) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid role' }) };
+    return json(400, { error: 'Invalid role' });
   }
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!SUPABASE_URL || !serviceKey) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'Server misconfigured' }) };
+    return json(500, { error: 'Server misconfigured' });
   }
 
   const serviceHeaders = {
@@ -49,7 +56,7 @@ exports.handler = async (event) => {
   const callerAuth = await callerRes.json();
   const callerId = callerAuth?.id;
   if (!callerId) {
-    return { statusCode: 401, body: JSON.stringify({ error: 'Could not verify caller identity' }) };
+    return json(401, { error: 'Could not verify caller identity' });
   }
 
   // Get caller profile
@@ -60,12 +67,12 @@ exports.handler = async (event) => {
   const callerProfiles = await callerProfileRes.json();
   const callerProfile = callerProfiles[0];
   if (!callerProfile || callerProfile.role !== 'admin') {
-    return { statusCode: 403, body: JSON.stringify({ error: 'Only admins can change roles' }) };
+    return json(403, { error: 'Only admins can change roles' });
   }
 
   // Prevent self-role changes via this endpoint
   if (callerId === targetUserId) {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Cannot change your own role' }) };
+    return json(400, { error: 'Cannot change your own role' });
   }
 
   // Verify target is in the same tenant
@@ -76,7 +83,7 @@ exports.handler = async (event) => {
   const targetProfiles = await targetRes.json();
   const targetProfile = targetProfiles[0];
   if (!targetProfile || targetProfile.tenant_id !== callerProfile.tenant_id) {
-    return { statusCode: 403, body: JSON.stringify({ error: 'Cannot modify users from another tenant' }) };
+    return json(403, { error: 'Cannot modify users from another tenant' });
   }
 
   // Update the role
@@ -91,8 +98,8 @@ exports.handler = async (event) => {
 
   if (!updateRes.ok) {
     const err = await updateRes.json();
-    return { statusCode: 400, body: JSON.stringify({ error: err.message || 'Update failed' }) };
+    return json(400, { error: err.message || 'Update failed' });
   }
 
-  return { statusCode: 200, body: JSON.stringify({ ok: true }) };
+  return json(200, { ok: true });
 };
