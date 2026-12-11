@@ -179,6 +179,34 @@ export function identityVerificationRequestEmail(params: {
   }
 }
 
+export function insuranceRequestEmail(params: {
+  customerName: string
+  brand: TenantBrand
+  carName: string
+  pickupDate: string
+  insuranceUrl: string
+}): { subject: string; html: string } {
+  const pickup = params.pickupDate
+    ? new Date(params.pickupDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    : '—'
+  const brandName = escapeEmailText(params.brand.name)
+  return {
+    subject: `Add your car insurance — ${params.brand.name}`,
+    html: tenantCompactLayout({
+      brand: params.brand,
+      subheadline: 'Before Pickup',
+      headline: 'Add your car insurance.',
+      body: `Hi ${escapeEmailText(params.customerName)}, <strong>${brandName}</strong> needs your own auto insurance before pickup. It takes a minute: your insurance company, policy number, expiration date and a photo of your insurance card.`,
+      details: [
+        { label: 'Vehicle', value: escapeEmailText(params.carName) },
+        { label: 'Pickup', value: pickup },
+      ],
+      cta: { label: 'Add My Insurance', href: params.insuranceUrl },
+      note: `Or copy this link: ${params.insuranceUrl}`,
+    }),
+  }
+}
+
 export function agreementSignedCustomerEmail(params: {
   customerName: string
   brand: TenantBrand
