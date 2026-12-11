@@ -363,3 +363,34 @@ export async function updateRentalFees(data: {
   revalidatePath('/dashboard/settings/payments')
   return { error: error?.message ?? null }
 }
+
+export async function updateRenterProtection(data: {
+  require_id_verification: boolean
+  deposit_hold_amount: number | null
+}): Promise<{ error: string | null }> {
+  if (data.deposit_hold_amount !== null) {
+    if (!isFinite(data.deposit_hold_amount) || data.deposit_hold_amount < 0 || data.deposit_hold_amount > 10000) {
+      return { error: 'Deposit must be between $0 and $10,000.' }
+    }
+  }
+  const supabase = createClient()
+  const tenantId = await getTenantId()
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select('plan, complimentary_access, trial_started_at')
+    .eq('id', tenantId)
+    .single()
+  const turningOn = data.require_id_verification || (data.deposit_hold_amount ?? 0) > 0
+  if (turningOn && !isPlanAtLeast(getEffectivePlan(tenant), 'pro')) {
+    return { error: 'ID verification and deposit holds are part of the Pro plan.' }
+  }
+  const { error } = await supabase
+    .from('tenants')
+    .update({
+      require_id_verification: data.require_id_verification,
+      deposit_hold_amount: data.deposit_hold_amount && data.deposit_hold_amount > 0 ? data.deposit_hold_amount : null,
+    })
+    .eq('id', tenantId)
+  revalidatePath('/dashboard/settings/payments')
+  return { error: error?.message ?? null }
+}
