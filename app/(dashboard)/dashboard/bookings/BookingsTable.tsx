@@ -10,6 +10,7 @@ import RenewalsBanner from './RenewalsBanner'
 import DatePicker from '@/components/ui/DatePicker'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
+import type { BookingTax } from '@/lib/pricing/taxes'
 
 const STATUS_COLORS: Record<string, string> = {
   confirmed: 'bg-green-500/20 text-green-400',
@@ -38,6 +39,7 @@ interface Props {
   rentalExtras: RentalExtra[]
   chargePerLevel: number
   cardSurchargeRate: number | null
+  bookingTaxes?: BookingTax[]
   /** Pre-filled search, e.g. from the Overview search box (?q=). */
   initialQuery?: string
   /** Long rentals ending soon without a next period (see lib/booking/renewal). */
@@ -47,7 +49,7 @@ interface Props {
   startNew?: boolean
 }
 
-export default function BookingsTable({ reservations, cars, rentalExtras, chargePerLevel, cardSurchargeRate, initialQuery = '', renewalsDue = [], today, startNew = false }: Props) {
+export default function BookingsTable({ reservations, cars, rentalExtras, chargePerLevel, cardSurchargeRate, bookingTaxes = [], initialQuery = '', renewalsDue = [], today, startNew = false }: Props) {
   const router = useRouter()
   const [filter, setFilter] = useState(initialQuery)
   const [statusFilter, setStatusFilter] = useState('')
@@ -518,6 +520,7 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
         rentalExtras={rentalExtras}
         chargePerLevel={chargePerLevel}
         cardSurchargeRate={cardSurchargeRate}
+        bookingTaxes={bookingTaxes}
       />
     </div>
   )

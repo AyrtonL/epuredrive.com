@@ -32,6 +32,7 @@ import {
   type RenterProtectionTenant,
 } from '@/lib/stripe/renter-protection'
 import { requestIdentityVerification } from '@/lib/stripe/identity-request'
+import { parseTaxLines } from '@/lib/pricing/taxes'
 
 const TENANT_BRAND_COLUMNS =
   'name, brand_name, slug, logo_url, owner_email, owner_phone, company_phone, whatsapp_phone, company_address'
@@ -119,6 +120,9 @@ export async function POST(request: Request) {
     const sessionId = (session.id as string) || null
     const amountTotal = (session.amount_total as number) || 0
     const totalDollars = amountTotal / 100
+    // Taxes collected for the operator are kept apart from rental revenue
+    const taxCents = Math.max(0, Math.min(amountTotal, parseInt(metadata.tax_cents || '0', 10) || 0))
+    const taxLines = parseTaxLines(metadata.tax_lines)
     const bookingCode = generateBookingCode()
 
     // Check for duplicate — idempotency via payment_intent
@@ -164,7 +168,9 @@ export async function POST(request: Request) {
         pickup_time: pickupTime,
         return_time: returnTime,
         pickup_location: pickupLocation,
-        total_amount: totalDollars,
+        total_amount: (amountTotal - taxCents) / 100,
+        tax_amount: taxCents > 0 ? taxCents / 100 : null,
+        tax_lines: taxLines.length > 0 ? taxLines : null,
         status: 'confirmed',
         source: 'stripe',
         stripe_payment_id: paymentIntentId,

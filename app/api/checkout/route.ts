@@ -6,6 +6,7 @@ import { getPlatformFeeRate } from '@/lib/plan/effective-plan'
 import { getCardSurchargeRate } from '@/lib/pricing/cardSurcharge'
 import { isAllowedBookingOrigin } from '@/lib/booking/origin'
 import { prepareBooking } from '@/lib/booking/prepare'
+import { taxLineLabel } from '@/lib/pricing/taxes'
 import type { PickupLocation } from '@/lib/supabase/types'
 import { canUseRenterProtection, depositHoldCents } from '@/lib/stripe/renter-protection'
 
@@ -106,7 +107,7 @@ export async function POST(request: NextRequest) {
     quantity,
   })
 
-  // Line items from the server-side quote (rental, pickup fee, extras, surcharge)
+  // Line items from the server-side quote (rental, pickup fee, extras, taxes, surcharge)
   const surchargeRate = getCardSurchargeRate(tenant.card_surcharge_rate)
   const lineItems: LineItem[] = [
     item(`${carName} — ${days}-day rental`, quote.rentalCents, 1, `${startDate} to ${endDate} · ${tenantName}`),
@@ -114,6 +115,7 @@ export async function POST(request: NextRequest) {
     ...quote.extras.map((e) =>
       item(e.name, Math.round(e.unit_price * 100), e.quantity,
         e.pricing_type === 'per_day' ? `$${e.unit_price}/day × ${e.quantity} days` : 'Flat fee')),
+    ...quote.taxLines.map((t) => item(taxLineLabel(t), Math.round(t.amount * 100))),
     ...(quote.surchargeCents > 0
       ? [item(`Card payment surcharge (${(surchargeRate * 100).toFixed(2).replace(/\.?0+$/, '')}%)`, quote.surchargeCents)]
       : []),
@@ -161,6 +163,8 @@ export async function POST(request: NextRequest) {
           return_time: returnTime ?? '',
           pickup_location: pickupLocation ?? '',
           extras: quote.extras.length > 0 ? JSON.stringify(quote.extras) : '',
+          tax_cents: quote.taxCents > 0 ? String(quote.taxCents) : '',
+          tax_lines: quote.taxLines.length > 0 ? JSON.stringify(quote.taxLines).slice(0, 500) : '',
           payment_method: 'card',
           deposit_hold: saveCardForDeposit ? String(depositHoldCents(tenant)) : '',
         },

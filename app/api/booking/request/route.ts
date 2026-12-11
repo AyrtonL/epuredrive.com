@@ -104,7 +104,9 @@ export async function POST(request: NextRequest) {
   }
   // Price is computed server-side; the browser's total is ignored
   const { quote, pickupTime, returnTime, pickupLocation: pickupLocationRaw } = prepared.booking
+  // What the renter pays, taxes included; revenue (total_amount) excludes taxes
   const totalAmount = quote.totalCents / 100
+  const revenueAmount = (quote.totalCents - quote.taxCents) / 100
 
   const bookingCode = generateBookingCode()
 
@@ -121,7 +123,9 @@ export async function POST(request: NextRequest) {
       return_date: returnDate,
       return_time: returnTime,
       pickup_location: pickupLocationRaw,
-      total_amount: car.daily_rate ? totalAmount : null,
+      total_amount: car.daily_rate ? revenueAmount : null,
+      tax_amount: car.daily_rate && quote.taxCents > 0 ? quote.taxCents / 100 : null,
+      tax_lines: car.daily_rate && quote.taxLines.length > 0 ? quote.taxLines : null,
       status: 'pending',
       source: 'web',
       notes: quote.extras.length > 0

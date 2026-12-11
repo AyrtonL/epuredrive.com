@@ -5,6 +5,7 @@
 
 import { computeQuote, type DbExtra } from '@/lib/booking/quote'
 import { getCardSurchargeRate } from '@/lib/pricing/cardSurcharge'
+import { taxLineLabel, type BookingTax } from '@/lib/pricing/taxes'
 
 export interface PriceLine {
   label: string
@@ -18,6 +19,8 @@ export interface PriceLinesInput {
   extras: readonly DbExtra[]
   card: boolean
   surchargeRate: number | null
+  /** The company's taxes charged on bookings (Settings > Taxes). */
+  taxes?: readonly BookingTax[] | null
 }
 
 const dollars = (n: number): string =>
@@ -33,6 +36,7 @@ export function buildPriceLines(input: PriceLinesInput): { lines: PriceLine[]; t
     extras: input.extras,
     card: input.card,
     surchargeRate: input.surchargeRate,
+    taxes: input.taxes,
   })
 
   const lines: PriceLine[] = [
@@ -46,6 +50,9 @@ export function buildPriceLines(input: PriceLinesInput): { lines: PriceLine[]; t
       ? `${e.name} (${dollars(e.unit_price)} × ${dayWord(e.quantity)})`
       : e.name
     lines.push({ label, cents: Math.round(e.subtotal * 100) })
+  }
+  for (const t of quote.taxLines) {
+    lines.push({ label: taxLineLabel(t), cents: Math.round(t.amount * 100) })
   }
   if (quote.surchargeCents > 0) {
     const pct = (getCardSurchargeRate(input.surchargeRate) * 100).toLocaleString('en-US', { maximumFractionDigits: 2 })

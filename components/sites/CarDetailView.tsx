@@ -4,6 +4,7 @@ import Image from 'next/image'
 import type { Car, PickupLocation, RentalExtra } from '@/lib/supabase/types'
 import BookingWidget from './BookingWidget'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import type { BookingTax } from '@/lib/pricing/taxes'
 
 interface Props {
   car: Car
@@ -12,6 +13,7 @@ interface Props {
   paymentsEnabled?: boolean
   paymentProcessor?: string
   cardSurchargeRate?: number | null
+  bookingTaxes?: BookingTax[]
   whatsappPhone?: string | null
   pickupLocations?: PickupLocation[]
   rentalExtras?: RentalExtra[]
@@ -31,7 +33,7 @@ const ICONS = {
   palette: 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01',
 }
 
-export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, paymentProcessor, cardSurchargeRate, whatsappPhone, pickupLocations = [], rentalExtras = [] }: Props) {
+export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, paymentProcessor, cardSurchargeRate, whatsappPhone, pickupLocations = [], rentalExtras = [], bookingTaxes = [] }: Props) {
   const gallery: string[] = Array.isArray(car.gallery) && car.gallery.length > 0
     ? car.gallery
     : car.image_url
@@ -174,6 +176,7 @@ export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, pa
               paymentsEnabled={paymentsEnabled}
               paymentProcessor={paymentProcessor}
               cardSurchargeRate={cardSurchargeRate}
+              bookingTaxes={bookingTaxes}
               rentalExtras={rentalExtras}
             />
           </div>

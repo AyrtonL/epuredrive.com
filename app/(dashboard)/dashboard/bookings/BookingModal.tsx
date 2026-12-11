@@ -26,6 +26,7 @@ import { calculateCardSurcharge } from '@/lib/pricing/cardSurcharge'
 import { todayISO } from '@/lib/finance/revenue'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { suggestBookingTotal } from '@/lib/booking/suggestedTotal'
+import { computeTaxes, taxLineLabel, type BookingTax, type TaxResult } from '@/lib/pricing/taxes'
 import { directContactError, isDirectSource } from '@/lib/booking/directContact'
 
 interface Props {
@@ -40,6 +41,8 @@ interface Props {
   rentalExtras: RentalExtra[]
   chargePerLevel: number
   cardSurchargeRate: number | null
+  /** Taxes the tenant charges on bookings (Settings > Taxes). */
+  bookingTaxes?: BookingTax[]
 }
 
 type TabKey = 'customer' | 'trip' | 'vehicle' | 'agreement'
@@ -72,7 +75,7 @@ function calcNights(pickup: string | null | undefined, ret: string | null | unde
   return diff >= 0 ? diff : null
 }
 
-export default function BookingModal({ isOpen, onClose, reservation, draft, renewFrom, cars, rentalExtras, chargePerLevel, cardSurchargeRate }: Props) {
+export default function BookingModal({ isOpen, onClose, reservation, draft, renewFrom, cars, rentalExtras, chargePerLevel, cardSurchargeRate, bookingTaxes = [] }: Props) {
   const [isPending, startTransition] = useTransition()
   const [isSendingAgreement, setIsSendingAgreement] = useTransition()
   const [isOpeningAgreement, setIsOpeningAgreement] = useTransition()
@@ -191,6 +194,25 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
     return suggestBookingTotal({ dailyRate: car?.daily_rate, nights, extras: formData.extras ?? [] })
   }, [cars, formData.car_id, nights, formData.extras])
 
+  // Taxes on this booking from Settings > Taxes: rental (total minus extras),
+  // delivery fee and extras, for the booked nights.
+  const taxesFor = (totalAmount: number): TaxResult => {
+    const extrasCents = (formData.extras ?? []).reduce((s, e) => s + Math.round(Number(e.subtotal) * 100), 0)
+    const totalCents = Math.round((Number(totalAmount) || 0) * 100)
+    return computeTaxes(
+      {
+        rentalCents: Math.max(0, totalCents - extrasCents),
+        serviceCents: Math.round((Number(formData.delivery_fee) || 0) * 100),
+        extrasCents,
+        days: nights ?? 0,
+      },
+      bookingTaxes,
+    )
+  }
+  const suggestedTax = bookingTaxes.length > 0 && Number(formData.total_amount) > 0
+    ? taxesFor(Number(formData.total_amount))
+    : null
+
   const expirationWarnings = useMemo(() => {
     const returnDate = formData.return_date
     if (!returnDate) return []
@@ -236,7 +258,8 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
 
   function handlePaymentMethodChange(method: 'card' | 'cash') {
     if (method === 'card') {
-      const subtotalCents = Math.round((Number(formData.total_amount) || 0) * 100)
+      // Card fee is on what goes on the card, taxes included
+      const subtotalCents = Math.round(((Number(formData.total_amount) || 0) + (Number(formData.tax_amount) || 0)) * 100)
       const surchargeCents = calculateCardSurcharge(subtotalCents, cardSurchargeRate)
       setFormData({ ...formData, payment_method: method, surcharge: surchargeCents / 100 })
       return
@@ -246,11 +269,24 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
 
   function applySuggestedTotal() {
     if (!suggestedTotal) return
+    const tax = bookingTaxes.length > 0 ? taxesFor(suggestedTotal.total) : null
+    const taxFields = tax
+      ? { tax_amount: tax.totalCents > 0 ? tax.totalCents / 100 : null, tax_lines: tax.lines.length > 0 ? tax.lines : null }
+      : {}
     const surcharge =
       formData.payment_method === 'card'
-        ? calculateCardSurcharge(Math.round(suggestedTotal.total * 100), cardSurchargeRate) / 100
+        ? calculateCardSurcharge(Math.round(suggestedTotal.total * 100) + (tax?.totalCents ?? Math.round((Number(formData.tax_amount) || 0) * 100)), cardSurchargeRate) / 100
         : formData.surcharge
-    setFormData({ ...formData, total_amount: suggestedTotal.total, surcharge })
+    setFormData({ ...formData, total_amount: suggestedTotal.total, surcharge, ...taxFields })
+  }
+
+  function applySuggestedTax() {
+    if (!suggestedTax) return
+    setFormData({
+      ...formData,
+      tax_amount: suggestedTax.totalCents > 0 ? suggestedTax.totalCents / 100 : null,
+      tax_lines: suggestedTax.lines.length > 0 ? suggestedTax.lines : null,
+    })
   }
 
   function handlePickCustomer(c: CustomerLookup) {
@@ -336,6 +372,8 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
       security_deposit: formData.security_deposit ? Number(formData.security_deposit) : null,
       surcharge: formData.surcharge ? Number(formData.surcharge) : null,
       delivery_fee: formData.delivery_fee ? Number(formData.delivery_fee) : null,
+      tax_amount: formData.tax_amount ? Number(formData.tax_amount) : null,
+      tax_lines: formData.tax_amount ? formData.tax_lines ?? null : null,
       payment_method: formData.payment_method || null,
       amount_outstanding: formData.amount_outstanding ? Number(formData.amount_outstanding) : null,
       odometer_out: formData.odometer_out ? Number(formData.odometer_out) : null,
@@ -457,7 +495,8 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                     ${(
                       Number(formData.total_amount) +
                       Number(formData.surcharge || 0) +
-                      Number(formData.delivery_fee || 0)
+                      Number(formData.delivery_fee || 0) +
+                      Number(formData.tax_amount || 0)
                     ).toLocaleString(undefined, { maximumFractionDigits: 0 })}
                   </div>
                 </div>
@@ -1003,6 +1042,39 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                       }
                       className={INPUT_CLASS}
                     />
+                  </div>
+                  <div className="space-y-1">
+                    <label className={LABEL_CLASS}>Taxes ($)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.tax_amount ?? ''}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          tax_amount: e.target.value ? Number(e.target.value) : null,
+                          // A typed amount no longer matches the itemized lines
+                          tax_lines: null,
+                        })
+                      }
+                      className={INPUT_CLASS}
+                    />
+                    {suggestedTax && suggestedTax.totalCents / 100 !== Number(formData.tax_amount || 0) && (
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <span className="text-xs text-white/50">
+                          Suggested ${(suggestedTax.totalCents / 100).toFixed(2)}
+                          {suggestedTax.lines.length > 0 && ` · ${suggestedTax.lines.map((l) => taxLineLabel(l)).join(' + ')}`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={applySuggestedTax}
+                          className="shrink-0 px-3 py-1 rounded-lg text-[11px] font-bold uppercase tracking-widest bg-white/10 text-white hover:bg-white/20 transition-colors"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <label className={LABEL_CLASS}>Amount Outstanding ($)</label>
