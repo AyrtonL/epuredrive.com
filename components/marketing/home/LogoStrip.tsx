@@ -5,15 +5,16 @@ const LABEL: Record<Lang, string> = {
   es: 'Funciona con las herramientas que ya usas',
 }
 
-// Logos render as white silhouettes so they read on the black page.
-const LOGOS: { name: string; src?: string; h?: string }[] = [
+// Each logo sits on a white chip in its own brand colors. The logo files use
+// white shapes inside colored ones, so recoloring them to one tone blurs them.
+const LOGOS: { name: string; src?: string; h?: string; color?: string }[] = [
   { name: 'Turo', src: '/assets/logos/turo.svg', h: 'h-5' },
-  { name: 'Stripe' },
-  { name: 'Square' },
+  { name: 'Stripe', color: 'text-[#635BFF]' },
+  { name: 'Square', color: 'text-black' },
   { name: 'QuickBooks', src: '/assets/logos/quickbooks.svg', h: 'h-6' },
   { name: 'Google Calendar', src: '/assets/logos/google-calendar.svg', h: 'h-7' },
   { name: 'Bouncie', src: '/assets/logos/bouncie.svg', h: 'h-4' },
-  { name: 'WhatsApp' },
+  { name: 'WhatsApp', color: 'text-[#128C7E]' },
 ]
 
 export default function LogoStrip({ lang = 'en' }: { lang?: Lang }) {
@@ -24,14 +25,14 @@ export default function LogoStrip({ lang = 'en' }: { lang?: Lang }) {
         <p className="text-center text-[11px] font-semibold tracking-[0.25em] text-grey uppercase mb-8">
           {LABEL[lang]}
         </p>
-        <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
+        <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-4">
           {LOGOS.map((l) => (
-            <li key={l.name} className="flex items-center opacity-70 hover:opacity-100 transition-opacity">
+            <li key={l.name} className="flex items-center justify-center h-12 px-5 rounded-xl bg-white">
               {l.src ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={l.src} alt={l.name} className={`${l.h} w-auto brightness-0 invert`} loading="lazy" />
+                <img src={l.src} alt={l.name} className={`${l.h} w-auto`} loading="lazy" />
               ) : (
-                <span className="text-white text-lg font-bold tracking-tight">{l.name}</span>
+                <span className={`${l.color} text-lg font-bold tracking-tight`}>{l.name}</span>
               )}
             </li>
           ))}
