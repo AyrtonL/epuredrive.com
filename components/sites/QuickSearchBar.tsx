@@ -85,7 +85,7 @@ export default function QuickSearchBar({
     <div className={`backdrop-blur-xl rounded-[2rem] p-6 sm:p-8 shadow-2xl ${
       isLight
         ? 'bg-white/90 border border-gray-200'
-        : 'bg-white/[0.08] border border-white/15'
+        : 'bg-[#0b0b0b]/80 border border-white/15'
     }`}>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 items-end">
           {/* Date Range Picker — spans 2 cols */}

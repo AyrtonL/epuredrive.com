@@ -191,7 +191,7 @@ export default function DateRangePicker({
             }`}>
               {t.pickup}
             </span>
-            <span className={pickDate ? (isLight ? 'text-gray-900 font-semibold' : 'text-white font-semibold') : (isLight ? 'text-gray-400' : 'text-white/40')}>
+            <span className={pickDate ? (isLight ? 'text-gray-900 font-semibold' : 'text-white font-semibold') : (isLight ? 'text-gray-500' : 'text-white/60')}>
               {formatDisplay(pickDate)}
             </span>
           </div>
@@ -202,7 +202,7 @@ export default function DateRangePicker({
             <span className={`block text-[10px] font-black uppercase tracking-widest mb-0.5 ${waitingForReturn ? 'text-primary/70' : (isLight ? 'text-gray-500' : 'text-white/40')}`}>
               {t.return}
             </span>
-            <span className={retDate ? (isLight ? 'text-gray-900 font-semibold' : 'text-white font-semibold') : waitingForReturn ? 'text-primary/50 animate-pulse' : (isLight ? 'text-gray-400' : 'text-white/40')}>
+            <span className={retDate ? (isLight ? 'text-gray-900 font-semibold' : 'text-white font-semibold') : waitingForReturn ? 'text-primary/50 animate-pulse' : (isLight ? 'text-gray-500' : 'text-white/60')}>
               {waitingForReturn ? t.selectEllipsis : formatDisplay(retDate)}
             </span>
           </div>

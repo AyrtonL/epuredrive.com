@@ -1,7 +1,9 @@
 'use client'
 import Image from 'next/image'
 import type { Car } from '@/lib/supabase/types'
-import { carDisplayName } from '@/lib/utils/car-display-name'
+import { carDisplayName, modelWithoutMake } from '@/lib/utils/car-display-name'
+import { useSiteLang } from './SiteLang'
+import { categoryLabel } from '@/lib/i18n/site'
 
 interface Props {
   cars: Car[]
@@ -18,6 +20,8 @@ function resolveImageUrl(url: string | null): string {
 
 export default function FleetPreview({ cars, base, theme = 'dark' }: Props) {
   const isLight = theme === 'light'
+  const { lang } = useSiteLang()
+  const perDay = lang === 'es' ? '/día' : '/day'
   const featured = cars.slice(0, 6)
 
   if (featured.length === 0) return null
@@ -26,9 +30,9 @@ export default function FleetPreview({ cars, base, theme = 'dark' }: Props) {
     <section id="fleet" className="max-w-7xl mx-auto px-6 py-24">
       <div className="flex items-end justify-between mb-12">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-3">Our Collection</p>
+          <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-3">{lang === 'es' ? 'Nuestra colección' : 'Our Collection'}</p>
           <h2 className={`font-outfit font-black text-4xl sm:text-5xl tracking-tight leading-none ${isLight ? 'text-gray-900' : 'text-white'}`}>
-            Featured Vehicles
+            {lang === 'es' ? 'Autos destacados' : 'Featured Vehicles'}
           </h2>
         </div>
         {cars.length > 6 && (
@@ -40,7 +44,7 @@ export default function FleetPreview({ cars, base, theme = 'dark' }: Props) {
                 : 'text-white/70 hover:text-white border-white/25 hover:border-white/50'
             }`}
           >
-            See More
+            {lang === 'es' ? 'Ver más' : 'See More'}
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
             </svg>
@@ -81,7 +85,7 @@ export default function FleetPreview({ cars, base, theme = 'dark' }: Props) {
                   ? 'bg-gray-900/90 text-white'
                   : 'bg-white/90 text-black'
               }`}>
-                {car.badge || car.category}
+                {car.badge || categoryLabel(car.category)}
               </div>
             )}
 
@@ -90,16 +94,16 @@ export default function FleetPreview({ cars, base, theme = 'dark' }: Props) {
               <div className="p-5">
                 <div className="text-[9px] font-black uppercase tracking-[.3em] text-primary/60 mb-1">{car.make}</div>
                 <h3 className="font-outfit font-black text-lg text-gray-900 tracking-tight leading-tight mb-2">
-                  {car.model_full || car.model}
+                  {modelWithoutMake(car.make, car.model_full || car.model)}
                 </h3>
                 <div className="flex items-center justify-between">
                   {car.daily_rate ? (
                     <div className="flex items-baseline gap-1">
                       <span className="font-outfit font-black text-xl text-gray-900 italic tracking-tighter">${Number(car.daily_rate)}</span>
-                      <span className="text-[9px] font-black uppercase text-gray-400">/day</span>
+                      <span className="text-[9px] font-black uppercase text-gray-400">{perDay}</span>
                     </div>
                   ) : (
-                    <span className="text-[10px] text-gray-400 font-bold uppercase">Contact for pricing</span>
+                    <span className="text-[10px] text-gray-400 font-bold uppercase">{lang === 'es' ? 'Consultar precio' : 'Contact for pricing'}</span>
                   )}
                   <div className="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 bg-gray-100 text-gray-400 group-hover:bg-gray-900 group-hover:text-white">
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -112,16 +116,16 @@ export default function FleetPreview({ cars, base, theme = 'dark' }: Props) {
               <div className="absolute bottom-0 left-0 right-0 p-6">
                 <div className="text-[9px] font-black uppercase tracking-[.3em] text-primary/60 mb-1">{car.make}</div>
                 <h3 className="font-outfit font-black text-xl text-white tracking-tight leading-tight mb-3">
-                  {car.model_full || car.model}
+                  {modelWithoutMake(car.make, car.model_full || car.model)}
                 </h3>
                 <div className="flex items-center justify-between">
                   {car.daily_rate ? (
                     <div className="flex items-baseline gap-1">
                       <span className="font-outfit font-black text-2xl text-white italic tracking-tighter">${Number(car.daily_rate)}</span>
-                      <span className="text-[9px] font-black uppercase text-white/30">/day</span>
+                      <span className="text-[9px] font-black uppercase text-white/30">{perDay}</span>
                     </div>
                   ) : (
-                    <span className="text-[10px] text-white/30 font-bold uppercase">Contact for pricing</span>
+                    <span className="text-[10px] text-white/30 font-bold uppercase">{lang === 'es' ? 'Consultar precio' : 'Contact for pricing'}</span>
                   )}
                   <div className="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 bg-white/10 text-white/40 group-hover:bg-white group-hover:text-black">
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
