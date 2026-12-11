@@ -58,6 +58,60 @@ function brandedEmail({ headline, body }) {
 </body></html>`;
 }
 
+// Registers {slug}.epuredrive.com on this Netlify site and reads the list back
+// to confirm it stuck. Mirrors ensureDomainAliases in lib/netlify/domain-aliases.ts
+// (this function is bundled on its own). Netlify only takes the whole alias
+// list, so a sign-up at the same moment can overwrite ours: re-read and retry.
+// A read that doesn't return a real list never leads to a write, since writing
+// back a list we never read would drop every other company's address.
+async function registerSubdomain(slug) {
+  const netlifyToken = process.env.NETLIFY_AUTH_TOKEN;
+  const netlifySiteId = process.env.NETLIFY_SITE_ID;
+  if (!netlifyToken || !netlifySiteId) {
+    console.error('[create-tenant] Missing NETLIFY_AUTH_TOKEN or NETLIFY_SITE_ID — subdomain not registered:', slug);
+    return false;
+  }
+  const alias = `${slug}.epuredrive.com`;
+  const siteUrl = `https://api.netlify.com/api/v1/sites/${netlifySiteId}`;
+  const netlifyHeaders = {
+    'Authorization': `Bearer ${netlifyToken}`,
+    'Content-Type': 'application/json',
+  };
+  const readAliases = async () => {
+    const res = await fetch(siteUrl, { headers: netlifyHeaders });
+    if (!res.ok) throw new Error(`Netlify error ${res.status} while reading site`);
+    const site = await res.json().catch(() => null);
+    // A real site always has the field (an empty list when there are none).
+    const list = site?.domain_aliases;
+    if (!Array.isArray(list)) throw new Error('Netlify returned no readable alias list');
+    return list;
+  };
+  const has = (list) => list.some((a) => String(a).toLowerCase() === alias);
+
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      if (attempt > 1) await new Promise((r) => setTimeout(r, 400 * (attempt - 1)));
+      const current = await readAliases();
+      if (has(current)) return true;
+      const patchRes = await fetch(siteUrl, {
+        method: 'PATCH',
+        headers: netlifyHeaders,
+        body: JSON.stringify({ domain_aliases: [...current, alias] }),
+      });
+      if (!patchRes.ok) throw new Error(`Netlify error ${patchRes.status} while adding alias`);
+    } catch (err) {
+      console.error(`[create-tenant] subdomain registration try ${attempt} failed:`, err?.message || err);
+    }
+  }
+  try {
+    if (has(await readAliases())) return true;
+  } catch (err) {
+    console.error('[create-tenant] subdomain check failed:', err?.message || err);
+  }
+  console.error('[create-tenant] subdomain still not registered after 3 tries (hourly job will retry):', alias);
+  return false;
+}
+
 function json(status, data, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -169,7 +223,11 @@ export default async (req) => {
     return json(500, { error: profileErr.message || 'Tenant created but profile write failed' });
   }
 
-  // 4 — Notify: welcome email to the user, alert email to the admin
+  // 4 — Register {slug}.epuredrive.com before the emails, so a slow email
+  // send can't run the function out of time before the site is reachable.
+  await registerSubdomain(slug);
+
+  // 5 — Notify: welcome email to the user, alert email to the admin
   const operatorName = company || email?.split('@')[0] || 'there';
   const adminEmail = process.env.ADMIN_NOTIFY_EMAIL;
   const notifyEmails = [];
@@ -194,31 +252,6 @@ export default async (req) => {
     }));
   }
   await Promise.allSettled(notifyEmails);
-
-  // 5 — Register tenant subdomain as Netlify domain alias
-  const netlifyToken = process.env.NETLIFY_AUTH_TOKEN;
-  const netlifySiteId = process.env.NETLIFY_SITE_ID;
-  if (netlifyToken && netlifySiteId) {
-    try {
-      const netlifyHeaders = {
-        'Authorization': `Bearer ${netlifyToken}`,
-        'Content-Type': 'application/json',
-      };
-      const siteRes = await fetch(`https://api.netlify.com/api/v1/sites/${netlifySiteId}`, { headers: netlifyHeaders });
-      const site = await siteRes.json();
-      const currentAliases = site.domain_aliases || [];
-      const newAlias = `${slug}.epuredrive.com`;
-      if (!currentAliases.includes(newAlias)) {
-        await fetch(`https://api.netlify.com/api/v1/sites/${netlifySiteId}`, {
-          method: 'PATCH',
-          headers: netlifyHeaders,
-          body: JSON.stringify({ domain_aliases: [...currentAliases, newAlias] }),
-        });
-      }
-    } catch (err) {
-      console.error('[create-tenant] Netlify domain alias registration failed:', err?.message || err);
-    }
-  }
 
   return json(200, { tenantId, slug });
 };

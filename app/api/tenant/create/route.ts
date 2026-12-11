@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/server'
 import { sendEmail } from '@/lib/email/resend'
 import { welcomeEmail, onboardingEmail, adminNewSignupEmail } from '@/lib/email/templates/platform'
 import { rateLimit } from '@/lib/rate-limit'
+import { ensureTenantSubdomain } from '@/lib/netlify/domain-aliases'
 
 export async function POST(request: NextRequest) {
   const limited = rateLimit(request, 'tenant-create', { windowMs: 600_000, max: 3 })
@@ -76,32 +77,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to link profile' }, { status: 500 })
   }
 
-  // 4 — Register tenant subdomain as Netlify domain alias
-  const netlifyToken = process.env.NETLIFY_AUTH_TOKEN
-  const netlifySiteId = process.env.NETLIFY_SITE_ID
-  if (netlifyToken && netlifySiteId) {
-    try {
-      const netlifyHeaders = {
-        Authorization: `Bearer ${netlifyToken}`,
-        'Content-Type': 'application/json',
-      }
-      const siteRes = await fetch(`https://api.netlify.com/api/v1/sites/${netlifySiteId}`, {
-        headers: netlifyHeaders,
-      })
-      const site = await siteRes.json()
-      const currentAliases: string[] = site.domain_aliases || []
-      const newAlias = `${slug}.epuredrive.com`
-      if (!currentAliases.includes(newAlias)) {
-        await fetch(`https://api.netlify.com/api/v1/sites/${netlifySiteId}`, {
-          method: 'PATCH',
-          headers: netlifyHeaders,
-          body: JSON.stringify({ domain_aliases: [...currentAliases, newAlias] }),
-        })
-      }
-    } catch (err: unknown) {
-      console.error('[create-tenant] Netlify domain alias failed:', err instanceof Error ? err.message : err)
-    }
-  }
+  // 4 — Register tenant subdomain as Netlify domain alias (checked, retried;
+  // never fails the sign-up — the hourly domain-aliases job is the backstop)
+  await ensureTenantSubdomain(slug)
 
   if (email) {
     const operatorName = company || email.split('@')[0] || 'there'

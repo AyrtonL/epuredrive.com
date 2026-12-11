@@ -37,13 +37,15 @@ async function syncNetlifyDomainAlias(oldSlug: string | null, newSlug: string): 
     return `Domain alias could not be registered (Netlify error ${getRes.status})`
   }
 
-  const site = await getRes.json()
-  const current: string[] = site.domain_aliases ?? []
+  const site = await getRes.json().catch(() => null)
+  const current = site?.domain_aliases
+  // Never write back a list we couldn't read: it would drop every other company's address.
+  if (!Array.isArray(current)) return 'Domain alias could not be registered (Netlify returned no alias list)'
 
   const oldAlias = oldSlug ? `${oldSlug}.epuredrive.com` : null
   const newAlias = `${newSlug}.epuredrive.com`
 
-  const updated = current.filter(a => a !== oldAlias)
+  const updated = (current as string[]).filter(a => a !== oldAlias)
   if (!updated.includes(newAlias)) updated.push(newAlias)
 
   const patchRes = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}`, {
@@ -256,8 +258,9 @@ async function syncNetlifyCustomDomain(domain: string): Promise<string | null> {
   })
   if (!getRes.ok) return `Netlify error ${getRes.status} while reading site`
 
-  const site = await getRes.json()
-  const current: string[] = site.domain_aliases ?? []
+  const site = await getRes.json().catch(() => null)
+  const current = site?.domain_aliases
+  if (!Array.isArray(current)) return 'Could not register domain in hosting: Netlify returned no alias list'
 
   if (!current.includes(domain)) {
     const patchRes = await fetch(`https://api.netlify.com/api/v1/sites/${siteId}`, {
@@ -281,8 +284,9 @@ async function removeNetlifyCustomDomain(domain: string): Promise<void> {
       headers: { Authorization: `Bearer ${token}` },
     })
     if (!getRes.ok) return
-    const site = await getRes.json()
-    const aliases: string[] = site.domain_aliases ?? []
+    const site = await getRes.json().catch(() => null)
+    const aliases = site?.domain_aliases
+    if (!Array.isArray(aliases)) return // never write back a list we couldn't read
     const updated = aliases.filter((a: string) => a !== domain)
     await fetch(`https://api.netlify.com/api/v1/sites/${siteId}`, {
       method: 'PATCH',
