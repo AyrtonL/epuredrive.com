@@ -20,6 +20,7 @@ import {
 import { createInAppNotification } from '@/lib/notifications/create'
 import { notifyExpiringDocuments } from '@/lib/notifications/expiring-documents'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { emailLang } from '@/lib/email/lang'
 
 interface TenantRow {
   id: string
@@ -48,6 +49,7 @@ interface ReservationRow {
   tenant_id: string | null
   booking_code: string | null
   return_reminder_sent_at: string | null
+  lang: string | null
 }
 
 interface CarRow {
@@ -99,7 +101,7 @@ export async function POST(request: NextRequest) {
   // ── Pull active rentals due tomorrow OR already overdue ──────────────
   const { data: reservations, error: reservationsError } = await supabase
     .from('reservations')
-    .select('id, car_id, customer_name, customer_email, customer_phone, pickup_date, return_date, return_time, return_location, status, tenant_id, booking_code, return_reminder_sent_at')
+    .select('id, car_id, customer_name, customer_email, customer_phone, pickup_date, return_date, return_time, return_location, status, tenant_id, booking_code, return_reminder_sent_at, lang')
     .eq('status', 'active')
     .or(`return_date.eq.${tomorrowStr},return_date.lt.${todayStr}`)
 
@@ -172,13 +174,14 @@ export async function POST(request: NextRequest) {
         fromName: brand.name,
         replyTo: brand.email ?? undefined,
         ...returnReminderCustomerEmail({
-          customerName: row.customer_name || 'Renter',
+          customerName: row.customer_name || (emailLang(row.lang) === 'es' ? 'cliente' : 'Renter'),
           brand,
           carName: carName(car),
           returnDate: row.return_date,
           returnTime: row.return_time,
           returnLocation: row.return_location,
           bookingCode: row.booking_code,
+          lang: emailLang(row.lang),
         }),
       })
       if (!result.error) {

@@ -172,6 +172,7 @@ export async function POST(request: NextRequest) {
           tax_lines: quote.taxLines.length > 0 ? JSON.stringify(quote.taxLines).slice(0, 500) : '',
           payment_method: 'card',
           deposit_hold: saveCardForDeposit ? String(depositHoldCents(tenant)) : '',
+          lang,
         },
         // Stripe's page in the renter's language; back to the confirmation page once paid.
         locale: lang === 'es' ? 'es' : 'auto',

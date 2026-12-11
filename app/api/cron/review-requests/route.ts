@@ -9,6 +9,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { reviewRequestCustomerEmail } from '@/lib/email/templates/rentals'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { emailLang } from '@/lib/email/lang'
 
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get('authorization')
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
 
   const { data: reservations, error } = await supabase
     .from('reservations')
-    .select('id, tenant_id, car_id, customer_name, customer_email, return_date, status, agreement_signed_at, review_email_sent_at')
+    .select('id, tenant_id, car_id, customer_name, customer_email, return_date, status, agreement_signed_at, review_email_sent_at, lang')
     .is('review_email_sent_at', null)
     .not('customer_email', 'is', null)
     .not('agreement_signed_at', 'is', null)
@@ -121,11 +122,12 @@ export async function POST(request: NextRequest) {
       fromName: brand.name,
       replyTo: brand.email ?? undefined,
       ...reviewRequestCustomerEmail({
-        customerName: r.customer_name || 'there',
+        customerName: r.customer_name || (emailLang(r.lang) === 'es' ? 'cliente' : 'there'),
         brand,
         carName,
         tenantSlug,
         reviewUrl,
+        lang: emailLang(r.lang),
       }),
     }).catch((err) => ({ error: err instanceof Error ? err.message : 'send failed', id: null }))
 

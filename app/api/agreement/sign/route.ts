@@ -5,6 +5,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { agreementSignedCustomerEmail, agreementSignedOperatorEmail } from '@/lib/email/templates'
 import { rateLimit } from '@/lib/rate-limit'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { emailLang } from '@/lib/email/lang'
 
 function sha256Hex(input: string): string {
   return createHash('sha256').update(input).digest('hex')
@@ -204,12 +205,13 @@ export async function POST(req: NextRequest) {
               fromName: brand.name,
               replyTo: brand.email ?? undefined,
               ...agreementSignedCustomerEmail({
-                customerName: reservation.customer_name || 'Renter',
+                customerName: reservation.customer_name || (emailLang(reservation.lang) === 'es' ? 'cliente' : 'Renter'),
                 brand,
                 carName,
                 pickupDate: reservation.pickup_date || '',
                 returnDate: reservation.return_date || '',
                 agreementUrl,
+                lang: emailLang(reservation.lang),
               }),
             })
           )

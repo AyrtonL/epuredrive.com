@@ -33,6 +33,7 @@ import {
 } from '@/lib/stripe/renter-protection'
 import { requestIdentityVerification } from '@/lib/stripe/identity-request'
 import { parseTaxLines } from '@/lib/pricing/taxes'
+import { emailLang } from '@/lib/email/lang'
 
 const TENANT_BRAND_COLUMNS =
   'name, brand_name, slug, logo_url, owner_email, owner_phone, company_phone, whatsapp_phone, company_address'
@@ -180,6 +181,7 @@ export async function POST(request: Request) {
         notes: `Paid online — ${days} day${days !== 1 ? 's' : ''} via Stripe Checkout`,
         extras,
         payment_method: metadata.payment_method || 'card',
+        lang: emailLang(metadata.lang),
       })
       .select('id, booking_code')
       .single()
@@ -284,6 +286,8 @@ export async function POST(request: Request) {
           returnDate: endDate,
           pickupLocation: pickupLocation || 'To be confirmed',
           reservationId: reservation.id,
+          bookingCode: reservation.booking_code ?? undefined,
+          lang: emailLang(metadata.lang),
         }),
       }).catch(e => console.error('[connect-webhook] Customer email failed:', e))
     }

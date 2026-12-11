@@ -25,6 +25,7 @@ import { directContactError } from '@/lib/booking/directContact'
 import { upsertCustomerFromBooking, type CustomerProfileInput } from '@/lib/customers/syncFromBooking'
 import type { TenantBrand } from '@/lib/email/templates/_layout'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { emailLang } from '@/lib/email/lang'
 
 const TENANT_BRAND_COLUMNS =
   'name, brand_name, slug, logo_url, owner_email, owner_phone, company_phone, whatsapp_phone, company_address'
@@ -185,6 +186,7 @@ interface ReservationForNotify {
   booking_code: string
   notes: string | null
   source: string | null
+  lang?: string | null
 }
 
 /**
@@ -224,6 +226,7 @@ function notifyAndSyncConfirmedReservation(
             returnTime: reservation.return_time ?? undefined,
             reservationId: reservation.id,
             bookingCode: reservation.booking_code,
+            lang: emailLang(reservation.lang),
           }),
         })
       }
@@ -505,6 +508,7 @@ export async function updateReservation(
               brand,
               carName,
               pickupDate: prevReservation!.pickup_date || 'N/A',
+              lang: emailLang(prevReservation!.lang),
             }),
           })
         }
@@ -642,6 +646,7 @@ export async function updateReservation(
             brand,
             carName,
             tenantSlug,
+            lang: emailLang(prevReservation!.lang),
           }),
         })
       } catch (e) {
@@ -716,6 +721,7 @@ export async function sendAgreement(
       pickupDate: reservation.pickup_date || '',
       returnDate: reservation.return_date || '',
       agreementUrl,
+      lang: emailLang(reservation.lang),
     }),
   })
 

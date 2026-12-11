@@ -42,6 +42,8 @@ export async function POST(request: NextRequest) {
   const customerName = String(data.customer_name || '').trim().slice(0, 200)
   const customerEmail = String(data.customer_email || '').trim().slice(0, 200)
   const customerPhone = typeof data.customer_phone === 'string' ? data.customer_phone.trim().slice(0, 50) : null
+  // The language the renter booked in: their emails follow it
+  const lang = data.lang === 'es' ? 'es' : 'en'
 
   if (!carId || !tenantId || !startDate || !endDate || !customerName || !customerEmail) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -144,6 +146,7 @@ export async function POST(request: NextRequest) {
       tax_amount: quote.taxCents > 0 ? quote.taxCents / 100 : null,
       tax_lines: quote.taxLines.length > 0 ? quote.taxLines : null,
       extras: validatedExtras.length > 0 ? validatedExtras : null,
+      lang,
     })
     .select('id')
     .single()
