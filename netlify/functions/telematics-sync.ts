@@ -10,12 +10,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { syncConnection } from '@/lib/telematics/sync'
 import type { TelematicsConnection } from '@/lib/supabase/types'
 
-// Minimal handler typing — avoids a runtime dep on @netlify/functions while
-// matching the shape Netlify expects for scheduled functions.
-type HandlerResponse = { statusCode: number; body: string }
-type Handler = () => Promise<HandlerResponse>
-
-export const handler: Handler = async () => {
+export default async (): Promise<Response> => {
   const supabase = createAdminClient()
 
   const { data, error } = await supabase
@@ -28,7 +23,7 @@ export const handler: Handler = async () => {
       '[telematics-sync] failed to list active connections',
       error.message,
     )
-    return { statusCode: 500, body: 'query_failed' }
+    return new Response('query_failed', { status: 500 })
   }
 
   const connections = (data ?? []) as TelematicsConnection[]
@@ -48,5 +43,5 @@ export const handler: Handler = async () => {
   console.log(
     `[telematics-sync] processed ${connections.length} active connection(s)`,
   )
-  return { statusCode: 200, body: 'ok' }
+  return new Response('ok', { status: 200 })
 }

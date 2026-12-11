@@ -2,9 +2,8 @@
 // Open proxy: fetched any URL for anyone (no auth, no host allowlist).
 // Replaced by /api/fetch-ical.
 
-exports.handler = async () => {
-  return {
-    statusCode: 410,
-    body: JSON.stringify({ error: 'This endpoint has been retired.' }),
-  };
-};
+export default async () =>
+  new Response(JSON.stringify({ error: 'This endpoint has been retired.' }), {
+    status: 410,
+    headers: { 'Content-Type': 'application/json' },
+  });

@@ -3,9 +3,8 @@
 // connect their own Gmail to another tenant and inject fake Turo bookings.
 // Replaced by /api/integrations/turo/gmail/start.
 
-exports.handler = async () => {
-  return {
-    statusCode: 410,
-    body: JSON.stringify({ error: 'This endpoint has been retired.' }),
-  };
-};
+export default async () =>
+  new Response(JSON.stringify({ error: 'This endpoint has been retired.' }), {
+    status: 410,
+    headers: { 'Content-Type': 'application/json' },
+  });

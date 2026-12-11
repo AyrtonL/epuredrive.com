@@ -20,29 +20,36 @@ async function sbGet(path, key) {
   return res.json();
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== 'GET' && event.httpMethod !== 'POST') {
-    return { statusCode: 405, body: 'Method not allowed' };
+function json(status, data, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...headers },
+  });
+}
+
+export default async (req) => {
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return new Response('Method not allowed', { status: 405 });
   }
 
-  const authHeader = event.headers['authorization'] || '';
+  const authHeader = req.headers.get('authorization') || '';
   const token      = authHeader.replace(/^Bearer\s+/i, '').trim();
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!token)                  return { statusCode: 401, body: JSON.stringify({ error: 'Missing token' }) };
-  if (!SUPABASE_URL || !serviceKey) return { statusCode: 500, body: JSON.stringify({ error: 'Server config error' }) };
+  if (!token)                  return json(401, { error: 'Missing token' });
+  if (!SUPABASE_URL || !serviceKey) return json(500, { error: 'Server config error' });
 
   // 1 — Verify JWT and get user id
   const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
     headers: { 'Authorization': `Bearer ${token}`, 'apikey': serviceKey },
   });
-  if (!userRes.ok) return { statusCode: 401, body: JSON.stringify({ error: 'Invalid token' }) };
+  if (!userRes.ok) return json(401, { error: 'Invalid token' });
   const user = await userRes.json();
 
   // 2 — Check is_super_admin
   const profiles = await sbGet(`profiles?id=eq.${user.id}&select=is_super_admin`, serviceKey);
   if (!profiles?.[0]?.is_super_admin) {
-    return { statusCode: 403, body: JSON.stringify({ error: 'Forbidden — super admin only' }) };
+    return json(403, { error: 'Forbidden — super admin only' });
   }
 
   // 3 — Fetch all data
@@ -101,9 +108,5 @@ exports.handler = async (event) => {
     };
   });
 
-  return {
-    statusCode: 200,
-    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
-    body: JSON.stringify({ tenants: enriched }),
-  };
+  return json(200, { tenants: enriched }, { 'Access-Control-Allow-Origin': '*' });
 };
