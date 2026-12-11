@@ -130,6 +130,7 @@ export default async function CarEditPage({ params }: Props) {
         lastService={lastService}
         gps={c.telematics_device_id ? { lastSeenAt: c.last_seen_at } : null}
         mileage={c.mileage ?? null}
+        tireSize={'tire_size' in c ? { front: c.tire_size ?? null, rear: c.tire_size_rear ?? null } : undefined}
         documents={{
           registration: { date: c.registration_expiry ?? null, status: expiryStatus(c.registration_expiry, today) },
           insurance: { date: c.insurance_expiry ?? null, status: expiryStatus(c.insurance_expiry, today) },

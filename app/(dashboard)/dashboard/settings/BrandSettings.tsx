@@ -9,6 +9,7 @@ import SettingsTabs, { type SettingsTab } from './SettingsTabs'
 import BrandTab from './BrandTab'
 import SiteContentTab from './SiteContentTab'
 import LocationsTab from './LocationsTab'
+import type { GeneralText } from '@/lib/i18n/settings-general'
 
 interface Props {
   tenant: {
@@ -31,9 +32,10 @@ interface Props {
     how_it_works?: HowItWorksStep[] | null
     site_theme?: 'dark' | 'light'
   } | null
+  t: GeneralText
 }
 
-export default function BrandSettings({ tenant }: Props) {
+export default function BrandSettings({ tenant, t }: Props) {
   const [isPending, startTransition] = useTransition()
   const [msg, setMsg] = useState('')
   const [activeTab, setActiveTab] = useState<SettingsTab>('brand')
@@ -99,7 +101,7 @@ export default function BrandSettings({ tenant }: Props) {
         site_theme: siteTheme,
       })
       if (result.error) setMsg('Error: ' + result.error)
-      else setMsg('Settings saved successfully.')
+      else setMsg(t.saved)
     })
   }
 
@@ -111,7 +113,7 @@ export default function BrandSettings({ tenant }: Props) {
         </div>
       )}
 
-      <SettingsTabs activeTab={activeTab} onChange={setActiveTab} />
+      <SettingsTabs activeTab={activeTab} onChange={setActiveTab} t={t} />
 
       {activeTab === 'brand' && (
         <BrandTab
@@ -123,6 +125,7 @@ export default function BrandSettings({ tenant }: Props) {
           accent={accent} setAccent={setAccent}
           siteTheme={siteTheme} setSiteTheme={setSiteTheme}
           setMsg={setMsg}
+          t={t}
         />
       )}
 
@@ -134,6 +137,7 @@ export default function BrandSettings({ tenant }: Props) {
           pillars={pillars} setPillars={setPillars}
           howItWorks={howItWorks} setHowItWorks={setHowItWorks}
           setMsg={setMsg}
+          t={t}
         />
       )}
 
@@ -144,14 +148,16 @@ export default function BrandSettings({ tenant }: Props) {
           googleReviewUrl={googleReviewUrl} setGoogleReviewUrl={setGoogleReviewUrl}
           metaPixelId={metaPixelId} setMetaPixelId={setMetaPixelId}
           locations={locations} setLocations={setLocations}
+          t={t}
         />
       )}
 
       {/* Submit */}
-      <div className="flex justify-end">
+      <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-3">
+        <p className="text-xs text-white/35">{t.saveHint}</p>
         <button type="submit" disabled={isPending}
-          className="bg-white text-black hover:bg-white/90 px-10 py-4 rounded-2xl text-xs font-black uppercase tracking-[0.2em] shadow-xl shadow-white/5 transition-all disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]">
-          {isPending ? 'Saving...' : 'Save Settings'}
+          className="bg-white text-black hover:bg-white/90 px-8 py-3.5 rounded-2xl text-sm font-bold shadow-xl shadow-white/5 transition-all disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]">
+          {isPending ? t.saving : t.save}
         </button>
       </div>
     </form>

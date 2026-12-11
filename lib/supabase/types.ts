@@ -84,6 +84,10 @@ export interface Car {
   seats: number | null
   transmission: string | null
   hp: string | null
+  /** e.g. 235/55R19. Internal only, never shown on the public site. */
+  tire_size?: string | null
+  /** Rear tire size when it differs from the front (staggered setups). */
+  tire_size_rear?: string | null
   features: string[] | null
   description: string | null
   tenant_id: string | null
@@ -264,7 +268,7 @@ export interface Transaction {
 }
 
 export interface CarService {
-  id: number
+  id: string  // uuid
   car_id: number | null
   service_date: string | null
   service_type: string | null
@@ -277,6 +281,7 @@ export interface CarService {
   next_service_mileage: number | null
   notes: string | null
   tenant_id: string | null
+  created_at?: string | null
   // Set by trg_maintenance_before(): the auto-created expense in `transactions`
   // that mirrors this service's cost. DB-managed — never supplied by the client.
   transaction_id?: string | null

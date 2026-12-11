@@ -2,6 +2,61 @@
 
 import { useState, useTransition } from 'react'
 import { updateTenantBranding, saveCustomDomain } from '../actions'
+import type { DashLang } from '@/lib/i18n/dashboard'
+import { dnsRecordFor } from '@/lib/utils/dns-record'
+
+const TEXT = {
+  en: {
+    subTitle: 'Free address',
+    subHint: 'Your booking site on éPure Drive',
+    subLabel: 'Address',
+    updated: 'Address updated.',
+    saving: 'Saving…',
+    update: 'Save address',
+    proTitle: 'Pro plan',
+    proBody: 'Your own domain needs the Pro plan or higher.',
+    customTitle: 'Your own domain',
+    customHint: 'Show your booking site at your own address, like rentals.yourbrand.com',
+    domainLabel: 'Your domain',
+    saved: 'Domain saved. It starts working once the DNS record below is in place (usually within an hour).',
+    save: 'Save domain',
+    stepsTitle: 'How to connect it',
+    step1: 'Type your domain above and save it.',
+    step2: 'Go to where you bought the domain (GoDaddy, Namecheap, Google, Cloudflare…) and open its DNS settings.',
+    step3: 'Add this record:',
+    step4: 'Wait for it to start working. It is usually under an hour, and can take up to 24 hours. The secure padlock (https) turns on by itself.',
+    type: 'Type',
+    host: 'Name / Host',
+    value: 'Value / Points to',
+    rootNote: 'This is a main domain (no part in front). Some providers do not allow that record there: if so, use a subdomain like rentals.yourbrand.com instead.',
+    example: 'Example shown until you type your domain.',
+  },
+  es: {
+    subTitle: 'Dirección gratis',
+    subHint: 'Tu sitio de reservas en éPure Drive',
+    subLabel: 'Dirección',
+    updated: 'Dirección actualizada.',
+    saving: 'Guardando…',
+    update: 'Guardar dirección',
+    proTitle: 'Plan Pro',
+    proBody: 'Tu propio dominio necesita el plan Pro o superior.',
+    customTitle: 'Tu propio dominio',
+    customHint: 'Muestra tu sitio de reservas en tu propia dirección, como reservas.tumarca.com',
+    domainLabel: 'Tu dominio',
+    saved: 'Dominio guardado. Empieza a funcionar cuando el registro DNS de abajo esté listo (suele tardar menos de una hora).',
+    save: 'Guardar dominio',
+    stepsTitle: 'Cómo conectarlo',
+    step1: 'Escribe tu dominio arriba y guárdalo.',
+    step2: 'Entra donde compraste el dominio (GoDaddy, Namecheap, Google, Cloudflare…) y abre la configuración de DNS.',
+    step3: 'Agrega este registro:',
+    step4: 'Espera a que empiece a funcionar. Suele tardar menos de una hora, y puede tardar hasta 24 horas. El candado de seguridad (https) se activa solo.',
+    type: 'Tipo',
+    host: 'Nombre / Host',
+    value: 'Valor / Apunta a',
+    rootNote: 'Es un dominio principal (sin nada adelante). Algunos proveedores no permiten ese registro ahí: en ese caso usa un subdominio como reservas.tumarca.com.',
+    example: 'Ejemplo hasta que escribas tu dominio.',
+  },
+}
 
 interface Props {
   tenant: {
@@ -12,9 +67,11 @@ interface Props {
     custom_domain?: string | null
   } | null
   customDomainsEnabled?: boolean
+  lang?: DashLang
 }
 
-export default function DomainSettings({ tenant, customDomainsEnabled = false }: Props) {
+export default function DomainSettings({ tenant, customDomainsEnabled = false, lang = 'en' }: Props) {
+  const t = TEXT[lang]
   const [isPending, startTransition] = useTransition()
   const [msg, setMsg] = useState('')
   const [slug, setSlug] = useState(tenant?.slug || '')
@@ -24,6 +81,7 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
 
   const publicUrl = slug ? `https://${slug}.epuredrive.com` : null
   const canUseCustomDomain = customDomainsEnabled
+  const dns = dnsRecordFor(customDomain.trim() || (lang === 'es' ? 'reservas.tumarca.com' : 'rentals.yourbrand.com'))
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -33,7 +91,7 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
         slug: slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-') || null,
       })
       if (result.error) setMsg('Error: ' + result.error)
-      else setMsg('Domain updated successfully.')
+      else setMsg(t.updated)
     })
   }
 
@@ -44,7 +102,7 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
       const trimmed = customDomain.trim().toLowerCase()
       const result = await saveCustomDomain({ domain: trimmed || null })
       if (result.error) setCustomMsg('Error: ' + result.error)
-      else setCustomMsg('Custom domain saved.')
+      else setCustomMsg(t.saved)
     })
   }
 
@@ -61,8 +119,8 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
             </svg>
           </div>
           <div>
-            <h3 className="text-white font-bold">Subdomain</h3>
-            <p className="text-white/30 text-xs">Your free éPure Drive subdomain</p>
+            <h3 className="text-white font-bold">{t.subTitle}</h3>
+            <p className="text-white/30 text-xs">{t.subHint}</p>
           </div>
         </div>
 
@@ -74,7 +132,7 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
           )}
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Subdomain Slug</label>
+            <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">{t.subLabel}</label>
             <div className="relative">
               <input
                 type="text"
@@ -102,7 +160,7 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
               disabled={isPending}
               className="bg-white text-black hover:bg-white/90 px-8 py-3 rounded-xl text-xs font-bold uppercase tracking-[0.15em] transition-all disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
             >
-              {isPending ? 'Saving...' : 'Update Domain'}
+              {isPending ? t.saving : t.update}
             </button>
           </div>
         </form>
@@ -114,9 +172,9 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
           <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] z-10 flex items-center justify-center">
             <div className="text-center">
               <div className="px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold uppercase tracking-widest inline-block mb-3">
-                Pro Feature
+                {t.proTitle}
               </div>
-              <p className="text-white/40 text-sm">Custom domains require a Pro plan or higher. Upgrade your plan to enable this.</p>
+              <p className="text-white/40 text-sm">{t.proBody}</p>
             </div>
           </div>
         )}
@@ -128,8 +186,8 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
             </svg>
           </div>
           <div>
-            <h3 className="text-white font-bold">Custom Domain</h3>
-            <p className="text-white/30 text-xs">Point your own domain to your fleet page</p>
+            <h3 className="text-white font-bold">{t.customTitle}</h3>
+            <p className="text-white/30 text-xs">{t.customHint}</p>
           </div>
         </div>
         <form onSubmit={handleCustomDomainSubmit} className="space-y-5">
@@ -139,23 +197,33 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
             </div>
           )}
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Domain</label>
+            <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">{t.domainLabel}</label>
             <input
               type="text"
               value={customDomain}
               onChange={(e) => setCustomDomain(e.target.value)}
               disabled={!canUseCustomDomain}
-              placeholder="fleet.yourbrand.com"
+              placeholder={lang === 'es' ? 'reservas.tumarca.com' : 'rentals.yourbrand.com'}
               className="w-full bg-white/5 border border-white/5 rounded-2xl py-3 px-4 text-sm text-white outline-none transition-all disabled:opacity-30"
             />
           </div>
-          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-            <div className="text-[10px] font-bold text-white/30 uppercase tracking-widest mb-2">DNS Configuration</div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-xs break-all">
-              <div><span className="text-white/30">Type:</span> <span className="text-white/60">CNAME</span></div>
-              <div><span className="text-white/30">Host:</span> <span className="text-white/60">fleet</span></div>
-              <div><span className="text-white/30">Value:</span> <span className="text-white/60">cname.epuredrive.com</span></div>
-            </div>
+          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.04] space-y-3">
+            <div className="text-[11px] font-bold text-white/50 uppercase tracking-widest">{t.stepsTitle}</div>
+            <ol className="space-y-2 text-sm text-white/55 list-decimal pl-5">
+              <li>{t.step1}</li>
+              <li>{t.step2}</li>
+              <li>
+                {t.step3}
+                <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs break-all">
+                  <div className="rounded-lg bg-white/[0.04] px-3 py-2"><span className="block text-white/35">{t.type}</span><span className="text-white font-mono">{dns.type}</span></div>
+                  <div className="rounded-lg bg-white/[0.04] px-3 py-2"><span className="block text-white/35">{t.host}</span><span className="text-white font-mono">{dns.host}</span></div>
+                  <div className="rounded-lg bg-white/[0.04] px-3 py-2"><span className="block text-white/35">{t.value}</span><span className="text-white font-mono">{dns.value}</span></div>
+                </div>
+                {!customDomain.trim() && <p className="text-[11px] text-white/30 mt-1.5">{t.example}</p>}
+                {customDomain.trim() && dns.isRoot && <p className="text-[11px] text-amber-300/80 mt-1.5">{t.rootNote}</p>}
+              </li>
+              <li>{t.step4}</li>
+            </ol>
           </div>
           <div className="flex justify-end pt-2">
             <button
@@ -163,7 +231,7 @@ export default function DomainSettings({ tenant, customDomainsEnabled = false }:
               disabled={isCustomPending || !canUseCustomDomain}
               className="bg-white text-black hover:bg-white/90 px-8 py-3 rounded-xl text-xs font-bold uppercase tracking-[0.15em] transition-all disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
             >
-              {isCustomPending ? 'Saving...' : 'Save Domain'}
+              {isCustomPending ? t.saving : t.save}
             </button>
           </div>
         </form>
