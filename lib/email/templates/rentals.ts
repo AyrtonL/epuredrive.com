@@ -233,6 +233,34 @@ export function insuranceRequestEmail(params: {
   }
 }
 
+export function ownerPortalEmail(params: {
+  ownerName: string
+  brand: TenantBrand
+  portalUrl: string
+  lang?: EmailLang
+}): { subject: string; html: string } {
+  const lang = emailLang(params.lang)
+  const es = lang === 'es'
+  const brandName = escapeEmailText(params.brand.name)
+  const name = escapeEmailText(params.ownerName)
+  return {
+    subject: es
+      ? `Tu estado de cuenta de dueño — ${params.brand.name}`
+      : `Your owner statement — ${params.brand.name}`,
+    html: tenantCompactLayout({
+      brand: params.brand,
+      lang,
+      subheadline: es ? 'Portal del dueño' : 'Owner Portal',
+      headline: es ? 'Mira lo que generan tus autos.' : 'See what your cars earn.',
+      body: es
+        ? `Hola ${name}, <strong>${brandName}</strong> te comparte un enlace privado con tus autos, los viajes terminados, los gastos y tu parte de cada mes. Se actualiza solo, así que puedes guardarlo y volver cuando quieras. No lo compartas: cualquiera con el enlace puede verlo.`
+        : `Hi ${name}, <strong>${brandName}</strong> is sharing a private link with your cars, completed trips, expenses and your share each month. It stays up to date, so you can bookmark it and come back anytime. Please don't share it: anyone with the link can view it.`,
+      cta: { label: es ? 'Ver mi estado de cuenta' : 'View My Statement', href: params.portalUrl },
+      note: `${es ? 'O copia este enlace' : 'Or copy this link'}: ${params.portalUrl}`,
+    }),
+  }
+}
+
 export function agreementSignedCustomerEmail(params: {
   customerName: string
   brand: TenantBrand
