@@ -324,7 +324,7 @@ export default function HomePageEs() {
           </div>
 
           <p className="text-center text-sm text-charcoal mt-12 font-light">
-            ¿Manejas varias sucursales o necesitas vehículos ilimitados?{' '}
+            ¿Manejas varias sucursales, necesitas vehículos ilimitados o verificar el seguro del cliente en vivo?{' '}
             <a
               href="mailto:info@epuredrive.com?subject=Consulta%20Enterprise"
               className="text-white font-medium underline underline-offset-4 hover:text-white/80"
