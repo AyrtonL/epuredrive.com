@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useSiteLang } from '@/components/sites/SiteLang'
+import { longSiteDate, siteLocale } from '@/lib/i18n/site'
 
 interface ReservationResult {
   id: number
@@ -34,12 +36,14 @@ export default function BookingLookup({ tenantId, slug }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<ReservationResult | null>(null)
+  const { lang, t } = useSiteLang()
+  const fmtDate = (d: string) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? longSiteDate(d, lang) : d)
 
   async function handleLookup() {
     setError('')
     setResult(null)
     if (!refId.trim() || !email.trim()) {
-      setError('Both fields are required.')
+      setError(t.bothRequired)
       return
     }
     setLoading(true)
@@ -49,12 +53,12 @@ export default function BookingLookup({ tenantId, slug }: Props) {
       )
       const data = await res.json() as { reservation?: ReservationResult; error?: string }
       if (!res.ok || !data.reservation) {
-        setError(data.error || 'No reservation found matching those details.')
+        setError(res.status === 429 && data.error ? data.error : t.notFound)
         return
       }
       setResult(data.reservation)
     } catch {
-      setError('Network error. Please try again.')
+      setError(t.errNetwork)
     } finally {
       setLoading(false)
     }
@@ -65,30 +69,30 @@ export default function BookingLookup({ tenantId, slug }: Props) {
     return (
       <div className="space-y-6">
         <div className="bg-white/5 border border-white/5 rounded-2xl p-6 space-y-3">
-          <Row label="Ref #" value={result.bookingCode ?? `#${result.id}`} />
-          <Row label="Vehicle" value={result.vehicleName} />
-          {result.customerName && <Row label="Name" value={result.customerName} />}
+          <Row label={t.refLabel} value={result.bookingCode ?? `#${result.id}`} />
+          <Row label={t.vehicle} value={result.vehicleName} />
+          {result.customerName && <Row label={t.name} value={result.customerName} />}
           {result.pickupDate && (
             <Row
-              label="Pickup"
-              value={`${result.pickupDate}${result.pickupTime ? ' · ' + result.pickupTime : ''}`}
+              label={t.pickup}
+              value={`${fmtDate(result.pickupDate)}${result.pickupTime ? ' · ' + result.pickupTime : ''}`}
             />
           )}
           {result.returnDate && (
             <Row
-              label="Return"
-              value={`${result.returnDate}${result.returnTime ? ' · ' + result.returnTime : ''}`}
+              label={t.return}
+              value={`${fmtDate(result.returnDate)}${result.returnTime ? ' · ' + result.returnTime : ''}`}
             />
           )}
-          {result.pickupLocation && <Row label="Location" value={result.pickupLocation} />}
+          {result.pickupLocation && <Row label={t.location} value={result.pickupLocation} />}
           {result.totalAmount != null && (
-            <Row label="Est. Total" value={`$${Number(result.totalAmount).toLocaleString()}`} />
+            <Row label={t.estTotal} value={`$${Number(result.totalAmount).toLocaleString(siteLocale(lang), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} />
           )}
           <div className="pt-2 border-t border-white/5">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0">Status</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-white/55 shrink-0">{t.status}</span>
               <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border ${statusStyle}`}>
-                {result.status ?? 'Pending'}
+                {t.statusNames[result.status?.toLowerCase() ?? 'pending'] ?? result.status}
               </span>
             </div>
           </div>
@@ -98,7 +102,7 @@ export default function BookingLookup({ tenantId, slug }: Props) {
           onClick={() => { setResult(null); setRefId(''); setEmail('') }}
           className="w-full py-3 rounded-2xl bg-white/5 border border-white/5 text-white/40 text-[10px] font-black uppercase tracking-widest hover:bg-white/10 hover:text-white transition-all"
         >
-          Look Up Another Booking
+          {t.lookupAnother}
         </button>
       </div>
     )
@@ -107,8 +111,8 @@ export default function BookingLookup({ tenantId, slug }: Props) {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <label className="block text-[9px] font-black text-white/30 uppercase tracking-widest ml-1">
-          Reservation Ref #
+        <label className="block text-[11px] font-bold text-white/55 uppercase tracking-wider ml-1">
+          {t.refInput}
         </label>
         <input
           type="text"
@@ -116,17 +120,17 @@ export default function BookingLookup({ tenantId, slug }: Props) {
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="next"
-          placeholder="e.g. E-W2X37"
+          placeholder={`${lang === 'es' ? 'ej.' : 'e.g.'} E-W2X37`}
           value={refId}
           onChange={e => setRefId(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleLookup()}
-          className="w-full bg-white/5 border border-white/5 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:ring-1 focus:ring-primary/40 outline-none"
+          className="w-full bg-white/5 border border-white/5 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-white/35 focus:ring-1 focus:ring-primary/40 outline-none"
         />
       </div>
 
       <div className="space-y-2">
-        <label className="block text-[9px] font-black text-white/30 uppercase tracking-widest ml-1">
-          Email Address
+        <label className="block text-[11px] font-bold text-white/55 uppercase tracking-wider ml-1">
+          {t.emailInput}
         </label>
         <input
           type="email"
@@ -138,7 +142,7 @@ export default function BookingLookup({ tenantId, slug }: Props) {
           value={email}
           onChange={e => setEmail(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleLookup()}
-          className="w-full bg-white/5 border border-white/5 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-white/20 focus:ring-1 focus:ring-primary/40 outline-none"
+          className="w-full bg-white/5 border border-white/5 rounded-2xl px-4 py-3 text-sm text-white placeholder:text-white/35 focus:ring-1 focus:ring-primary/40 outline-none"
         />
       </div>
 
@@ -151,7 +155,7 @@ export default function BookingLookup({ tenantId, slug }: Props) {
         disabled={loading}
         className="w-full bg-white text-black font-black uppercase tracking-[0.2em] text-[11px] py-4 rounded-2xl hover:bg-white/90 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-white/5 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
       >
-        {loading ? 'Searching...' : 'Find My Booking'}
+        {loading ? t.searching : t.findBooking}
       </button>
     </div>
   )
@@ -160,7 +164,7 @@ export default function BookingLookup({ tenantId, slug }: Props) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0">{label}</span>
+      <span className="text-[10px] font-black uppercase tracking-widest text-white/55 shrink-0">{label}</span>
       <span className="text-[12px] font-semibold text-white text-right">{value}</span>
     </div>
   )

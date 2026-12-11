@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { Car, ReservationExtra } from '@/lib/supabase/types'
 import type { CustomerInput } from '@/lib/booking/customer'
 import { trackBookingSubmit } from '@/lib/analytics'
+import { siteDict, type SiteLang } from '@/lib/i18n/site'
 
 export interface BookingPayload {
   tenantId: string
@@ -20,21 +21,29 @@ export interface BookingPayload {
   paymentProcessor?: string
 }
 
-async function readError(res: Response, fallback: string): Promise<string> {
+/**
+ * The server's message, except where the renter reads Spanish: then the known
+ * cases get a Spanish message and anything else the generic one.
+ */
+async function readError(res: Response, fallback: string, lang: SiteLang): Promise<string> {
   const body = (await res.json().catch(() => ({}))) as { error?: string }
+  const t = siteDict(lang)
+  if (res.status === 409) return t.dateConflict
+  if (lang === 'es') return fallback
   return body.error || fallback
 }
 
-function confirmationUrl(reservationId: number | undefined, car: Car): string {
+function confirmationUrl(bookingCode: string | undefined, car: Car): string {
   const parts = window.location.pathname.split('/')
   const siteIdx = parts.indexOf('sites')
   const basePath = window.location.pathname.startsWith('/sites/') && siteIdx >= 0 ? `/sites/${parts[siteIdx + 1]}` : ''
   const carName = encodeURIComponent(`${car.make} ${car.model_full || car.model}`)
-  return `${basePath}/booking-confirmation?id=${reservationId ?? ''}&car=${carName}`
+  return `${basePath}/booking-confirmation?code=${encodeURIComponent(bookingCode ?? '')}&car=${carName}`
 }
 
 /** Card → hosted checkout (Stripe/Square); otherwise a reservation request. Prices are recomputed server-side. */
-export function useBookingSubmit() {
+export function useBookingSubmit(lang: SiteLang = 'en') {
+  const t = siteDict(lang)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -55,17 +64,18 @@ export function useBookingSubmit() {
             end_date: p.retDate,
             customer_name: p.customer.name.trim(),
             customer_email: p.customer.email.trim(),
-            customer_phone: p.customer.phone.trim() || undefined,
+            customer_phone: p.customer.phone.trim(),
             pickup_time: p.pickTime || undefined,
             return_time: p.retTime || undefined,
             pickup_location: p.locationLabel || undefined,
             total_amount: p.total,
             extras: p.extras.length > 0 ? p.extras : undefined,
+            lang,
           }),
         })
-        if (!res.ok) { setError(await readError(res, 'Could not start payment. Please try again.')); return }
+        if (!res.ok) { setError(await readError(res, t.errStartPayment, lang)); return }
         const { url } = (await res.json()) as { url?: string }
-        if (!url) { setError('Could not create the payment page. Please try again.'); return }
+        if (!url) { setError(t.errPaymentPage); return }
         trackBookingSubmit({ ...analytics, payment_method: 'online' })
         window.location.href = url
         return
@@ -79,7 +89,7 @@ export function useBookingSubmit() {
           car_id: p.car.id,
           customer_name: p.customer.name.trim(),
           customer_email: p.customer.email.trim(),
-          customer_phone: p.customer.phone.trim() || null,
+          customer_phone: p.customer.phone.trim(),
           pickup_date: p.pickDate,
           pickup_time: p.pickTime,
           return_date: p.retDate,
@@ -90,12 +100,12 @@ export function useBookingSubmit() {
           extras: p.extras.length > 0 ? p.extras : undefined,
         }),
       })
-      if (!res.ok) { setError(await readError(res, 'Something went wrong. Please try again.')); return }
-      const result = (await res.json().catch(() => ({}))) as { reservationId?: number }
+      if (!res.ok) { setError(await readError(res, t.errGeneric, lang)); return }
+      const result = (await res.json().catch(() => ({}))) as { bookingCode?: string }
       trackBookingSubmit({ ...analytics, payment_method: 'request' })
-      window.location.href = confirmationUrl(result.reservationId, p.car)
+      window.location.href = confirmationUrl(result.bookingCode, p.car)
     } catch {
-      setError('Network error. Check your connection and try again.')
+      setError(t.errNetwork)
     } finally {
       setSubmitting(false)
     }

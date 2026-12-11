@@ -6,7 +6,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { loadBookingTaxes } from '@/lib/booking/taxes'
 import type { Car, Tenant, PickupLocation, RentalExtra } from '@/lib/supabase/types'
 import type { Metadata } from 'next'
-import { buildCarMetadata } from '@/lib/utils/fleet-metadata'
+import { buildCarMetadata, tenantSiteUrl } from '@/lib/utils/fleet-metadata'
+import { getSiteLang } from '@/lib/i18n/site-server'
+import { siteDict } from '@/lib/i18n/site'
 import { buildBreadcrumbSchema, buildCarProductSchema } from '@/lib/utils/jsonld'
 import JsonLd from '@/components/JsonLd'
 import CarDetailView from '@/components/sites/CarDetailView'
@@ -29,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('id, name, brand_name, slug, logo_url')
+    .select('id, name, brand_name, slug, logo_url, custom_domain')
     .eq('slug', params.slug)
     .single()
 
@@ -46,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return buildCarMetadata(
     car as Pick<Car, 'id' | 'make' | 'model' | 'model_full' | 'description' | 'image_url' | 'gallery'>,
-    tenant as Pick<Tenant, 'name' | 'brand_name' | 'slug' | 'logo_url'>
+    tenant as Pick<Tenant, 'name' | 'brand_name' | 'slug' | 'logo_url' | 'custom_domain'>
   )
 }
 
@@ -54,10 +56,12 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
   if (!/^\d+$/.test(params.carId)) notFound()
   const supabase = createClient()
   const base = getSiteBase(params.slug)
+  const lang = getSiteLang()
+  const t = siteDict(lang)
 
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('id, name, brand_name, slug, stripe_account_id, square_merchant_id, payment_processor, whatsapp_phone, pickup_locations, card_surcharge_rate')
+    .select('id, name, brand_name, slug, custom_domain, stripe_account_id, square_merchant_id, payment_processor, whatsapp_phone, pickup_locations, card_surcharge_rate')
     .eq('slug', params.slug)
     .single()
 
@@ -92,7 +96,7 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
   // Public row: only PUBLIC_CAR_COLUMNS are present (no VIN/plate/GPS).
   const typedCar = car as unknown as Car
   const displayName = tenant.brand_name || tenant.name
-  const tenantUrl = `https://${tenant.slug}.epuredrive.com`
+  const tenantUrl = tenantSiteUrl(tenant.slug!, tenant.custom_domain)
   const modelDisplay = typedCar.model_full ?? typedCar.model
 
   const breadcrumbSchema = buildBreadcrumbSchema([
@@ -112,11 +116,11 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
       year: typedCar.year,
       url: `${tenantUrl}/${typedCar.id}`,
     },
-    { name: displayName, slug: tenant.slug! }
+    { name: displayName, slug: tenant.slug!, url: tenantUrl }
   )
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-12">
+    <div className="max-w-6xl mx-auto px-6 py-12" data-light-adapt>
       <JsonLd schema={breadcrumbSchema} />
       <JsonLd schema={carProductSchema} />
       {searchParams.booked === 'true' && (
@@ -124,7 +128,7 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
           <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          Payment confirmed! Your booking has been received. The operator will be in touch shortly.
+          {t.paymentConfirmedBanner}
         </div>
       )}
       {searchParams.booked === 'true' && (
@@ -134,7 +138,7 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
         href={`${base}/fleet`}
         className="text-white/40 text-sm hover:text-white mb-8 inline-block transition-colors"
       >
-        ← Back to fleet
+        ← {t.backToFleet}
       </a>
       <CarDetailView
         car={car as unknown as Car}

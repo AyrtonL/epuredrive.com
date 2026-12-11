@@ -2,6 +2,7 @@
 
 import type { PriceLine } from '@/lib/booking/priceLines'
 import { formatMoney } from '@/lib/utils/format'
+import { useSiteLang } from '../SiteLang'
 
 interface Props {
   lines: PriceLine[]
@@ -13,10 +14,11 @@ const money = (cents: number): string => formatMoney(cents / 100, { cents: 'alwa
 
 /** Itemized total so the customer can see where every dollar comes from. */
 export default function PriceSummary({ lines, totalCents, hasDates }: Props) {
+  const { t } = useSiteLang()
   if (!hasDates) {
     return (
       <div className="rounded-2xl border border-dashed border-white/15 px-4 py-4 text-sm text-white/60 text-center">
-        Choose your dates to see the total price.
+        {t.chooseDatesForTotal}
       </div>
     )
   }
@@ -30,7 +32,7 @@ export default function PriceSummary({ lines, totalCents, hasDates }: Props) {
         </div>
       ))}
       <div className="flex items-baseline justify-between gap-4 pt-3 mt-1 border-t border-white/10">
-        <span className="text-sm font-bold text-white">Total</span>
+        <span className="text-sm font-bold text-white">{t.total}</span>
         <span className="text-2xl font-black text-white tracking-tight tabular-nums">{money(totalCents)}</span>
       </div>
     </div>

@@ -8,6 +8,9 @@ import type { Metadata } from 'next'
 import CookieConsent from '@/components/sites/CookieConsent'
 import TenantMetaPixel from '@/components/sites/TenantMetaPixel'
 import { getSiteBase } from '@/lib/utils/site-base'
+import { getSiteLang } from '@/lib/i18n/site-server'
+import { siteDict } from '@/lib/i18n/site'
+import { SiteLangProvider, SiteLangSwitch } from '@/components/sites/SiteLang'
 
 interface Props {
   children: React.ReactNode
@@ -22,7 +25,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .eq('slug', params.slug)
     .single()
 
-  const displayName = tenant?.brand_name || tenant?.name || 'Fleet'
+  const t = siteDict(getSiteLang())
+  const displayName = tenant?.brand_name || tenant?.name || t.navFleet
 
   // Only tenants with at least one bookable vehicle are offered to search
   // engines; empty / test sites stay reachable but are kept out of the index.
@@ -38,8 +42,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     // Tenant sites are white-label: no "| éPure Drive" suffix from the root template.
-    title: { absolute: `${displayName} — Fleet`, template: '%s' },
-    description: `Browse available vehicles from ${displayName}.`,
+    title: { absolute: `${displayName} — ${t.navFleet}`, template: '%s' },
+    description: getSiteLang() === 'es'
+      ? `Mira los vehículos disponibles de ${displayName} y reserva en línea.`
+      : `Browse available vehicles from ${displayName} and book online.`,
     ...(hasActiveFleet ? {} : { robots: { index: false, follow: true } }),
   }
 }
@@ -55,6 +61,8 @@ export default async function TenantLayout({ children, params }: Props) {
   if (!tenant) notFound()
 
   const typedTenant = tenant as Tenant
+  const lang = getSiteLang()
+  const t = siteDict(lang)
   const base = getSiteBase(params.slug)
   const home = base || '/'
   const displayName = typedTenant.brand_name || typedTenant.name
@@ -94,7 +102,9 @@ export default async function TenantLayout({ children, params }: Props) {
       }`}
       style={{ '--color-primary': primaryColor, '--color-accent': accentColor } as React.CSSProperties}
       data-theme={theme}
+      lang={lang}
     >
+      <SiteLangProvider lang={lang} theme={isLight ? 'light' : 'dark'}>
       {/* Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-[3px] bg-primary z-[110] origin-left scale-x-0 transition-transform duration-300" id="scroll-progress" />
 
@@ -125,25 +135,30 @@ export default async function TenantLayout({ children, params }: Props) {
 
             <div className="flex items-center gap-2 md:gap-8 shrink-0">
               <div className="hidden md:flex items-center gap-6">
-                <a href={`${home}#fleet`} className={`text-[10px] font-black uppercase tracking-[.2em] transition-colors ${isLight ? 'text-gray-500 hover:text-gray-900' : 'text-white/70 hover:text-white'}`}>Fleet</a>
-                <a href={`${home}#experience`} className={`text-[10px] font-black uppercase tracking-[.2em] transition-colors ${isLight ? 'text-gray-500 hover:text-gray-900' : 'text-white/70 hover:text-white'}`}>Experience</a>
-                <a href={`${home}#concierge`} className={`text-[10px] font-black uppercase tracking-[.2em] transition-colors ${isLight ? 'text-gray-500 hover:text-gray-900' : 'text-white/70 hover:text-white'}`}>Concierge</a>
-                <a href={`${base}/my-booking`} className={`text-[10px] font-black uppercase tracking-[.2em] transition-colors ${isLight ? 'text-gray-500 hover:text-gray-900' : 'text-white/70 hover:text-white'}`}>My Booking</a>
+                <a href={`${home}#fleet`} className={`text-[10px] font-black uppercase tracking-[.2em] transition-colors ${isLight ? 'text-gray-500 hover:text-gray-900' : 'text-white/70 hover:text-white'}`}>{t.navFleet}</a>
+                <a href={`${home}#experience`} className={`text-[10px] font-black uppercase tracking-[.2em] transition-colors ${isLight ? 'text-gray-500 hover:text-gray-900' : 'text-white/70 hover:text-white'}`}>{t.navExperience}</a>
+                <a href={`${home}#concierge`} className={`text-[10px] font-black uppercase tracking-[.2em] transition-colors ${isLight ? 'text-gray-500 hover:text-gray-900' : 'text-white/70 hover:text-white'}`}>{t.navConcierge}</a>
+                <a href={`${base}/my-booking`} className={`text-[10px] font-black uppercase tracking-[.2em] transition-colors ${isLight ? 'text-gray-500 hover:text-gray-900' : 'text-white/70 hover:text-white'}`}>{t.navMyBooking}</a>
               </div>
+              <SiteLangSwitch
+                className={`hidden md:flex text-[10px] font-black uppercase tracking-[.2em] w-10 h-10 shrink-0 rounded-full border items-center justify-center transition-colors ${
+                  isLight ? 'border-gray-200 text-gray-600 hover:text-gray-900' : 'border-white/10 text-white/70 hover:text-white'
+                }`}
+              />
               <a
-                href={home}
+                href={`${base}/fleet`}
                 className={`font-black uppercase tracking-widest text-[10px] px-5 md:px-8 py-3 md:py-3.5 rounded-full whitespace-nowrap hover:scale-105 active:scale-95 transition-all shadow-xl ${
                   isLight
                     ? 'bg-gray-900 text-white hover:bg-gray-700 shadow-gray-900/10'
                     : 'bg-white text-black hover:bg-black hover:text-white hover:border hover:border-white/20 shadow-white/5'
                 }`}
               >
-                Reserve Now
+                {t.navReserve}
               </a>
               {/* Phone menu — the inline links above are desktop-only */}
               <details data-site-menu className="md:hidden relative">
                 <summary
-                  aria-label="Menu"
+                  aria-label={t.navMenu}
                   className={`list-none [&::-webkit-details-marker]:hidden cursor-pointer w-10 h-10 rounded-full border flex items-center justify-center ${
                     isLight ? 'border-gray-200 text-gray-900' : 'border-white/10 text-white'
                   }`}
@@ -153,10 +168,14 @@ export default async function TenantLayout({ children, params }: Props) {
                 <div className={`absolute right-0 top-12 w-56 p-2 rounded-2xl border shadow-2xl ${
                   isLight ? 'bg-white border-gray-200' : 'bg-[#0b0b0b] border-white/10'
                 }`}>
-                  <a href={`${home}#fleet`} className={`block px-4 py-3 rounded-xl text-xs font-black uppercase tracking-[.2em] ${isLight ? 'text-gray-700 hover:bg-gray-100' : 'text-white/80 hover:bg-white/5'}`}>Fleet</a>
-                  <a href={`${home}#experience`} className={`block px-4 py-3 rounded-xl text-xs font-black uppercase tracking-[.2em] ${isLight ? 'text-gray-700 hover:bg-gray-100' : 'text-white/80 hover:bg-white/5'}`}>Experience</a>
-                  <a href={`${home}#concierge`} className={`block px-4 py-3 rounded-xl text-xs font-black uppercase tracking-[.2em] ${isLight ? 'text-gray-700 hover:bg-gray-100' : 'text-white/80 hover:bg-white/5'}`}>Concierge</a>
-                  <a href={`${base}/my-booking`} className={`block px-4 py-3 rounded-xl text-xs font-black uppercase tracking-[.2em] ${isLight ? 'text-gray-700 hover:bg-gray-100' : 'text-white/80 hover:bg-white/5'}`}>My Booking</a>
+                  <a href={`${home}#fleet`} className={`block px-4 py-3 rounded-xl text-xs font-black uppercase tracking-[.2em] ${isLight ? 'text-gray-700 hover:bg-gray-100' : 'text-white/80 hover:bg-white/5'}`}>{t.navFleet}</a>
+                  <a href={`${home}#experience`} className={`block px-4 py-3 rounded-xl text-xs font-black uppercase tracking-[.2em] ${isLight ? 'text-gray-700 hover:bg-gray-100' : 'text-white/80 hover:bg-white/5'}`}>{t.navExperience}</a>
+                  <a href={`${home}#concierge`} className={`block px-4 py-3 rounded-xl text-xs font-black uppercase tracking-[.2em] ${isLight ? 'text-gray-700 hover:bg-gray-100' : 'text-white/80 hover:bg-white/5'}`}>{t.navConcierge}</a>
+                  <a href={`${base}/my-booking`} className={`block px-4 py-3 rounded-xl text-xs font-black uppercase tracking-[.2em] ${isLight ? 'text-gray-700 hover:bg-gray-100' : 'text-white/80 hover:bg-white/5'}`}>{t.navMyBooking}</a>
+                  <SiteLangSwitch
+                    full
+                    className={`block w-full text-left px-4 py-3 rounded-xl text-xs font-black uppercase tracking-[.2em] ${isLight ? 'text-gray-700 hover:bg-gray-100' : 'text-white/80 hover:bg-white/5'}`}
+                  />
                 </div>
               </details>
             </div>
@@ -202,6 +221,7 @@ export default async function TenantLayout({ children, params }: Props) {
             </a>
           </div>
         )}
+      </SiteLangProvider>
     </div>
   )
 }

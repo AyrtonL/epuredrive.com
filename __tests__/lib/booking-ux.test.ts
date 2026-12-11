@@ -25,9 +25,15 @@ describe('pickupLocationText', () => {
 })
 
 describe('validateCustomer', () => {
-  it('accepts a complete customer with or without phone', () => {
-    expect(validateCustomer({ name: 'Ana Ruiz', email: 'ana@example.com', phone: '' })).toEqual({})
+  it('accepts a complete customer', () => {
     expect(validateCustomer({ name: 'Ana Ruiz', email: 'ana@example.com', phone: '+1 (305) 555-0101' })).toEqual({})
+  })
+  it('requires a phone so the company can reach the renter', () => {
+    expect(Object.keys(validateCustomer({ name: 'Ana Ruiz', email: 'ana@example.com', phone: '' }))).toEqual(['phone'])
+  })
+  it('writes messages in Spanish for Spanish renters', () => {
+    const errors = validateCustomer({ name: '', email: 'ana@example.com', phone: '+1 305 555 0101' }, 'es')
+    expect(errors.name).toMatch(/nombre/i)
   })
   it('flags each bad field with its own message', () => {
     const errors = validateCustomer({ name: ' ', email: 'ana@', phone: '12' })

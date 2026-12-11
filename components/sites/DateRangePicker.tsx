@@ -4,6 +4,9 @@ import { useState, useRef, useEffect, useLayoutEffect, CSSProperties } from 'rea
 import { createPortal } from 'react-dom'
 import { DayPicker, type DateRange } from 'react-day-picker'
 import 'react-day-picker/style.css'
+import { es as esLocale } from 'react-day-picker/locale'
+import { useSiteLang } from './SiteLang'
+import { longSiteDate } from '@/lib/i18n/site'
 
 interface DisabledRange {
   from: string // 'YYYY-MM-DD'
@@ -35,6 +38,7 @@ export default function DateRangePicker({
   pickDate, retDate, onPickDate, onRetDate, disabledRanges, theme = 'dark', openSignal = 0, invalid = false,
 }: Props) {
   const isLight = theme === 'light'
+  const { lang, t } = useSiteLang()
   const [open, setOpen] = useState(false)
   const [popupStyle, setPopupStyle] = useState<CSSProperties>({})
   const [mounted, setMounted] = useState(false)
@@ -138,10 +142,8 @@ export default function DateRangePicker({
   }
 
   function formatDisplay(d: string) {
-    if (!d) return 'Select'
-    return new Date(d + 'T12:00:00').toLocaleDateString('en-US', {
-      month: 'short', day: 'numeric', year: 'numeric',
-    })
+    if (!d) return t.select
+    return longSiteDate(d, lang)
   }
 
   function toggleCalendar() {
@@ -176,7 +178,7 @@ export default function DateRangePicker({
         onClick={toggleCalendar}
         className={`w-full text-left border rounded-2xl px-4 py-3 text-sm focus:ring-1 focus:ring-primary/40 outline-none transition-colors ${
           isLight
-            ? `bg-gray-50 text-gray-900 hover:border-gray-300 ${open ? 'border-primary/40 bg-primary/5' : 'border-gray-200'}`
+            ? `bg-gray-50 text-gray-900 hover:border-gray-300 ${open ? 'border-primary/40 bg-primary/5' : invalid ? 'border-amber-500/70 ring-1 ring-amber-500/40' : 'border-gray-200'}`
             : `bg-white/5 text-white hover:border-white/10 ${open ? 'border-primary/40 bg-primary/5' : invalid ? 'border-amber-400/60 ring-1 ring-amber-400/40' : 'border-white/5'}`
         }`}
       >
@@ -187,9 +189,9 @@ export default function DateRangePicker({
                 ? (waitingForReturn ? 'text-gray-400' : 'text-gray-500')
                 : (waitingForReturn ? 'text-white/30' : 'text-white/40')
             }`}>
-              Pickup
+              {t.pickup}
             </span>
-            <span className={pickDate ? (isLight ? 'text-gray-900 font-semibold' : 'text-white font-semibold') : (isLight ? 'text-gray-400' : 'text-white/40')}>
+            <span className={pickDate ? (isLight ? 'text-gray-900 font-semibold' : 'text-white font-semibold') : (isLight ? 'text-gray-500' : 'text-white/60')}>
               {formatDisplay(pickDate)}
             </span>
           </div>
@@ -198,10 +200,10 @@ export default function DateRangePicker({
           </svg>
           <div className="text-right">
             <span className={`block text-[10px] font-black uppercase tracking-widest mb-0.5 ${waitingForReturn ? 'text-primary/70' : (isLight ? 'text-gray-500' : 'text-white/40')}`}>
-              Return
+              {t.return}
             </span>
-            <span className={retDate ? (isLight ? 'text-gray-900 font-semibold' : 'text-white font-semibold') : waitingForReturn ? 'text-primary/50 animate-pulse' : (isLight ? 'text-gray-400' : 'text-white/40')}>
-              {waitingForReturn ? 'Select...' : formatDisplay(retDate)}
+            <span className={retDate ? (isLight ? 'text-gray-900 font-semibold' : 'text-white font-semibold') : waitingForReturn ? 'text-primary/50 animate-pulse' : (isLight ? 'text-gray-500' : 'text-white/60')}>
+              {waitingForReturn ? t.selectEllipsis : formatDisplay(retDate)}
             </span>
           </div>
         </div>
@@ -322,17 +324,18 @@ export default function DateRangePicker({
             disabled={disabledMatchers}
             defaultMonth={pickDate ? toDate(pickDate) : today}
             showOutsideDays={false}
+            locale={lang === 'es' ? esLocale : undefined}
           />
           <div className="border-t border-white/5 mt-1 pt-3 flex justify-between items-center">
             <span className={`text-[10px] uppercase tracking-widest font-bold ${pickDate && !retDate ? 'text-primary/60' : 'text-white/20'}`}>
-              {pickDate && retDate ? 'Range selected' : pickDate ? 'Now tap return date' : 'Tap your pickup date'}
+              {pickDate && retDate ? t.rangeSelected : pickDate ? t.tapReturn : t.tapPickup}
             </span>
             <button
               type="button"
               onClick={() => { onPickDate(''); onRetDate(''); }}
               className="text-[10px] font-bold text-white/25 hover:text-white/60 uppercase tracking-widest transition-colors"
             >
-              Clear
+              {t.clear}
             </button>
           </div>
         </div>,

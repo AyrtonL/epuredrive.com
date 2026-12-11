@@ -8,6 +8,7 @@ import { decryptSquareToken, encryptSquareToken } from '@/lib/square/token-crypt
 import { getCardSurchargeRate } from '@/lib/pricing/cardSurcharge'
 import { isAllowedBookingOrigin } from '@/lib/booking/origin'
 import { prepareBooking } from '@/lib/booking/prepare'
+import { isValidPhone } from '@/lib/booking/customer'
 import type { PickupLocation } from '@/lib/supabase/types'
 import crypto from 'crypto'
 import { taxLineLabel } from '@/lib/pricing/taxes'
@@ -44,6 +45,9 @@ export async function POST(request: NextRequest) {
 
   if (!carId || !tenantId || !startDate || !endDate || !customerName || !customerEmail) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+  }
+  if (!isValidPhone(customerPhone)) {
+    return NextResponse.json({ error: 'Enter a phone number so the company can reach you.' }, { status: 400 })
   }
 
   // Fetch car
@@ -190,7 +194,7 @@ export async function POST(request: NextRequest) {
         lineItems: orderLineItems,
       },
       checkoutOptions: {
-        redirectUrl: `${redirectOrigin}/sites/${tenant.slug}/${carId}?booked=true`,
+        redirectUrl: `${redirectOrigin}/sites/${tenant.slug}/booking-confirmation?paid=1&car=${encodeURIComponent(`${car.make} ${car.model}`)}`,
         askForShippingAddress: false,
       },
       prePopulatedData: {
@@ -220,11 +224,9 @@ export async function POST(request: NextRequest) {
     // Extract Square API error details
     const errObj = err as { errors?: Array<{ category?: string; code?: string; detail?: string }> }
     if (errObj.errors?.length) {
-      const details = errObj.errors.map(e => e.detail || e.code).join('; ')
       console.error('[square-checkout] Square API errors:', JSON.stringify(errObj.errors))
-      return NextResponse.json({ error: `Square error: ${details}` }, { status: 500 })
     }
-    const message = err instanceof Error ? err.message : 'Unknown error'
-    return NextResponse.json({ error: `Square checkout failed: ${message}` }, { status: 500 })
+    // Square's own wording is for developers; the renter gets a plain message.
+    return NextResponse.json({ error: 'Online payment is not available right now. Please try again, or choose pay at pickup.' }, { status: 500 })
   }
 }

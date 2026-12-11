@@ -1,15 +1,20 @@
 import type { Tenant } from '@/lib/supabase/types'
 import { DEFAULT_HOW_IT_WORKS } from '@/lib/constants/how-it-works'
+import { getSiteLang } from '@/lib/i18n/site-server'
+import { homeDict, localizeStep } from '@/lib/i18n/site-home'
 
 interface Props {
   tenant: Tenant
 }
 
 export default function HowItWorksSection({ tenant }: Props) {
-  const steps =
+  const lang = getSiteLang()
+  const h = homeDict(lang)
+  const steps = (
     Array.isArray(tenant.how_it_works) && tenant.how_it_works.length > 0
       ? tenant.how_it_works
       : DEFAULT_HOW_IT_WORKS
+  ).map((s) => localizeStep(s, lang))
 
   const isLight = tenant.site_theme === 'light'
 
@@ -22,13 +27,13 @@ export default function HowItWorksSection({ tenant }: Props) {
 
         {/* Header */}
         <div className="mb-20 max-w-xl">
-          <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-4">How It Works</p>
+          <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-4">{h.howEyebrow}</p>
           <h2 className={`font-outfit font-black text-5xl sm:text-6xl leading-none tracking-tight mb-6 ${isLight ? 'text-gray-900' : 'text-white'}`}>
-            From browse<br />
-            <span className={`italic ${isLight ? 'text-gray-400' : 'text-charcoal'}`}>to keys in hand.</span>
+            {h.howTitle1}<br />
+            <span className={`italic ${isLight ? 'text-gray-400' : 'text-charcoal'}`}>{h.howTitle2}</span>
           </h2>
           <p className={`text-base leading-relaxed max-w-md ${isLight ? 'text-gray-600' : 'text-charcoal'}`}>
-            Renting with {tenant.brand_name || tenant.name} is designed to be effortless — here&apos;s what to expect.
+            {h.howIntro(tenant.brand_name || tenant.name)}
           </p>
         </div>
 

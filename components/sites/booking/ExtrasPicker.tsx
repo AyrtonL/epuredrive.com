@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { RentalExtra } from '@/lib/supabase/types'
 import { CHOICE } from './styles'
+import { useSiteLang } from '../SiteLang'
 
 interface Props {
   extras: RentalExtra[]
@@ -10,11 +11,13 @@ interface Props {
   onToggle: (id: string) => void
 }
 
-const priceLabel = (e: RentalExtra): string =>
-  e.pricing_type === 'per_day' ? `+$${Number(e.price).toFixed(0)}/day` : `+$${Number(e.price).toFixed(0)}`
+const money = (n: number): string => (Number.isInteger(n) ? n.toFixed(0) : n.toFixed(2))
 
 /** Optional add-ons, collapsed by default so they don't stand between the customer and "Reserve". */
 export default function ExtrasPicker({ extras, selected, onToggle }: Props) {
+  const { t } = useSiteLang()
+  const priceLabel = (e: RentalExtra): string =>
+    e.pricing_type === 'per_day' ? `+$${money(Number(e.price))}${t.extraPerDay}` : `+$${money(Number(e.price))}`
   const count = extras.filter((e) => selected[e.id]).length
   const [open, setOpen] = useState(count > 0)
 
@@ -29,10 +32,10 @@ export default function ExtrasPicker({ extras, selected, onToggle }: Props) {
         className="w-full flex items-center justify-between px-4 py-3.5 text-left hover:bg-white/[0.03] transition-colors"
       >
         <span className="text-sm font-semibold text-white">
-          Add extras <span className="text-white/50 font-normal">(optional)</span>
+          {t.addExtras} <span className="text-white/50 font-normal">{t.optional}</span>
         </span>
         <span className="flex items-center gap-2 text-xs text-white/60">
-          {count > 0 && <span className="px-2 py-0.5 rounded-full bg-white/15 text-white font-bold">{count} added</span>}
+          {count > 0 && <span className="px-2 py-0.5 rounded-full bg-white/15 text-white font-bold">{t.extrasAdded(count)}</span>}
           <svg className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
           </svg>

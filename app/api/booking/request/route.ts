@@ -8,6 +8,7 @@ import { generateBookingCode } from '@/lib/booking-code'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { isAllowedBookingOrigin } from '@/lib/booking/origin'
 import { prepareBooking } from '@/lib/booking/prepare'
+import { isValidPhone } from '@/lib/booking/customer'
 import type { PickupLocation } from '@/lib/supabase/types'
 
 const rateLimitStore = new Map<string, number[]>()
@@ -53,6 +54,9 @@ export async function POST(request: NextRequest) {
     typeof data.return_date !== 'string'
   ) {
     return NextResponse.json({ error: 'Missing or invalid required fields' }, { status: 400 })
+  }
+  if (!isValidPhone(data.customer_phone)) {
+    return NextResponse.json({ error: 'Enter a phone number so the company can reach you.' }, { status: 400 })
   }
 
   const pickupDate = data.pickup_date
@@ -167,7 +171,7 @@ export async function POST(request: NextRequest) {
     // Operator: every team member (tenants.owner_email is NULL for all tenants)
     emailTeam(supabase, data.tenant_id, 'new_booking', {
       subject: `New Booking Request — ${vehicleName} from ${customerName}`,
-      html: buildTenantEmail({ ...emailFields, customerEmail }),
+      html: buildTenantEmail({ ...emailFields, customerEmail, customerPhone: String(data.customer_phone).trim() }),
     }),
     createInAppNotification({
       tenantId: data.tenant_id,
@@ -257,6 +261,7 @@ function buildCustomerEmail(p: {
 function buildTenantEmail(p: {
   customerName: string
   customerEmail: string
+  customerPhone: string
   vehicleName: string
   tenantName: string
   pickupDate: string
@@ -285,6 +290,7 @@ function buildTenantEmail(p: {
               ${detailRow('Ref #', p.bookingCode)}
               ${detailRow('Customer', p.customerName)}
               ${detailRow('Email', p.customerEmail)}
+              ${detailRow('Phone', p.customerPhone)}
               ${detailRow('Vehicle', p.vehicleName)}
               ${detailRow('Pickup', `${p.pickupDate}${p.pickupTime ? ' at ' + p.pickupTime : ''}`)}
               ${detailRow('Return', `${p.returnDate}${p.returnTime ? ' at ' + p.returnTime : ''}`)}

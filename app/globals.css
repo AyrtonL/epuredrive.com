@@ -72,6 +72,73 @@
   background: linear-gradient(to top, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.5) 40%, transparent 100%) !important;
 }
 
+/* ── Light theme for booking pages (car page, fleet, confirmation, my booking) ──
+   These pages are written for the dark theme with text-white / bg-white/N
+   utilities. Inside [data-light-adapt] on a light-theme site, map them to dark
+   ink and black tints so text stays readable. Only the solid white buttons and
+   pills flip to dark with white text. */
+[data-theme="light"] [data-light-adapt] .text-white,
+[data-theme="light"] [data-light-adapt] .hover\:text-white:hover,
+[data-theme="light"] [data-light-adapt] .group:hover .group-hover\:text-white { color: #111111; }
+[data-theme="light"] [data-light-adapt] .text-white\/90,
+[data-theme="light"] [data-light-adapt] .text-white\/85,
+[data-theme="light"] [data-light-adapt] .text-white\/80 { color: rgba(17, 17, 17, 0.85); }
+[data-theme="light"] [data-light-adapt] .text-white\/70,
+[data-theme="light"] [data-light-adapt] .text-white\/65,
+[data-theme="light"] [data-light-adapt] .text-white\/60,
+[data-theme="light"] [data-light-adapt] .hover\:text-white\/60:hover,
+[data-theme="light"] [data-light-adapt] .text-white\/55 { color: rgba(17, 17, 17, 0.72); }
+[data-theme="light"] [data-light-adapt] .text-white\/50,
+[data-theme="light"] [data-light-adapt] .text-white\/45,
+[data-theme="light"] [data-light-adapt] .text-white\/40 { color: rgba(17, 17, 17, 0.6); }
+[data-theme="light"] [data-light-adapt] .text-white\/35,
+[data-theme="light"] [data-light-adapt] .text-white\/30,
+[data-theme="light"] [data-light-adapt] .text-white\/25,
+[data-theme="light"] [data-light-adapt] .text-white\/20 { color: rgba(17, 17, 17, 0.48); }
+[data-theme="light"] [data-light-adapt] .text-white\/10 { color: rgba(17, 17, 17, 0.2); }
+
+[data-theme="light"] [data-light-adapt] .bg-white\/\[0\.02\],
+[data-theme="light"] [data-light-adapt] .bg-white\/\[0\.03\],
+[data-theme="light"] [data-light-adapt] .hover\:bg-white\/\[0\.03\]:hover,
+[data-theme="light"] [data-light-adapt] .hover\:bg-white\/\[0\.04\]:hover { background-color: rgba(0, 0, 0, 0.025); }
+[data-theme="light"] [data-light-adapt] .bg-white\/5,
+[data-theme="light"] [data-light-adapt] .bg-white\/\[0\.06\],
+[data-theme="light"] [data-light-adapt] .bg-white\/\[0\.08\],
+[data-theme="light"] [data-light-adapt] .hover\:bg-white\/5:hover { background-color: rgba(0, 0, 0, 0.04); }
+[data-theme="light"] [data-light-adapt] .bg-white\/10,
+[data-theme="light"] [data-light-adapt] .bg-white\/15,
+[data-theme="light"] [data-light-adapt] .hover\:bg-white\/10:hover { background-color: rgba(0, 0, 0, 0.07); }
+
+[data-theme="light"] [data-light-adapt] .border-white\/5 { border-color: rgba(0, 0, 0, 0.08); }
+[data-theme="light"] [data-light-adapt] .border-white\/10,
+[data-theme="light"] [data-light-adapt] .hover\:border-white\/10:hover { border-color: rgba(0, 0, 0, 0.12); }
+[data-theme="light"] [data-light-adapt] .border-white\/15,
+[data-theme="light"] [data-light-adapt] .border-white\/20,
+[data-theme="light"] [data-light-adapt] .border-white\/30,
+[data-theme="light"] [data-light-adapt] .hover\:border-white\/15:hover,
+[data-theme="light"] [data-light-adapt] .hover\:border-white\/20:hover,
+[data-theme="light"] [data-light-adapt] .hover\:border-white\/30:hover { border-color: rgba(0, 0, 0, 0.2); }
+
+[data-theme="light"] [data-light-adapt] .bg-white,
+[data-theme="light"] [data-light-adapt] .bg-white\/90.text-black,
+[data-theme="light"] [data-light-adapt] .group:hover .group-hover\:bg-white { background-color: #111111; }
+[data-theme="light"] [data-light-adapt] .hover\:bg-white\/90:hover { background-color: #2a2a2a; }
+[data-theme="light"] [data-light-adapt] .border-white { border-color: #111111; }
+[data-theme="light"] [data-light-adapt] .bg-white.text-black,
+[data-theme="light"] [data-light-adapt] .bg-white\/90.text-black,
+[data-theme="light"] [data-light-adapt] .bg-white .text-black,
+[data-theme="light"] [data-light-adapt] .group:hover .group-hover\:text-black { color: #ffffff; }
+[data-theme="light"] [data-light-adapt] input::placeholder,
+[data-theme="light"] [data-light-adapt] textarea::placeholder { color: rgba(17, 17, 17, 0.4); }
+[data-theme="light"] [data-light-adapt] .bg-white\/\[0\.12\] { background-color: rgba(0, 0, 0, 0.06); }
+[data-theme="light"] [data-light-adapt] .hover\:border-white\/25:hover,
+[data-theme="light"] [data-light-adapt] .focus\:border-white\/40:focus { border-color: rgba(0, 0, 0, 0.3); }
+[data-theme="light"] [data-light-adapt] .ring-white { --tw-ring-color: #111111; }
+[data-theme="light"] [data-light-adapt] .focus\:ring-white\/40:focus,
+[data-theme="light"] [data-light-adapt] .focus\:ring-white\/10:focus { --tw-ring-color: rgba(0, 0, 0, 0.25); }
+[data-theme="light"] [data-light-adapt] .bg-\[\#040404\]\/95,
+[data-theme="light"] [data-light-adapt] .bg-\[\#040404\]\/80 { background-color: rgba(255, 255, 255, 0.92); }
+
 @layer utilities {
   .glass {
     @apply bg-glass-gradient backdrop-blur-xl border border-surfaceBorder;

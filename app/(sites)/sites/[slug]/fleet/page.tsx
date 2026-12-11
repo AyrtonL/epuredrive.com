@@ -11,6 +11,8 @@ import { PUBLIC_CAR_COLUMNS, PUBLIC_TENANT_COLUMNS } from '@/lib/sites/public-ca
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getUnavailableCarIds } from '@/lib/booking/availability'
 import { to24h } from '@/lib/booking/dates'
+import { getSiteLang } from '@/lib/i18n/site-server'
+import { siteDict, shortSiteDate } from '@/lib/i18n/site'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -23,12 +25,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = createClient()
   const { data: tenant } = await supabase
     .from('tenants')
-    .select('name, brand_name, slug, logo_url')
+    .select('name, brand_name, slug, logo_url, custom_domain')
     .eq('slug', params.slug)
     .single()
 
   if (!tenant) notFound()
-  return buildFleetListMetadata(tenant as Pick<Tenant, 'name' | 'brand_name' | 'slug' | 'logo_url'>)
+  return buildFleetListMetadata(tenant as Pick<Tenant, 'name' | 'brand_name' | 'slug' | 'logo_url' | 'custom_domain'>)
 }
 
 export default async function FleetSubPage({ params, searchParams }: Props) {
@@ -83,30 +85,35 @@ export default async function FleetSubPage({ params, searchParams }: Props) {
   const fleet = ((cars ?? []) as unknown as Car[]) // PUBLIC_CAR_COLUMNS only
     .filter((car) => !unavailableIds.has(car.id))
   const displayName = typedTenant.brand_name || typedTenant.name
+  const lang = getSiteLang()
+  const t = siteDict(lang)
+  const theme = typedTenant.site_theme === 'light' ? 'light' : 'dark'
 
-  const formatDate = (d: string) =>
-    new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const formatDate = (d: string) => shortSiteDate(d, lang)
+  const range = hasDateSearch ? `${formatDate(pickupDate!)} – ${formatDate(returnDate!)}` : ''
 
   return (
     <main>
       {/* Header */}
       <div className="max-w-6xl mx-auto px-6 pt-12 pb-6">
-        <BackLink base={getSiteBase(params.slug)} />
+        <div data-light-adapt>
+        <BackLink base={getSiteBase(params.slug)} lang={lang} />
 
         <div className="text-center mb-8">
-          <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-3">Complete Collection</p>
+          <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-3">{t.completeCollection}</p>
           <h1 className="text-4xl sm:text-5xl font-outfit font-black text-white tracking-tight mb-3">
-            Our Fleet
+            {t.fleetTitle}
           </h1>
           <p className="text-white/60 text-sm">
             {availabilityFiltered
               ? fleet.length > 0
-                ? `${fleet.length} vehicle${fleet.length === 1 ? '' : 's'} free for ${formatDate(pickupDate!)} – ${formatDate(returnDate!)}`
-                : `Every vehicle is booked for ${formatDate(pickupDate!)} – ${formatDate(returnDate!)}. Try other dates.`
+                ? t.freeFor(fleet.length, range)
+                : t.allBookedFor(range)
               : fleet.length > 0
-                ? `${fleet.length} vehicle${fleet.length === 1 ? '' : 's'} available from ${displayName}`
-                : `No vehicles currently available from ${displayName}`}
+                ? t.availableFrom(fleet.length, displayName)
+                : t.noneFrom(displayName)}
           </p>
+        </div>
         </div>
 
         {/* Quick Search Bar */}
@@ -121,11 +128,13 @@ export default async function FleetSubPage({ params, searchParams }: Props) {
             initialRetTime={searchParams.retTime || '10:00 AM'}
             initialLocation={searchParams.location || ''}
             collapsible
+            theme={theme}
           />
         </div>
 
       </div>
 
+      <div data-light-adapt>
       <FleetGrid
         cars={fleet}
         base={getSiteBase(params.slug)}
@@ -133,6 +142,7 @@ export default async function FleetSubPage({ params, searchParams }: Props) {
         pickupLocations={typedTenant.pickup_locations}
         whatsappPhone={typedTenant.whatsapp_phone}
       />
+      </div>
     </main>
   )
 }

@@ -3,6 +3,9 @@
 import { useState } from 'react'
 import type { PickupLocation } from '@/lib/supabase/types'
 import DateRangePicker from './DateRangePicker'
+import { useSiteLang } from './SiteLang'
+import { shortSiteDate } from '@/lib/i18n/site'
+import { localizeLocationLabel } from '@/lib/i18n/site-home'
 
 interface Props {
   /** Site path prefix from getSiteBase(): '' on a tenant host, '/sites/[slug]' otherwise */
@@ -33,6 +36,7 @@ export default function QuickSearchBar({
   initialLocation, theme = 'dark', collapsible = false,
 }: Props) {
   const isLight = theme === 'light'
+  const { lang, t } = useSiteLang()
   const [pickDate, setPickDate] = useState(initialPickDate)
   const [retDate, setRetDate] = useState(initialRetDate)
   const [pickTime, setPickTime] = useState(initialPickTime)
@@ -56,25 +60,24 @@ export default function QuickSearchBar({
     : 'w-full bg-white/10 border border-white/15 rounded-xl px-3 py-3.5 text-sm text-white focus:ring-1 focus:ring-primary/50 outline-none appearance-none [color-scheme:dark]'
   const labelCls = `block text-[9px] font-black uppercase tracking-widest mb-2 ${isLight ? 'text-gray-500' : 'text-white/40'}`
 
-  const shortDate = (d: string) =>
-    new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const shortDate = (d: string) => shortSiteDate(d, lang)
 
   if (!expanded) {
     return (
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="w-full flex items-center justify-between gap-4 rounded-2xl bg-white/[0.06] border border-white/15 px-5 py-4 text-left hover:border-white/30 transition-colors"
+        className={`w-full flex items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left transition-colors ${isLight ? 'bg-white border border-gray-200 hover:border-gray-300' : 'bg-white/[0.06] border border-white/15 hover:border-white/30'}`}
       >
         <span className="min-w-0">
-          <span className="block text-base font-bold text-white">
+          <span className={`block text-base font-bold ${isLight ? 'text-gray-900' : 'text-white'}`}>
             {shortDate(initialPickDate)} – {shortDate(initialRetDate)}
           </span>
-          <span className="block text-xs text-white/60 truncate mt-0.5">
+          <span className={`block text-xs truncate mt-0.5 ${isLight ? 'text-gray-500' : 'text-white/60'}`}>
             {pickTime} – {retTime}{location ? ` · ${location}` : ''}
           </span>
         </span>
-        <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-white bg-white/10 rounded-xl px-4 py-2.5">Edit</span>
+        <span className={`shrink-0 text-xs font-bold uppercase tracking-wider rounded-xl px-4 py-2.5 ${isLight ? 'text-gray-900 bg-gray-100' : 'text-white bg-white/10'}`}>{t.edit}</span>
       </button>
     )
   }
@@ -83,12 +86,12 @@ export default function QuickSearchBar({
     <div className={`backdrop-blur-xl rounded-[2rem] p-6 sm:p-8 shadow-2xl ${
       isLight
         ? 'bg-white/90 border border-gray-200'
-        : 'bg-white/[0.08] border border-white/15'
+        : 'bg-[#0b0b0b]/80 border border-white/15'
     }`}>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 items-end">
           {/* Date Range Picker — spans 2 cols */}
           <div className="col-span-2 md:col-span-2">
-            <label className={labelCls}>Dates</label>
+            <label className={labelCls}>{t.dates}</label>
             <DateRangePicker
               pickDate={pickDate}
               retDate={retDate}
@@ -101,7 +104,7 @@ export default function QuickSearchBar({
 
           {/* Pickup Time */}
           <div>
-            <label className={labelCls}>Pickup Time</label>
+            <label className={labelCls}>{t.pickupTime}</label>
             <select value={pickTime} onChange={e => setPickTime(e.target.value)} className={selectCls}>
               {TIME_OPTIONS.map(t => <option key={t} value={t} className="text-black">{t}</option>)}
             </select>
@@ -109,7 +112,7 @@ export default function QuickSearchBar({
 
           {/* Return Time */}
           <div>
-            <label className={labelCls}>Return Time</label>
+            <label className={labelCls}>{t.returnTime}</label>
             <select value={retTime} onChange={e => setRetTime(e.target.value)} className={selectCls}>
               {TIME_OPTIONS.map(t => <option key={t} value={t} className="text-black">{t}</option>)}
             </select>
@@ -117,18 +120,18 @@ export default function QuickSearchBar({
 
           {/* Location */}
           <div>
-            <label className={labelCls}>Location</label>
+            <label className={labelCls}>{t.location}</label>
             {locations.length > 0 ? (
               <select value={location} onChange={e => setLocation(e.target.value)} className={selectCls}>
                 {locations.map(loc => (
                   <option key={loc.label} value={loc.label} className="text-black">
-                    {loc.label} {loc.fee > 0 ? `($${loc.fee})` : '(Free)'}
+                    {localizeLocationLabel(loc.label, loc.delivery_to_customer, lang)} {loc.fee > 0 ? `($${loc.fee})` : `(${t.free})`}
                   </option>
                 ))}
               </select>
             ) : (
               <input type="text" value={location} onChange={e => setLocation(e.target.value)}
-                placeholder="Pickup location" className={selectCls} />
+                placeholder={t.locationPlaceholder} className={selectCls} />
             )}
           </div>
         </div>
@@ -143,7 +146,7 @@ export default function QuickSearchBar({
               : 'bg-white text-black hover:bg-black hover:text-white hover:border-white/20 shadow-white/5'
           }`}
         >
-          Search Fleet
+          {t.searchFleet}
         </button>
       </div>
     </div>

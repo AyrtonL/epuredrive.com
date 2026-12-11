@@ -2,6 +2,8 @@ import Image from 'next/image'
 import type { Tenant, PickupLocation } from '@/lib/supabase/types'
 import QuickSearchBar from './QuickSearchBar'
 import { getSiteBase } from '@/lib/utils/site-base'
+import { getSiteLang } from '@/lib/i18n/site-server'
+import { homeDict } from '@/lib/i18n/site-home'
 
 interface Props {
   tenant: Tenant
@@ -14,8 +16,9 @@ export default function HeroSection({ tenant, carCount, slug, locations }: Props
   // "Delivery to your address" isn't a place you can pick a car up from.
   const spots = locations.filter((l) => !l.delivery_to_customer)
   const displayName = tenant.brand_name || tenant.name
-  const tagline = tenant.tagline || 'Premium Vehicles, Direct Booking.'
-  const description = tenant.description || `Browse ${carCount} vehicle${carCount !== 1 ? 's' : ''} available from ${displayName}. No hidden costs — book directly.`
+  const h = homeDict(getSiteLang())
+  const tagline = tenant.tagline || h.taglineFallback
+  const description = tenant.description || h.descriptionFallback(carCount, displayName)
 
   const bgImage = tenant.hero_image_url || '/assets/images/Imagenes/kenny-sabugo-wErZFb01-5o-unsplash.jpg'
   const isLight = tenant.site_theme === 'light'
@@ -46,7 +49,7 @@ export default function HeroSection({ tenant, carCount, slug, locations }: Props
         }`} />
       </div>
 
-      <div className="relative z-10 w-full max-w-5xl mx-auto px-6 text-center pt-16 pb-24">
+      <div className="relative z-10 w-full max-w-5xl mx-auto px-6 text-center pt-10 sm:pt-16 pb-24">
         <div className={`inline-flex items-center gap-2.5 rounded-full px-4 py-2 mb-8 animate-fade-in ${
           isLight
             ? 'bg-gray-900/[0.06] border border-gray-900/[0.10]'
@@ -62,27 +65,27 @@ export default function HeroSection({ tenant, carCount, slug, locations }: Props
           {tagline}
         </h1>
 
-        <p className={`text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-10 animate-fade-in animation-delay-200 ${
+        <p className={`hidden sm:block text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-10 animate-fade-in animation-delay-200 ${
           isLight ? 'text-gray-600' : 'text-grey'
         }`}>
           {description}
         </p>
 
         {/* Quick stats */}
-        <div className="mb-10 sm:mb-12 flex justify-center gap-8 sm:gap-12 animate-fade-in animation-delay-300">
+        <div className="hidden sm:flex mb-10 sm:mb-12 justify-center gap-8 sm:gap-12 animate-fade-in animation-delay-300">
           {[
-            { value: String(carCount), label: 'Vehicles' },
-            { value: '24/7', label: 'Support' },
+            { value: String(carCount), label: h.statVehicles },
+            { value: '24/7', label: h.statSupport },
             // Customer-facing third stat (was "0% Platform Fees", an operator pitch).
             spots.length > 1
-              ? { value: String(spots.length), label: 'Pickup spots' }
+              ? { value: String(spots.length), label: h.statPickupSpots }
               : locations.some((l) => !Number(l.fee))
-                ? { value: 'Free', label: 'Pickup' }
-                : { value: 'Instant', label: 'Booking' },
+                ? { value: h.statFreeValue, label: h.statFreeLabel }
+                : { value: h.statInstantValue, label: h.statInstantLabel },
           ].map((s) => (
             <div key={s.label} className="text-center">
               <div className={`font-outfit font-black text-2xl italic tracking-tighter ${isLight ? 'text-gray-900' : 'text-white'}`}>{s.value}</div>
-              <div className={`text-[8px] font-black uppercase tracking-[.3em] mt-1 ${isLight ? 'text-gray-400' : 'text-white/20'}`}>{s.label}</div>
+              <div className={`text-[10px] font-black uppercase tracking-[.3em] mt-1 ${isLight ? 'text-gray-500' : 'text-white/50'}`}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -101,7 +104,7 @@ export default function HeroSection({ tenant, carCount, slug, locations }: Props
                 : 'bg-white text-black hover:bg-black hover:text-white shadow-white/5 border-transparent hover:border-white/20'
             }`}
           >
-            Browse Fleet
+            {h.browseFleet}
           </a>
           <a
             href="#concierge"
@@ -111,7 +114,7 @@ export default function HeroSection({ tenant, carCount, slug, locations }: Props
                 : 'border-white/30 text-white hover:border-white hover:bg-white/10'
             }`}
           >
-            Contact Us
+            {h.contactUs}
           </a>
         </div>
       </div>

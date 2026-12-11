@@ -3,8 +3,10 @@ import { useState } from 'react'
 import Image from 'next/image'
 import type { Car, PickupLocation, RentalExtra } from '@/lib/supabase/types'
 import BookingWidget from './BookingWidget'
-import { carDisplayName } from '@/lib/utils/car-display-name'
+import { carDisplayName, modelWithoutMake } from '@/lib/utils/car-display-name'
 import type { BookingTax } from '@/lib/pricing/taxes'
+import { useSiteLang } from './SiteLang'
+import { categoryLabel } from '@/lib/i18n/site'
 
 interface Props {
   car: Car
@@ -41,21 +43,26 @@ export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, pa
     : []
 
   const [activeIndex, setActiveIndex] = useState(0)
+  const { t } = useSiteLang()
+  const category = car.category ? categoryLabel(car.category) : null
 
   const features: string[] = Array.isArray(car.features)
     ? car.features.filter((f): f is string => typeof f === 'string' && f.trim() !== '')
     : []
 
   const specs = [
-    car.year && { label: 'Year', value: String(car.year), icon: ICONS.calendar },
-    car.seats && { label: 'Seats', value: `${car.seats} passengers`, icon: ICONS.seats },
-    car.transmission && { label: 'Transmission', value: car.transmission, icon: ICONS.gear },
-    car.hp && { label: 'Power', value: /hp/i.test(car.hp) ? car.hp : `${car.hp} hp`, icon: ICONS.bolt },
-    car.color && { label: 'Color', value: car.color, icon: ICONS.palette },
+    car.year && { label: t.specYear, value: String(car.year), icon: ICONS.calendar },
+    car.seats && { label: t.specSeats, value: t.specSeatsValue(car.seats), icon: ICONS.seats },
+    car.transmission && { label: t.specTransmission, value: car.transmission, icon: ICONS.gear },
+    car.hp && { label: t.specPower, value: /hp/i.test(car.hp) ? car.hp : `${car.hp} hp`, icon: ICONS.bolt },
+    car.color && { label: t.specColor, value: car.color, icon: ICONS.palette },
   ].filter(Boolean).slice(0, 4) as { label: string; value: string; icon: string }[]
 
+  const withBooking = !!(tenantId && slug)
+
   return (
-    <div className="space-y-16">
+    <div className={withBooking ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 lg:items-start space-y-12 lg:space-y-0' : 'space-y-16'}>
+    <div className="space-y-12 min-w-0">
       {/* Visual Showcase */}
       <div className="space-y-8 relative">
         <div className="relative aspect-[16/10] sm:aspect-[16/9] rounded-3xl sm:rounded-[3rem] overflow-hidden bg-white/5 border border-white/5 shadow-2xl group/car">
@@ -64,19 +71,19 @@ export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, pa
           
           <Image
             src={resolveImageUrl(gallery[activeIndex] ?? null)}
-            alt={`${car.year ? `${car.year} ` : ''}${carDisplayName(car)}${gallery.length > 1 ? ` — photo ${activeIndex + 1} of ${gallery.length}` : ''}`}
+            alt={`${car.year ? `${car.year} ` : ''}${carDisplayName(car)}${gallery.length > 1 ? ` — ${t.photoLabel(activeIndex + 1, gallery.length)}` : ''}`}
             fill
             priority
-            sizes="100vw"
+            sizes="(min-width: 1024px) 720px, 100vw"
             className="object-cover transition-transform duration-2000 group-hover/car:scale-110"
           />
 
           {/* Floating Specs Overlay (Mobile & Desktop) */}
           {(() => {
             const specs = [
-              car.hp ? { l: 'Power', v: car.hp } : null,
-              car.transmission ? { l: 'Transmission', v: car.transmission } : null,
-              car.seats ? { l: 'Seats', v: String(car.seats) } : null,
+              car.hp ? { l: t.specPower, v: car.hp } : null,
+              car.transmission ? { l: t.specTransmission, v: car.transmission } : null,
+              car.seats ? { l: t.specSeats, v: String(car.seats) } : null,
             ].filter(Boolean) as { l: string; v: string }[]
             if (specs.length === 0) return null
             return (
@@ -93,7 +100,7 @@ export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, pa
           
           {/* Floating Luxury Badge */}
           <div className="absolute top-4 left-4 sm:top-8 sm:left-8 px-4 sm:px-6 py-2 bg-white text-black text-[9px] font-outfit font-black uppercase tracking-[0.3em] rounded-full shadow-2xl">
-            {car.badge || car.category || 'Premium Selection'}
+            {car.badge || category || t.premiumSelection}
           </div>
         </div>
 
@@ -104,10 +111,10 @@ export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, pa
               <button
                 key={i}
                 onClick={() => setActiveIndex(i)}
-                aria-label={`Show photo ${i + 1} of ${gallery.length}`}
+                aria-label={t.photoOf(i + 1, gallery.length)}
                 aria-pressed={activeIndex === i}
                 className={`relative flex-shrink-0 w-28 aspect-[4/3] rounded-2xl overflow-hidden bg-white/5 border transition-all duration-500 hover:scale-105 active:scale-95 ${
-                  activeIndex === i ? 'border-primary shadow-lg shadow-primary/20 scale-110' : 'border-white/5 opacity-30 hover:opacity-100'
+                  activeIndex === i ? 'border-primary shadow-lg shadow-primary/20 scale-110' : 'border-white/5 opacity-60 hover:opacity-100'
                 }`}
               >
                 <Image src={resolveImageUrl(img)} alt="" fill sizes="112px" className="object-cover" />
@@ -118,30 +125,30 @@ export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, pa
       </div>
 
       {/* Narrative & Booking */}
-      <div className={`grid ${tenantId ? 'md:grid-cols-5' : 'md:grid-cols-2'} gap-10 md:gap-16 items-start px-4`}>
-        <div className={tenantId ? 'md:col-span-3 space-y-8' : 'space-y-8'}>
+      <div className={withBooking ? 'px-4' : 'grid md:grid-cols-2 gap-10 md:gap-16 items-start px-4'}>
+        <div className="space-y-8">
           <div className="space-y-2">
              <div className="text-[11px] uppercase font-black tracking-[0.4em] text-primary/60 mb-2 font-outfit animate-fade-in">{car.make}</div>
              <h1 className="text-4xl sm:text-5xl lg:text-7xl font-outfit font-black text-white tracking-tighter italic leading-[0.9]">
-              {car.model_full || car.model}
+              {modelWithoutMake(car.make, car.model_full || car.model)}
             </h1>
           </div>
 
-          <div className="flex flex-wrap gap-x-5 gap-y-2 items-center text-[10px] font-black uppercase tracking-[0.3em] text-white/20 font-outfit">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 items-center text-[11px] font-black uppercase tracking-[0.3em] text-white/45 font-outfit">
             {car.year && <span className="text-white/60">{car.year}</span>}
-            {car.year && car.category && <div className="w-1.5 h-1.5 bg-primary/40 rounded-full" />}
-            {car.category && <span>{car.category}</span>}
+            {car.year && category && <div className="w-1.5 h-1.5 bg-primary/40 rounded-full" />}
+            {category && <span>{category}</span>}
           </div>
 
-          <p className="text-white/40 text-base sm:text-lg leading-relaxed font-bold font-inter max-w-xl">
-            {car.description || `Reserve the ${carDisplayName(car)} online — pick your dates, choose pickup or delivery, and you're set.`}
+          <p className="text-white/65 text-base sm:text-lg leading-relaxed font-medium font-inter max-w-xl">
+            {car.description || t.carFallbackDescription(carDisplayName(car))}
           </p>
 
           {/* Features (only what the operator entered) */}
           {features.length > 0 && (
             <div className="flex flex-wrap gap-2 sm:gap-3">
               {features.map((f) => (
-                <div key={f} className="glass border border-white/5 px-4 sm:px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest text-white/50">{f}</div>
+                <div key={f} className="glass border border-white/5 px-4 sm:px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest text-white/70">{f}</div>
               ))}
             </div>
           )}
@@ -157,17 +164,20 @@ export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, pa
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={spec.icon} />
                   </svg>
                 </div>
-                <div className="text-[9px] font-black uppercase tracking-[0.3em] text-white/20 mb-1 font-outfit">{spec.label}</div>
-                <div className="text-xs font-black text-white italic font-outfit">{spec.value}</div>
+                <div className="text-[10px] font-black uppercase tracking-[0.3em] text-white/45 mb-1 font-outfit">{spec.label}</div>
+                <div className="text-sm font-black text-white italic font-outfit">{spec.value}</div>
               </div>
             ))}
           </div>
           )}
         </div>
 
-        {/* Booking Sidebar (only on detail page) */}
-        {tenantId && slug && (
-          <div id="book" className="md:col-span-2 md:sticky md:top-28 scroll-mt-24">
+      </div>
+    </div>
+
+        {/* Booking box: beside the photos on large screens, after the details on phones */}
+        {withBooking && (
+          <div id="book" className="px-4 lg:px-0 scroll-mt-24">
             <BookingWidget
               car={car}
               tenantId={tenantId}
@@ -181,8 +191,6 @@ export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, pa
             />
           </div>
         )}
-      </div>
-
     </div>
   )
 }

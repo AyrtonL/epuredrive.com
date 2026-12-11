@@ -46,3 +46,12 @@ export function categoryLabel(category: string | null | undefined): string | nul
   if (c.length <= ACRONYM_MAX_LENGTH) return c.toUpperCase()
   return c.charAt(0).toUpperCase() + c.slice(1).toLowerCase()
 }
+
+/** "Nissan Pathfinder" under a NISSAN label reads twice; drop a leading make from the model. */
+export function modelWithoutMake(make: string | null | undefined, model: string): string {
+  const m = (make ?? '').trim()
+  if (!m) return model
+  const rest = model.trim()
+  if (rest.toLowerCase().startsWith(m.toLowerCase() + ' ')) return rest.slice(m.length + 1).trim() || model
+  return model
+}

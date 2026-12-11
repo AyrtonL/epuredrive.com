@@ -16,6 +16,9 @@ import CustomerDetailsForm from './booking/CustomerDetailsForm'
 import MobileBookingBar from './booking/MobileBookingBar'
 import { useBookingSubmit } from './booking/useBookingSubmit'
 import { CHOICE, FIELD, FIELD_ERROR, LABEL, PRIMARY_BTN } from './booking/styles'
+import { useSiteLang } from './SiteLang'
+import { shortSiteDate } from '@/lib/i18n/site'
+import { localizeLocationLabel } from '@/lib/i18n/site-home'
 
 interface Props {
   car: Car
@@ -38,12 +41,11 @@ interface BookedRange { from: string; to: string }
 
 const overlaps = (a1: string, a2: string, b1: string, b2: string): boolean => a1 <= b2 && a2 >= b1
 
-const shortDate = (d: string): string =>
-  new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-
 const EMPTY_CUSTOMER: CustomerInput = { name: '', email: '', phone: '' }
 
 export default function BookingWidget({ car, tenantId, pickupLocations = [], whatsappPhone, paymentsEnabled, paymentProcessor, cardSurchargeRate, rentalExtras = [], bookingTaxes = [] }: Props) {
+  const { lang, theme, t } = useSiteLang()
+  const shortDate = (d: string): string => shortSiteDate(d, lang)
   const [pickDate, setPickDate] = useState('')
   const [retDate, setRetDate] = useState('')
   const [pickTime, setPickTime] = useState('10:00 AM')
@@ -61,7 +63,7 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
   const [needDates, setNeedDates] = useState(false)
   const [ctaVisible, setCtaVisible] = useState(true)
   const ctaRef = useRef<HTMLDivElement>(null)
-  const { submit, submitting, error: submitError, clearError } = useBookingSubmit()
+  const { submit, submitting, error: submitError, clearError } = useBookingSubmit(lang)
 
   const selectedLocation: PickupLocation | null = pickupLocations[locationIdx] ?? null
   const payByCard = !!paymentsEnabled && paymentMethod === 'card'
@@ -113,7 +115,8 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
     card: payByCard,
     surchargeRate: cardSurchargeRate ?? null,
     taxes: bookingTaxes,
-  }), [car.daily_rate, days, selectedLocation, chosenExtras, payByCard, cardSurchargeRate, bookingTaxes])
+    lang,
+  }), [car.daily_rate, days, selectedLocation, chosenExtras, payByCard, cardSurchargeRate, bookingTaxes, lang])
   const total = totalCents / 100
 
   const needsAddress = !!selectedLocation?.delivery_to_customer
@@ -147,12 +150,12 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
     if (!whatsappPhone || !addressOk()) return
     trackWhatsAppInquiry({ car_make: car.make, car_model: car.model_full || car.model })
     const addons = chosenExtras.map((e) => e.name)
-    const msg = `Hello! I'd like to reserve the *${carDisplayName(car)}*.\n\n`
-      + `Pickup: ${pickDate} at ${pickTime}\n`
-      + `Return: ${retDate} at ${retTime}\n`
-      + `Location: ${locationLabel}\n`
-      + (addons.length ? `Add-ons: ${addons.join(', ')}\n` : '')
-      + `Estimated Total: $${total.toFixed(2)}`
+    const msg = `${t.waReserve(carDisplayName(car))}\n\n`
+      + `${t.waPickup}: ${pickDate} ${t.waAt} ${pickTime}\n`
+      + `${t.waReturn}: ${retDate} ${t.waAt} ${retTime}\n`
+      + `${t.waLocation}: ${locationLabel}\n`
+      + (addons.length ? `${t.waAddons}: ${addons.join(', ')}\n` : '')
+      + `${t.waTotal}: $${total.toFixed(2)}`
     window.open(`https://wa.me/${whatsappPhone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`, '_blank')
   }
 
@@ -164,7 +167,7 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
     void submit({ tenantId, car, customer, pickDate, retDate, pickTime, retTime, locationLabel, total, extras, payByCard, paymentProcessor })
   }
 
-  const barAction = !hasDates ? 'Choose dates' : step === 'details' ? 'Finish' : 'Reserve'
+  const barAction = !hasDates ? t.chooseDates : step === 'details' ? t.barFinish : t.barReserve
   const onBarAction = () => {
     if (step === 'details') { ctaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return }
     goToDetails()
@@ -176,15 +179,15 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
       <div className="mb-6 pb-6 border-b border-white/10 flex flex-col gap-1">
         <div className="flex items-baseline gap-1.5">
           <span className="text-4xl font-black text-white tracking-tight">${Number(car.daily_rate) || 0}</span>
-          <span className="text-sm text-white/55">/ day</span>
+          <span className="text-sm text-white/55">{t.perDay}</span>
         </div>
-        {hasDates && <span className="text-sm text-white/65">{shortDate(pickDate)} – {shortDate(retDate)} · {days} day{days === 1 ? '' : 's'}</span>}
+        {hasDates && <span className="text-sm text-white/65">{shortDate(pickDate)} – {shortDate(retDate)} · {t.days(days)}</span>}
       </div>
 
       <div className="space-y-5">
         {/* 1. Dates & times */}
         <div>
-          <span className={LABEL}>Dates</span>
+          <span className={LABEL}>{t.dates}</span>
           <DateRangePicker
             pickDate={pickDate}
             retDate={retDate}
@@ -193,19 +196,20 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
             disabledRanges={bookedRanges}
             openSignal={openCalendarSignal}
             invalid={needDates && !hasDates}
+            theme={theme}
           />
           {needDates && !hasDates && (
-            <p className="text-amber-300 text-xs mt-1.5 ml-1">Pick your pickup and return dates to continue.</p>
+            <p className="text-amber-300 text-xs mt-1.5 ml-1">{t.pickDatesToContinue}</p>
           )}
           <div className="grid grid-cols-2 gap-3 mt-3">
             <div>
-              <label htmlFor="pick-time" className={LABEL}>Pickup time</label>
+              <label htmlFor="pick-time" className={LABEL}>{t.pickupTime}</label>
               <select id="pick-time" value={pickTime} onChange={(e) => setPickTime(e.target.value)} className={FIELD}>
                 {TIME_OPTIONS.map((t) => <option key={t} value={t} className="text-black">{t}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="ret-time" className={LABEL}>Return time</label>
+              <label htmlFor="ret-time" className={LABEL}>{t.returnTime}</label>
               <select id="ret-time" value={retTime} onChange={(e) => setRetTime(e.target.value)} className={FIELD}>
                 {TIME_OPTIONS.map((t) => <option key={t} value={t} className="text-black">{t}</option>)}
               </select>
@@ -215,11 +219,11 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
 
         {dateConflict ? (
           <div role="alert" className="px-4 py-3 bg-red-500/10 border border-red-500/25 rounded-2xl text-red-300 text-sm">
-            This car is already booked for part of those dates. Please pick different dates.
+            {t.dateConflict}
           </div>
         ) : bookedRanges.length > 0 && (
           <p className="text-xs text-white/50 ml-1">
-            Already booked: {bookedRanges.slice(0, 4).map((r) => `${shortDate(r.from)}–${shortDate(r.to)}`).join(', ')}
+            {t.alreadyBooked} {bookedRanges.slice(0, 4).map((r) => `${shortDate(r.from)}–${shortDate(r.to)}`).join(', ')}
             {bookedRanges.length > 4 ? '…' : ''}
           </p>
         )}
@@ -227,25 +231,25 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
         {/* 2. Pickup / delivery */}
         {pickupLocations.length > 0 && (
           <div>
-            <label htmlFor="pickup-location" className={LABEL}>Pickup or delivery</label>
+            <label htmlFor="pickup-location" className={LABEL}>{t.pickupOrDelivery}</label>
             <select id="pickup-location" value={locationIdx} onChange={(e) => setLocationIdx(Number(e.target.value))} className={FIELD}>
               {pickupLocations.map((loc, i) => (
                 <option key={`${loc.label}-${i}`} value={i} className="text-black">
-                  {loc.label} — {loc.fee > 0 ? `+$${loc.fee}` : 'Free'}
+                  {localizeLocationLabel(loc.label, loc.delivery_to_customer, lang)} — {loc.fee > 0 ? `+$${loc.fee}` : t.free}
                 </option>
               ))}
             </select>
             {selectedLocation?.note && <p className="text-xs text-white/50 mt-1.5 ml-1">{selectedLocation.note}</p>}
             {needsAddress && (
               <div className="mt-3">
-                <label htmlFor="delivery-address" className={LABEL}>Delivery address</label>
+                <label htmlFor="delivery-address" className={LABEL}>{t.deliveryAddress}</label>
                 <input
                   id="delivery-address"
                   ref={addressRef}
                   type="text"
                   autoComplete="street-address"
                   enterKeyHint="done"
-                  placeholder="Street, city, ZIP"
+                  placeholder={t.deliveryAddressPlaceholder}
                   maxLength={150}
                   value={deliveryAddress}
                   aria-invalid={addressMissing && deliveryAddress.trim().length < 5}
@@ -253,7 +257,7 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
                   className={`${FIELD} ${addressMissing && deliveryAddress.trim().length < 5 ? FIELD_ERROR : ''}`}
                 />
                 {addressMissing && deliveryAddress.trim().length < 5 && (
-                  <p className="text-red-400 text-xs mt-1.5 ml-1">Enter the address where we should deliver the car.</p>
+                  <p className="text-red-400 text-xs mt-1.5 ml-1">{t.deliveryAddressMissing}</p>
                 )}
               </div>
             )}
@@ -270,8 +274,8 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
         {/* 4. Payment */}
         {paymentsEnabled && (
           <div>
-            <span className={LABEL}>Payment</span>
-            <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Payment method">
+            <span className={LABEL}>{t.payment}</span>
+            <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={t.paymentMethod}>
               {(['card', 'cash'] as const).map((m) => (
                 <button
                   key={m}
@@ -281,8 +285,8 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
                   onClick={() => setPaymentMethod(m)}
                   className={`p-3.5 text-left ${CHOICE(paymentMethod === m)}`}
                 >
-                  <span className="block text-sm font-bold">{m === 'card' ? 'Pay now by card' : 'Pay at pickup'}</span>
-                  <span className="block text-xs text-white/50 mt-0.5">{m === 'card' ? 'Instant confirmation' : 'Cash, no card fee'}</span>
+                  <span className="block text-sm font-bold">{m === 'card' ? t.payCard : t.payCash}</span>
+                  <span className="block text-xs text-white/50 mt-0.5">{m === 'card' ? t.payCardHint : t.payCashHint}</span>
                 </button>
               ))}
             </div>
@@ -302,13 +306,13 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
               onBack={() => setStep('trip')}
               submitting={submitting}
               serverError={submitError}
-              submitLabel={payByCard ? `Pay $${total.toFixed(2)} & reserve` : 'Request reservation'}
-              submittingLabel={payByCard ? 'Opening secure payment…' : 'Sending…'}
+              submitLabel={payByCard ? t.payAndReserve(`$${total.toFixed(2)}`) : t.requestReservation}
+              submittingLabel={payByCard ? t.openingPayment : t.sending}
             />
           ) : (
             <div className="space-y-3">
               <button type="button" onClick={goToDetails} disabled={dateConflict} className={PRIMARY_BTN}>
-                {hasDates ? 'Continue' : 'Choose dates'}
+                {hasDates ? t.continue : t.chooseDates}
               </button>
               {whatsappPhone && (
                 <button
@@ -318,11 +322,11 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
                   className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/5 text-[#25D366] text-sm font-bold hover:bg-[#25D366]/10 transition-all disabled:opacity-40"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg>
-                  Ask on WhatsApp
+                  {t.askWhatsapp}
                 </button>
               )}
               <p className="text-xs text-white/45 text-center">
-                {payByCard ? 'You won’t be charged until the next step.' : 'No payment needed now — we’ll confirm by email.'}
+                {payByCard ? t.notChargedYet : t.noPaymentNow}
               </p>
             </div>
           )}
