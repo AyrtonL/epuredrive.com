@@ -41,9 +41,15 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
             <a
               href={t.switch[0]}
               hrefLang={lang === 'es' ? 'en' : 'es'}
-              className="text-sm text-charcoal hover:text-white transition-colors hidden md:block"
+              aria-label={t.switch[1]}
+              title={t.switch[1]}
+              className="text-charcoal hover:text-white transition-colors"
             >
-              {t.switch[1]}
+              {/* Globe icon: the language is picked from the browser, this is the manual switch. */}
+              <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path strokeLinecap="round" d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
+              </svg>
             </a>
             <a
               href="/login"
