@@ -21,7 +21,7 @@ const STARTER_FEATURES = [
 
 const PAID_PLANS = [
   { name: 'Pro', price: '$19', detail: 'Up to 25 vehicles, your own domain, tax reports, full brand customization.' },
-  { name: 'Max', price: '$39', detail: 'Up to 60 vehicles, API access, priority support and live renter insurance verification.' },
+  { name: 'Max', price: '$39', detail: 'Up to 60 vehicles, API access, priority support.' },
 ]
 
 export default function PricingPage() {
@@ -106,7 +106,9 @@ export default function PricingPage() {
             </>
           )}
           <p className="mt-6 text-sm text-white/55">
-            Running multiple locations? Enterprise pricing is custom —{' '}
+            Running multiple locations? Enterprise pricing is custom and can include live renter insurance
+            verification: renters sign in to their insurance company and we confirm the policy is active and
+            covers the whole rental, with no photos to check by hand —{' '}
             <a href="mailto:info@epuredrive.com?subject=Enterprise%20pricing">email us</a>.
           </p>
         </div>
