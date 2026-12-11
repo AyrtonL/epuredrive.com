@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { carDisplayName } from '@/lib/utils/car-display-name'
@@ -5,6 +6,9 @@ import { loadInsuranceReservation } from '@/lib/insurance/load'
 import InsuranceForm, { type InsuranceLang } from './InsuranceForm'
 
 export const dynamic = 'force-dynamic'
+
+// A personal link: keep it out of search engines.
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 interface Props {
   params: { slug: string; token: string }
