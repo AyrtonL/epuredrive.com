@@ -1,7 +1,12 @@
 import Link from 'next/link'
 import Logo from './Logo'
 
-export default function MarketingFooter() {
+interface Props {
+  /** Manual language switch. The language is normally picked from the browser. */
+  languageSwitch?: { href: string; label: string; hrefLang: string }
+}
+
+export default function MarketingFooter({ languageSwitch }: Props = {}) {
   return (
     <footer className="bg-black border-t border-white/[0.06] pt-16 pb-10">
       <div className="max-w-6xl mx-auto px-6">
@@ -116,7 +121,20 @@ export default function MarketingFooter() {
           <p className="text-charcoal/60 text-xs">
             &copy; {new Date().getFullYear()} éPure Drive. All rights reserved.
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            {languageSwitch && (
+              <a
+                href={languageSwitch.href}
+                hrefLang={languageSwitch.hrefLang}
+                className="flex items-center gap-1.5 text-charcoal text-xs hover:text-white transition-colors"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path strokeLinecap="round" d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
+                </svg>
+                {languageSwitch.label}
+              </a>
+            )}
             <Link href="/terms" className="text-charcoal/60 text-xs hover:text-charcoal transition-colors">
               Terms &amp; Conditions
             </Link>
