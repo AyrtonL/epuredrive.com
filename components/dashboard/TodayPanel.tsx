@@ -1,5 +1,11 @@
 import Link from 'next/link'
 import { formatClock as formatTime } from '@/lib/daily-schedule/build'
+import type { DashLang } from '@/lib/i18n/dashboard'
+
+const TEXT = {
+  en: { today: 'Today', pickups: 'Pickups', returns: 'Returns', noPickups: 'No pickups today', noReturns: 'No returns today', recalls: 'Open safety recalls', doNotDrive: 'Do not drive' },
+  es: { today: 'Hoy', pickups: 'Entregas', returns: 'Devoluciones', noPickups: 'Sin entregas hoy', noReturns: 'Sin devoluciones hoy', recalls: 'Recalls de seguridad abiertos', doNotDrive: 'No manejar' },
+}
 
 export interface TodayItem {
   id: string
@@ -21,6 +27,7 @@ interface Props {
   pickups: TodayItem[]
   returns: TodayItem[]
   recalls: OpenRecall[]
+  lang?: DashLang
 }
 
 function ItemList({ title, items, empty }: { title: string; items: TodayItem[]; empty: string }) {
@@ -56,20 +63,21 @@ function ItemList({ title, items, empty }: { title: string; items: TodayItem[]; 
   )
 }
 
-export default function TodayPanel({ pickups, returns, recalls }: Props) {
+export default function TodayPanel({ pickups, returns, recalls, lang = 'en' }: Props) {
+  const t = TEXT[lang]
   return (
     <div className="glass rounded-2xl p-6 border border-white/[0.10] space-y-5">
-      <h3 className="text-white font-bold text-sm">Today</h3>
-      <ItemList title="Pickups" items={pickups} empty="No pickups today" />
+      <h3 className="text-white font-bold text-sm">{t.today}</h3>
+      <ItemList title={t.pickups} items={pickups} empty={t.noPickups} />
       <div className="border-t border-white/[0.06]" />
-      <ItemList title="Returns" items={returns} empty="No returns today" />
+      <ItemList title={t.returns} items={returns} empty={t.noReturns} />
 
       {recalls.length > 0 && (
         <>
           <div className="border-t border-white/[0.06]" />
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[12px] font-semibold text-amber-300/90">Open safety recalls</span>
+              <span className="text-[12px] font-semibold text-amber-300/90">{t.recalls}</span>
               <span className="text-[12px] text-amber-300/80 tabular-nums">{recalls.length}</span>
             </div>
             <ul className="space-y-1">
@@ -83,7 +91,7 @@ export default function TodayPanel({ pickups, returns, recalls }: Props) {
                       <span className="text-[13px] text-white font-medium truncate">{r.vehicle}</span>
                       {r.parkIt && (
                         <span className="text-[10px] font-bold uppercase tracking-wider text-red-300 bg-red-500/15 px-1.5 py-0.5 rounded shrink-0">
-                          Do not drive
+                          {t.doNotDrive}
                         </span>
                       )}
                     </div>

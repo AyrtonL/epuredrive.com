@@ -24,6 +24,88 @@ import {
   rentalProgress,
   sameDayLastMonthISO,
 } from '@/lib/dashboard/overview-metrics'
+import { getDashLang } from '@/lib/i18n/dashboard-server'
+
+const TEXT = {
+  en: {
+    title: 'Overview',
+    search: 'Search bookings',
+    searchPlaceholder: 'Search bookings, customers, vehicles...',
+    viewSite: 'View Site',
+    newBooking: '+ New booking',
+    unknown: 'Unknown',
+    unassigned: 'Unassigned',
+    car: (id: number) => `Car #${id}`,
+    steps: [
+      ['Add your first car', 'Photos, daily rate and availability.'],
+      ['Add your logo and colors', 'Make the booking site look like your brand.'],
+      ['Connect Stripe or Square', 'So renters can pay online.'],
+      ['Share your booking link', 'Your first online booking will show up here.'],
+    ],
+    revenue: 'Revenue · This month',
+    pctOf: (pct: number, month: string) => `${pct}% of ${month}`,
+    revenueSub: (earned: string, active: string) => `${earned} earned · ${active} on active rentals`,
+    noRevenue: t.noRevenue,
+    revenueSpark: (n: number) => `Daily revenue, last ${n} days`,
+    fleetOut: 'Fleet out today',
+    fleetOutSub: (out: number, total: number) => `${out} of ${total} vehicles on rental`,
+    fleetSpark: (n: number) => `Share of fleet out, last ${n} days`,
+    customers: 'Customers · This month',
+    customersSub: 'booked this month',
+    pending: 'Needs confirmation',
+    pendingSub: 'pending bookings',
+    caughtUp: 'All caught up',
+    revenueNote: (month: string, total: string) => `Revenue counts completed rentals plus each active rental's days in this month. ${month} total: ${total}.`,
+    recent: 'Recent bookings',
+    newest: 'Newest first',
+    filter: 'Filter & export',
+    cols: ['Ref', 'Customer', 'Vehicle', 'Dates', 'Total', 'Status'],
+    open: (ref: string, name: string) => `Open booking ${ref} for ${name}`,
+    perDay: '/day',
+    noBookings: 'No bookings yet',
+    viewAll: 'View all bookings',
+    status: {} as Record<string, string>,
+  },
+  es: {
+    title: 'Inicio',
+    search: 'Buscar reservas',
+    searchPlaceholder: 'Buscar reservas, clientes, autos...',
+    viewSite: 'Ver mi página',
+    newBooking: '+ Nueva reserva',
+    unknown: 'Sin nombre',
+    unassigned: 'Sin asignar',
+    car: (id: number) => `Auto #${id}`,
+    steps: [
+      ['Agrega tu primer auto', 'Fotos, precio por día y disponibilidad.'],
+      ['Agrega tu logo y colores', 'Que tu página de reservas tenga tu marca.'],
+      ['Conecta Stripe o Square', 'Para que tus clientes paguen online.'],
+      ['Comparte tu link de reservas', 'Tu primera reserva online va a aparecer aquí.'],
+    ],
+    revenue: 'Ingresos · Este mes',
+    pctOf: (pct: number, month: string) => `${pct}% de ${month}`,
+    revenueSub: (earned: string, active: string) => `${earned} cobrados · ${active} en alquileres activos`,
+    noRevenue: 'Todavía no hay alquileres este mes',
+    revenueSpark: (n: number) => `Ingresos por día, últimos ${n} días`,
+    fleetOut: 'Flota afuera hoy',
+    fleetOutSub: (out: number, total: number) => `${out} de ${total} autos alquilados`,
+    fleetSpark: (n: number) => `Parte de la flota afuera, últimos ${n} días`,
+    customers: 'Clientes · Este mes',
+    customersSub: 'reservaron este mes',
+    pending: 'Por confirmar',
+    pendingSub: 'reservas pendientes',
+    caughtUp: 'Todo al día',
+    revenueNote: (month: string, total: string) => `Los ingresos suman los alquileres terminados y los días de este mes de cada alquiler activo. Total de ${month}: ${total}.`,
+    recent: 'Reservas recientes',
+    newest: 'Primero las más nuevas',
+    filter: 'Filtrar y exportar',
+    cols: ['Ref', 'Cliente', 'Auto', 'Fechas', 'Total', 'Estado'],
+    open: (ref: string, name: string) => `Abrir la reserva ${ref} de ${name}`,
+    perDay: '/día',
+    noBookings: 'Todavía no hay reservas',
+    viewAll: 'Ver todas las reservas',
+    status: { confirmed: 'confirmada', pending: 'pendiente', active: 'activa', completed: 'terminada', cancelled: 'cancelada' } as Record<string, string>,
+  },
+}
 
 const STATUS_COLORS: Record<string, string> = {
   confirmed: 'text-emerald-300 bg-emerald-500/10',
@@ -70,6 +152,8 @@ const money = (n: number): string => `$${n.toLocaleString('en-US', { maximumFrac
 
 export default async function DashboardPage() {
   const { supabase, tenantId } = await requireTenantId()
+  const lang = getDashLang()
+  const t = TEXT[lang]
 
   const today = todayISO()
   const firstOfMonth = startOfMonthISO()
@@ -126,10 +210,10 @@ export default async function DashboardPage() {
 
   const carMap: Record<string, string> = {}
   for (const c of carRows) carMap[c.id] = carDisplayName(c)
-  const carName = (id: number | null | undefined): string => (id != null ? carMap[id] ?? `Car #${id}` : 'Unassigned')
+  const carName = (id: number | null | undefined): string => (id != null ? carMap[id] ?? t.car(id) : t.unassigned)
 
   // --- Stat calculations ---
-  const revenue = monthRevenue(historyRows, today)
+  const revenue = monthRevenue(historyRows, today, lang)
   const revenueSeries = dailyRevenueSeries(historyRows, windowStart, today)
 
   const inFleetCars = carRows.filter((c) => c.status !== 'retired')
@@ -164,7 +248,7 @@ export default async function DashboardPage() {
   // --- Today ---
   const toTodayItem = (r: { id: string; booking_code: string | null; customer_name: string | null; car_id: number | null }, time: string | null): TodayItem => ({
     id: r.id,
-    customer: r.customer_name || 'Unknown',
+    customer: r.customer_name || t.unknown,
     vehicle: carName(r.car_id),
     time,
     bookingCode: r.booking_code,
@@ -184,25 +268,25 @@ export default async function DashboardPage() {
     .map((r) => ({
       id: r.id,
       bookingCode: r.booking_code,
-      customer: r.customer_name || 'Unknown',
+      customer: r.customer_name || t.unknown,
       vehicle: carName(r.car_id),
-      dates: formatDateRange(r.pickup_date, r.return_date, today),
+      dates: formatDateRange(r.pickup_date, r.return_date, today, lang),
       returnTime: r.return_time,
       total: r.total_amount != null ? Number(r.total_amount) : null,
-      progress: rentalProgress(r.pickup_date, r.return_date, today),
+      progress: rentalProgress(r.pickup_date, r.return_date, today, lang),
     }))
 
   const upcomingAll = (upcomingRes ?? []).filter((r) => r.pickup_date)
   const upcomingRows: UpcomingRental[] = upcomingAll.slice(0, UPCOMING_LIMIT).map((r) => ({
     id: r.id,
     bookingCode: r.booking_code,
-    customer: r.customer_name || 'Unknown',
+    customer: r.customer_name || t.unknown,
     vehicle: carName(r.car_id),
-    dates: formatDateRange(r.pickup_date, r.return_date, today),
+    dates: formatDateRange(r.pickup_date, r.return_date, today, lang),
     pickupTime: r.pickup_time,
     total: r.total_amount != null ? Number(r.total_amount) : null,
     status: r.status,
-    countdown: pickupCountdown(r.pickup_date, today),
+    countdown: pickupCountdown(r.pickup_date, today, lang),
   }))
 
   const hasRevenue = revenue.current > 0 || revenue.lastMonthTotal > 0
@@ -211,26 +295,26 @@ export default async function DashboardPage() {
   const isEstablished = recentRows.length >= RECENT_BOOKINGS_LIMIT
   const setupSteps: SetupStep[] = [
     {
-      label: 'Add your first car',
-      hint: 'Photos, daily rate and availability.',
+      label: t.steps[0][0],
+      hint: t.steps[0][1],
       href: '/dashboard/fleet',
       done: carRows.length > 0,
     },
     {
-      label: 'Add your logo and colors',
-      hint: 'Make the booking site look like your brand.',
+      label: t.steps[1][0],
+      hint: t.steps[1][1],
       href: '/dashboard/settings',
       done: Boolean(setup?.logo_url),
     },
     {
-      label: 'Connect Stripe or Square',
-      hint: 'So renters can pay online.',
+      label: t.steps[2][0],
+      hint: t.steps[2][1],
       href: '/dashboard/settings/payments',
       done: Boolean(setup?.stripe_account_id || setup?.square_merchant_id),
     },
     {
-      label: 'Share your booking link',
-      hint: 'Your first online booking will show up here.',
+      label: t.steps[3][0],
+      hint: t.steps[3][1],
       href: tenant?.slug ? `/sites/${tenant.slug}` : '/dashboard/bookings',
       external: Boolean(tenant?.slug),
       done: recentRows.length > 0,
@@ -241,7 +325,7 @@ export default async function DashboardPage() {
     <div className="max-w-screen-2xl mx-auto space-y-8">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold text-white tracking-tight">Overview</h1>
+        <h1 className="text-2xl font-extrabold text-white tracking-tight">{t.title}</h1>
         <div className="flex flex-wrap items-center gap-2 md:gap-3">
           {/* Opens Bookings with the search applied (name, email, ref #, vehicle). */}
           <form action="/dashboard/bookings" method="get" role="search" className="relative w-full md:w-auto">
@@ -253,8 +337,8 @@ export default async function DashboardPage() {
               type="search"
               name="q"
               enterKeyHint="search"
-              aria-label="Search bookings"
-              placeholder="Search bookings, customers, vehicles..."
+              aria-label={t.search}
+              placeholder={t.searchPlaceholder}
               className="w-full md:w-64 lg:w-80 bg-white/[0.04] border border-white/[0.08] rounded-xl py-2.5 pl-10 pr-4 text-sm text-white/80 placeholder:text-white/40 focus:outline-none focus:border-white/20 focus:bg-white/[0.06] transition-all"
             />
           </form>
@@ -270,57 +354,57 @@ export default async function DashboardPage() {
                 <polyline points="15 3 21 3 21 9" />
                 <line x1="10" y1="14" x2="21" y2="3" />
               </svg>
-              View Site
+              {t.viewSite}
             </Link>
           )}
           <Link
-            href="/dashboard/bookings"
+            href="/dashboard/bookings?new=1"
             className="flex-1 md:flex-none text-center bg-white text-black px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-white/90 transition-all shrink-0"
           >
-            + New booking
+            {t.newBooking}
           </Link>
         </div>
       </div>
 
       {/* Setup checklist (hidden once every step is done; skipped if the setup query failed) */}
-      {setup && !isEstablished && <GettingStarted steps={setupSteps} />}
+      {setup && !isEstablished && <GettingStarted steps={setupSteps} lang={lang} />}
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <StatCard
-          label="Revenue · This month"
+          label={t.revenue}
           value={hasRevenue ? money(revenue.current) : '—'}
-          badge={revenue.pctOfLastMonth != null ? `${revenue.pctOfLastMonth}% of ${revenue.lastMonthLabel}` : undefined}
+          badge={revenue.pctOfLastMonth != null ? t.pctOf(revenue.pctOfLastMonth, revenue.lastMonthLabel) : undefined}
           sub={
             hasRevenue
-              ? `${money(revenue.earned)} earned · ${money(revenue.inProgress)} on active rentals`
+              ? t.revenueSub(money(revenue.earned), money(revenue.inProgress))
               : 'No rentals yet this month'
           }
           variant="primary"
           sparkline={revenueSeries}
-          sparklineLabel={`Daily revenue, last ${WINDOW_DAYS} days`}
+          sparklineLabel={t.revenueSpark(WINDOW_DAYS)}
         />
         <StatCard
-          label="Fleet out today"
+          label={t.fleetOut}
           value={`${utilPct}%`}
-          sub={`${rentedCarIds.size} of ${inFleetCars.length} vehicles on rental`}
+          sub={t.fleetOutSub(rentedCarIds.size, inFleetCars.length)}
           sparkline={utilSeries}
-          sparklineLabel={`Share of fleet out, last ${WINDOW_DAYS} days`}
+          sparklineLabel={t.fleetSpark(WINDOW_DAYS)}
         />
         <StatCard
-          label="Customers · This month"
+          label={t.customers}
           value={uniqueCustomers}
-          sub="booked this month"
+          sub={t.customersSub}
         />
         <StatCard
-          label="Needs confirmation"
+          label={t.pending}
           value={pendingCount}
-          sub={pendingCount > 0 ? 'pending bookings' : 'All caught up'}
+          sub={pendingCount > 0 ? t.pendingSub : t.caughtUp}
         />
       </div>
       {revenue.pctOfLastMonth != null && (
         <p className="-mt-5 text-[12px] text-white/45">
-          Revenue counts completed rentals plus each active rental&apos;s days in this month. {revenue.lastMonthLabel} total: {money(revenue.lastMonthTotal)}.
+          {t.revenueNote(revenue.lastMonthLabel, money(revenue.lastMonthTotal))}
         </p>
       )}
 
@@ -332,15 +416,15 @@ export default async function DashboardPage() {
       {/* Main Content: Bookings Table + Today / Utilization */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
         <div className="space-y-6 min-w-0">
-        <ActiveRentalsPanel rentals={activeRentalRows} />
-        <UpcomingRentalsPanel rentals={upcomingRows} totalCount={upcomingAll.length} windowDays={UPCOMING_DAYS} />
+        <ActiveRentalsPanel rentals={activeRentalRows} lang={lang} />
+        <UpcomingRentalsPanel rentals={upcomingRows} totalCount={upcomingAll.length} windowDays={UPCOMING_DAYS} lang={lang} />
 
         {/* Bookings Table */}
         <div className="glass rounded-2xl border border-white/[0.10] overflow-hidden">
           <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-4 border-b border-white/[0.06]">
             <div>
-              <h3 className="text-white font-bold text-sm">Recent bookings</h3>
-              <div className="text-[12px] text-white/55 mt-0.5">Newest first</div>
+              <h3 className="text-white font-bold text-sm">{t.recent}</h3>
+              <div className="text-[12px] text-white/55 mt-0.5">{t.newest}</div>
             </div>
             <Link
               href="/dashboard/bookings"
@@ -349,26 +433,26 @@ export default async function DashboardPage() {
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 5h18M6 12h12M10 19h4" />
               </svg>
-              Filter &amp; export
+              {t.filter}
             </Link>
           </div>
 
           {/* Table Header */}
           <div className={`hidden lg:grid ${TABLE_COLS} gap-3 px-6 py-2.5 text-[11px] font-semibold text-white/50 border-b border-white/[0.04]`}>
-            <div>Ref</div>
-            <div>Customer</div>
-            <div>Vehicle</div>
-            <div>Dates</div>
-            <div className="text-right">Total</div>
-            <div className="text-right">Status</div>
+            <div>{t.cols[0]}</div>
+            <div>{t.cols[1]}</div>
+            <div>{t.cols[2]}</div>
+            <div>{t.cols[3]}</div>
+            <div className="text-right">{t.cols[4]}</div>
+            <div className="text-right">{t.cols[5]}</div>
           </div>
 
           {/* Rows — each opens the booking; the ref copies itself */}
           <div className="divide-y divide-white/[0.04]">
             {recentRows.length > 0 ? (
               recentRows.map((r) => {
-                const name = r.customer_name || 'Unknown'
-                const dates = formatDateRange(r.pickup_date, r.return_date, today)
+                const name = r.customer_name || t.unknown
+                const dates = formatDateRange(r.pickup_date, r.return_date, today, lang)
                 const total = r.total_amount != null ? Number(r.total_amount) : null
                 const perDay = total != null && r.pickup_date && r.return_date
                   ? total / inclusiveDays(r.pickup_date, r.return_date)
@@ -383,7 +467,7 @@ export default async function DashboardPage() {
                     <Link
                       href={`/dashboard/bookings?q=${encodeURIComponent(r.booking_code ?? name)}`}
                       className="absolute inset-0"
-                      aria-label={`Open booking ${ref} for ${name}`}
+                      aria-label={t.open(ref, name)}
                     />
                     <div className="hidden lg:block">
                       <CopyRef value={ref} />
@@ -401,26 +485,26 @@ export default async function DashboardPage() {
                     <div className="text-right max-lg:row-start-1 max-lg:col-start-2">
                       <div className="text-sm text-white/85 font-medium tabular-nums">{total != null ? money(total) : '—'}</div>
                       {perDay != null && (
-                        <div className="hidden lg:block text-[11px] text-white/45 tabular-nums">{money(perDay)}/day</div>
+                        <div className="hidden lg:block text-[11px] text-white/45 tabular-nums">{money(perDay)}{t.perDay}</div>
                       )}
                     </div>
                     <div className="text-right max-lg:row-start-2 max-lg:col-start-2">
                       <span className={`text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider inline-block ${STATUS_COLORS[r.status ?? ''] ?? 'text-white/55 bg-white/[0.06]'}`}>
-                        {r.status ?? '—'}
+                        {(r.status && t.status[r.status]) || r.status || '—'}
                       </span>
                     </div>
                   </div>
                 )
               })
             ) : (
-              <div className="px-6 py-8 text-center text-white/50 text-sm">No bookings yet</div>
+              <div className="px-6 py-8 text-center text-white/50 text-sm">{t.noBookings}</div>
             )}
           </div>
 
           {/* Footer */}
           <div className="px-4 md:px-6 py-2 border-t border-white/[0.06] text-right">
             <Link href="/dashboard/bookings" className="inline-block px-3 py-2 -mr-3 rounded-lg text-[13px] text-white/65 hover:text-white hover:bg-white/[0.06] transition-colors font-medium">
-              View all bookings &rarr;
+              {t.viewAll} &rarr;
             </Link>
           </div>
         </div>
@@ -428,8 +512,8 @@ export default async function DashboardPage() {
 
         {/* Right column */}
         <div className="space-y-6">
-          <TodayPanel pickups={pickups} returns={returns} recalls={recalls} />
-          <UtilizationPanel cars={carUtilization} windowDays={WINDOW_DAYS} />
+          <TodayPanel pickups={pickups} returns={returns} recalls={recalls} lang={lang} />
+          <UtilizationPanel cars={carUtilization} windowDays={WINDOW_DAYS} lang={lang} />
         </div>
       </div>
     </div>

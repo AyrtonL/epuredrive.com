@@ -5,6 +5,7 @@
 
 import type { Reservation } from '@/lib/supabase/types'
 import { inclusiveDays, proratedAmountInRange, revenueBucket } from '@/lib/finance/revenue'
+import type { DashLang } from '@/lib/i18n/dashboard'
 
 export interface MonthRevenue {
   /** earned + inProgress for this calendar month */
@@ -21,7 +22,11 @@ export interface MonthRevenue {
   lastMonthLabel: string
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTHS_BY_LANG: Record<DashLang, string[]> = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+}
+const MONTHS = MONTHS_BY_LANG.en
 
 function parts(iso: string): { y: number; m: number; d: number } {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
@@ -56,7 +61,7 @@ function lastOfMonth(iso: string): string {
  * Compared with the whole of last month as a share ("62% of Sep"), since a
  * month in progress can't be compared like for like with a finished one.
  */
-export function monthRevenue(rows: readonly Reservation[], today: string): MonthRevenue {
+export function monthRevenue(rows: readonly Reservation[], today: string, lang: DashLang = 'en'): MonthRevenue {
   // Open-ended active rentals have no known end — count them through today.
   const normalized = rows.map((r) => (r.return_date ? r : { ...r, return_date: today }))
 
@@ -81,7 +86,7 @@ export function monthRevenue(rows: readonly Reservation[], today: string): Month
     inProgress,
     lastMonthTotal,
     pctOfLastMonth: lastMonthTotal > 0 ? Math.round((current / lastMonthTotal) * 100) : null,
-    lastMonthLabel: MONTHS[parts(prevTo).m - 1],
+    lastMonthLabel: MONTHS_BY_LANG[lang][parts(prevTo).m - 1],
   }
 }
 
@@ -121,17 +126,27 @@ export function dailyCarsOutSeries(rows: readonly Reservation[], from: string, t
   )
 }
 
-/** "Oct 9 – 13", "Sep 24 – Oct 2", "Dec 27 – Jan 3, 2027". */
-export function formatDateRange(pickup: string | null, ret: string | null, today: string): string {
-  if (!pickup) return 'TBD'
+/** "Oct 9 – 13", "Sep 24 – Oct 2", "Dec 27 – Jan 3, 2027" (Spanish: "9 – 13 oct", "24 sep – 2 oct"). */
+export function formatDateRange(pickup: string | null, ret: string | null, today: string, lang: DashLang = 'en'): string {
+  if (!pickup) return lang === 'es' ? 'Por definir' : 'TBD'
+  const months = MONTHS_BY_LANG[lang]
   const a = parts(pickup)
-  const start = `${MONTHS[a.m - 1]} ${a.d}`
   const currentYear = parts(today).y
 
+  if (lang === 'es') {
+    const start = `${a.d} ${months[a.m - 1]}`
+    if (!ret) return `${start} – abierta`
+    const b = parts(ret)
+    const needsYear = a.y !== b.y || b.y !== currentYear
+    const startShort = a.y === b.y && a.m === b.m ? `${a.d}` : start
+    return `${startShort} – ${b.d} ${months[b.m - 1]}${needsYear ? ` ${b.y}` : ''}`
+  }
+
+  const start = `${months[a.m - 1]} ${a.d}`
   if (!ret) return `${start} – open`
 
   const b = parts(ret)
-  const end = a.y === b.y && a.m === b.m ? `${b.d}` : `${MONTHS[b.m - 1]} ${b.d}`
+  const end = a.y === b.y && a.m === b.m ? `${b.d}` : `${months[b.m - 1]} ${b.d}`
   const needsYear = a.y !== b.y || b.y !== currentYear
   return `${start} – ${end}${needsYear ? `, ${b.y}` : ''}`
 }
@@ -151,10 +166,13 @@ export interface RentalProgress {
 const dayDiff = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000)
 
+const plural = (n: number, lang: DashLang): string => (n === 1 ? (lang === 'es' ? 'día' : 'day') : (lang === 'es' ? 'días' : 'days'))
+
 /** Where an active rental stands today: "day 3 of 15 · Returns in 12 days". */
-export function rentalProgress(pickup: string, ret: string | null, today: string): RentalProgress {
+export function rentalProgress(pickup: string, ret: string | null, today: string, lang: DashLang = 'en'): RentalProgress {
+  const es = lang === 'es'
   const day = Math.max(1, dayDiff(pickup, today) + 1)
-  if (!ret) return { day, totalDays: null, pct: null, daysLeft: null, label: 'No return date', tone: 'normal' }
+  if (!ret) return { day, totalDays: null, pct: null, daysLeft: null, label: es ? 'Sin fecha de devolución' : 'No return date', tone: 'normal' }
 
   const totalDays = inclusiveDays(pickup, ret)
   const daysLeft = dayDiff(today, ret)
@@ -162,11 +180,11 @@ export function rentalProgress(pickup: string, ret: string | null, today: string
 
   if (daysLeft < 0) {
     const late = -daysLeft
-    return { day, totalDays, pct, daysLeft, label: `${late} day${late === 1 ? '' : 's'} overdue`, tone: 'overdue' }
+    return { day, totalDays, pct, daysLeft, label: es ? `${late} ${plural(late, lang)} de atraso` : `${late} ${plural(late, lang)} overdue`, tone: 'overdue' }
   }
-  if (daysLeft === 0) return { day, totalDays, pct, daysLeft, label: 'Returns today', tone: 'today' }
-  if (daysLeft === 1) return { day, totalDays, pct, daysLeft, label: 'Returns tomorrow', tone: 'today' }
-  return { day, totalDays, pct, daysLeft, label: `Returns in ${daysLeft} days`, tone: 'normal' }
+  if (daysLeft === 0) return { day, totalDays, pct, daysLeft, label: es ? 'Vuelve hoy' : 'Returns today', tone: 'today' }
+  if (daysLeft === 1) return { day, totalDays, pct, daysLeft, label: es ? 'Vuelve mañana' : 'Returns tomorrow', tone: 'today' }
+  return { day, totalDays, pct, daysLeft, label: es ? `Vuelve en ${daysLeft} días` : `Returns in ${daysLeft} days`, tone: 'normal' }
 }
 
 export interface PickupCountdown {
@@ -177,13 +195,14 @@ export interface PickupCountdown {
 }
 
 /** How far off a booking's handover is: "Today", "Tomorrow", "In 3 days", "2 days late". */
-export function pickupCountdown(pickup: string, today: string): PickupCountdown {
+export function pickupCountdown(pickup: string, today: string, lang: DashLang = 'en'): PickupCountdown {
+  const es = lang === 'es'
   const daysAway = dayDiff(today, pickup)
   if (daysAway < 0) {
     const late = -daysAway
-    return { label: `${late} day${late === 1 ? '' : 's'} late`, tone: 'late', daysAway }
+    return { label: es ? `${late} ${plural(late, lang)} de atraso` : `${late} ${plural(late, lang)} late`, tone: 'late', daysAway }
   }
-  if (daysAway === 0) return { label: 'Today', tone: 'today', daysAway }
-  if (daysAway === 1) return { label: 'Tomorrow', tone: 'soon', daysAway }
-  return { label: `In ${daysAway} days`, tone: 'normal', daysAway }
+  if (daysAway === 0) return { label: es ? 'Hoy' : 'Today', tone: 'today', daysAway }
+  if (daysAway === 1) return { label: es ? 'Mañana' : 'Tomorrow', tone: 'soon', daysAway }
+  return { label: es ? `En ${daysAway} días` : `In ${daysAway} days`, tone: 'normal', daysAway }
 }

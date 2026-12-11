@@ -14,6 +14,8 @@ import { ToastProvider } from '@/components/ui/Toast'
 import SignUpCompleteTracker from '@/components/analytics/SignUpCompleteTracker'
 import { notifyInviterOnFirstLogin } from '@/lib/team/invite-notifier'
 import ServiceWorkerRegister from '@/components/dashboard/ServiceWorkerRegister'
+import { DashboardProvider } from '@/components/dashboard/DashboardContext'
+import { getDashLang } from '@/lib/i18n/dashboard-server'
 
 // Installable app (PWA): lets operators add the dashboard to their phone's
 // home screen and open it full-screen, without browser chrome.
@@ -129,15 +131,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
     }
   }
 
+  const lang = getDashLang()
+
   return (
+    <DashboardProvider value={{ lang, role: profile?.role ?? null, featureFlags }}>
     <ToastProvider>
     <div className="bg-background text-primary min-h-screen selection:bg-white/30 selection:text-white">
       <Suspense fallback={null}>
         <SignUpCompleteTracker />
       </Suspense>
       <div className="flex h-screen overflow-hidden bg-background">
-        <Sidebar email={user.email ?? ''} role={profile?.role ?? null} name={profile?.full_name ?? null} tenantName={tenantName} tenantLogoUrl={tenantLogoUrl} featureFlags={featureFlags} />
-        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden pt-20 px-4 pb-24 sm:px-6 md:pt-10 md:px-10 md:pb-10 lg:px-12 lg:pb-12 relative z-0 bg-dot-pattern">
+        <Sidebar email={user.email ?? ''} role={profile?.role ?? null} name={profile?.full_name ?? null} tenantName={tenantName} tenantLogoUrl={tenantLogoUrl} featureFlags={featureFlags} lang={lang} />
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden pt-20 px-4 pb-36 sm:px-6 md:pt-10 md:px-10 md:pb-10 lg:px-12 lg:pb-12 relative z-0 bg-dot-pattern">
           <div className="absolute top-0 right-0 w-[700px] h-[700px] bg-hero-glow opacity-35 -z-10 pointer-events-none" />
           <div className="absolute bottom-0 left-1/3 w-[500px] h-[500px] bg-hero-glow opacity-10 -z-10 pointer-events-none" />
           <Suspense fallback={<DashboardPageSkeleton />}>
@@ -151,6 +156,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <ServiceWorkerRegister />
     </div>
     </ToastProvider>
+    </DashboardProvider>
   )
 }
 

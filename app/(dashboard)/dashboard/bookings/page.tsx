@@ -9,7 +9,7 @@ import { formatMoney } from '@/lib/utils/format'
 import { findRenewalsDue } from '@/lib/booking/renewal'
 import { todayISO } from '@/lib/finance/revenue'
 
-export default async function BookingsPage({ searchParams }: { searchParams?: { q?: string } }) {
+export default async function BookingsPage({ searchParams }: { searchParams?: { q?: string; new?: string } }) {
   const { supabase, tenantId } = await requireTenantId()
 
   const [{ data: reservations }, { data: cars }, { data: tenant }, { data: extras }, consignedIds] = await Promise.all([
@@ -71,6 +71,7 @@ export default async function BookingsPage({ searchParams }: { searchParams?: { 
           cardSurchargeRate={tenant?.card_surcharge_rate ?? null}
           renewalsDue={renewalsDue}
           today={today}
+          startNew={searchParams?.new === '1'}
         />
       </div>
     </div>

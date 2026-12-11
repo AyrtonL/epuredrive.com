@@ -1,6 +1,12 @@
 import Link from 'next/link'
 import type { RentalProgress } from '@/lib/dashboard/overview-metrics'
 import { formatClock } from '@/lib/daily-schedule/build'
+import type { DashLang } from '@/lib/i18n/dashboard'
+
+const TEXT = {
+  en: { title: 'Active rentals', overdue: 'overdue', order: 'Soonest return first', empty: 'No cars out right now', day: (d: number, n: number) => `Day ${d} of ${n}` },
+  es: { title: 'Alquileres activos', overdue: 'atrasados', order: 'Primero los que vuelven antes', empty: 'No hay autos afuera ahora', day: (d: number, n: number) => `Día ${d} de ${n}` },
+}
 
 export interface ActiveRental {
   id: string
@@ -15,6 +21,7 @@ export interface ActiveRental {
 
 interface Props {
   rentals: ActiveRental[]
+  lang?: DashLang
 }
 
 const TONE_TEXT: Record<RentalProgress['tone'], string> = {
@@ -31,7 +38,8 @@ const TONE_BAR: Record<RentalProgress['tone'], string> = {
 
 const money = (n: number): string => `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
 
-export default function ActiveRentalsPanel({ rentals }: Props) {
+export default function ActiveRentalsPanel({ rentals, lang = 'en' }: Props) {
+  const t = TEXT[lang]
   const overdue = rentals.filter((r) => r.progress.tone === 'overdue').length
 
   return (
@@ -39,17 +47,17 @@ export default function ActiveRentalsPanel({ rentals }: Props) {
       <div className="flex items-center justify-between gap-3 px-4 lg:px-6 py-4 border-b border-white/[0.06]">
         <div>
           <h3 className="text-white font-bold text-sm">
-            Active rentals <span className="text-white/50 font-semibold tabular-nums">· {rentals.length}</span>
+            {t.title} <span className="text-white/50 font-semibold tabular-nums">· {rentals.length}</span>
           </h3>
           <div className="text-[12px] text-white/55 mt-0.5">
-            {overdue > 0 ? <span className="text-red-300">{overdue} overdue · </span> : null}
-            Soonest return first
+            {overdue > 0 ? <span className="text-red-300">{overdue} {t.overdue} · </span> : null}
+            {t.order}
           </div>
         </div>
       </div>
 
       {rentals.length === 0 ? (
-        <div className="px-6 py-8 text-center text-white/50 text-sm">No cars out right now</div>
+        <div className="px-6 py-8 text-center text-white/50 text-sm">{t.empty}</div>
       ) : (
         <div className="divide-y divide-white/[0.04]">
           {rentals.map((r) => {
@@ -75,7 +83,7 @@ export default function ActiveRentalsPanel({ rentals }: Props) {
                     </span>
                     {r.progress.totalDays != null && (
                       <span className="text-white/45 tabular-nums shrink-0">
-                        Day {Math.min(r.progress.day, r.progress.totalDays)} of {r.progress.totalDays}
+                        {t.day(Math.min(r.progress.day, r.progress.totalDays), r.progress.totalDays)}
                       </span>
                     )}
                   </div>

@@ -1,4 +1,10 @@
 import Link from 'next/link'
+import type { DashLang } from '@/lib/i18n/dashboard'
+
+const TEXT = {
+  en: { title: 'Get your booking site ready', progress: (d: number, n: number) => `${d} of ${n} done. Finish these and renters can book and pay you online.`, bar: 'Setup progress', done: ' (done)' },
+  es: { title: 'Deja lista tu página de reservas', progress: (d: number, n: number) => `${d} de ${n} listos. Termina estos pasos y tus clientes podrán reservar y pagarte online.`, bar: 'Progreso de la configuración', done: ' (listo)' },
+}
 
 export interface SetupStep {
   label: string
@@ -12,7 +18,8 @@ export interface SetupStep {
  * Setup checklist for new accounts. Renders nothing once every step is done,
  * so established operators never see it.
  */
-export default function GettingStarted({ steps }: { steps: SetupStep[] }) {
+export default function GettingStarted({ steps, lang = 'en' }: { steps: SetupStep[]; lang?: DashLang }) {
+  const t = TEXT[lang]
   const doneCount = steps.filter((s) => s.done).length
   if (doneCount === steps.length) return null
   const pct = Math.round((doneCount / steps.length) * 100)
@@ -25,14 +32,14 @@ export default function GettingStarted({ steps }: { steps: SetupStep[] }) {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
         <div>
           <h2 id="getting-started-title" className="text-lg font-bold text-white tracking-tight">
-            Get your booking site ready
+            {t.title}
           </h2>
           <p className="text-sm text-white/60">
-            {doneCount} of {steps.length} done. Finish these and renters can book and pay you online.
+            {t.progress(doneCount, steps.length)}
           </p>
         </div>
         <div className="w-full sm:w-48">
-          <div className="h-1.5 rounded-full bg-white/[0.08] overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
+          <div className="h-1.5 rounded-full bg-white/[0.08] overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t.bar}>
             <div className="h-full rounded-full bg-emerald-400" style={{ width: `${pct}%` }} />
           </div>
         </div>
@@ -66,7 +73,7 @@ export default function GettingStarted({ steps }: { steps: SetupStep[] }) {
               <span>
                 <span className={`block text-sm font-semibold ${s.done ? 'text-white/60 line-through' : 'text-white'}`}>
                   {s.label}
-                  <span className="sr-only">{s.done ? ' (done)' : ''}</span>
+                  <span className="sr-only">{s.done ? t.done : ''}</span>
                 </span>
                 <span className="block text-xs text-white/55 mt-0.5">{s.hint}</span>
               </span>
