@@ -1,5 +1,7 @@
 import type { Car, Tenant } from '@/lib/supabase/types'
 import { DEFAULT_EXPERIENCE_PILLARS } from '@/lib/constants/experience-pillars'
+import { getSiteLang } from '@/lib/i18n/site-server'
+import { homeDict, localizeLocationLabel, localizePillar } from '@/lib/i18n/site-home'
 
 interface Props {
   cars: Car[]
@@ -24,11 +26,14 @@ const PILLAR_ICONS = [
 export default function ExperienceSection({ cars, tenant }: Props) {
   const displayName = tenant.brand_name || tenant.name
   const isLight = tenant.site_theme === 'light'
+  const lang = getSiteLang()
+  const h = homeDict(lang)
 
-  const pillars =
+  const pillars = (
     tenant.experience_pillars?.length === 3
       ? tenant.experience_pillars
       : DEFAULT_EXPERIENCE_PILLARS
+  ).map((p) => localizePillar(p, lang))
 
   const validRates = cars.map(c => Number(c.daily_rate) || 0).filter(r => r > 0)
   const lowestRate = validRates.length > 0 ? Math.min(...validRates) : 0
@@ -36,10 +41,10 @@ export default function ExperienceSection({ cars, tenant }: Props) {
   const savings = turoRate - lowestRate
 
   const stats = [
-    { value: String(cars.length), label: 'Vehicles Available' },
-    { value: lowestRate > 0 ? `$${lowestRate}` : '—', label: 'Starting / Day' },
-    { value: '24/7', label: 'Concierge Support' },
-    { value: '100%', label: 'Verified Fleet' },
+    { value: String(cars.length), label: h.statVehiclesAvailable },
+    { value: lowestRate > 0 ? `$${lowestRate}` : '—', label: h.statStartingPerDay },
+    { value: '24/7', label: h.statConcierge },
+    { value: '100%', label: h.statVerified },
   ]
 
   return (
@@ -52,13 +57,13 @@ export default function ExperienceSection({ cars, tenant }: Props) {
 
         {/* ── Header ── */}
         <div className="mb-24 max-w-2xl">
-          <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-4">The Experience</p>
+          <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-4">{h.expEyebrow}</p>
           <h2 className={`font-outfit font-black text-5xl sm:text-6xl leading-none tracking-tight mb-6 ${isLight ? 'text-gray-900' : 'text-white'}`}>
-            Beyond the<br />
-            <span className={`italic ${isLight ? 'text-gray-400' : 'text-charcoal'}`}>ordinary rental.</span>
+            {h.expTitle1}<br />
+            <span className={`italic ${isLight ? 'text-gray-400' : 'text-charcoal'}`}>{h.expTitle2}</span>
           </h2>
           <p className={`text-base leading-relaxed max-w-lg ${isLight ? 'text-gray-600' : 'text-charcoal'}`}>
-            {displayName} redefines what it means to rent. Every interaction is curated — from the first message to the final mile.
+            {h.expIntro(displayName)}
           </p>
         </div>
 
@@ -92,9 +97,9 @@ export default function ExperienceSection({ cars, tenant }: Props) {
         {/* ── Rate comparison vs Turo ── */}
         {lowestRate > 0 && (
           <div className="mb-32">
-            <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-4">Rate Comparison</p>
+            <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-4">{h.rateEyebrow}</p>
             <h3 className={`font-outfit font-black text-3xl mb-12 tracking-tight ${isLight ? 'text-gray-900' : 'text-white'}`}>
-              Direct beats platform — every time.
+              {h.rateTitle}
             </h3>
 
             <div className="grid md:grid-cols-3 gap-4 max-w-3xl">
@@ -105,14 +110,14 @@ export default function ExperienceSection({ cars, tenant }: Props) {
                   : 'glass border border-white/10'
               }`}>
                 <div className="absolute top-4 right-4">
-                  <span className="text-[8px] font-black uppercase tracking-widest bg-primary/20 text-primary border border-primary/30 rounded-full px-3 py-1">Best Value</span>
+                  <span className="text-[8px] font-black uppercase tracking-widest bg-primary/20 text-primary border border-primary/30 rounded-full px-3 py-1">{h.bestValue}</span>
                 </div>
-                <p className={`text-[9px] font-black uppercase tracking-widest mb-4 ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>Direct Booking</p>
+                <p className={`text-[9px] font-black uppercase tracking-widest mb-4 ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>{h.directBooking}</p>
                 <div className="flex items-baseline gap-1 mb-2">
                   <span className={`font-outfit font-black text-4xl italic tracking-tighter ${isLight ? 'text-gray-900' : 'text-white'}`}>${lowestRate}</span>
-                  <span className={`text-[10px] font-black uppercase ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>/day</span>
+                  <span className={`text-[10px] font-black uppercase ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>{h.perDay}</span>
                 </div>
-                <p className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>No platform fees</p>
+                <p className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>{h.noPlatformFees}</p>
               </div>
 
               {/* Turo equivalent */}
@@ -121,29 +126,29 @@ export default function ExperienceSection({ cars, tenant }: Props) {
                   ? 'bg-gray-50 border border-gray-200'
                   : 'glass border border-white/5'
               }`}>
-                <p className={`text-[9px] font-black uppercase tracking-widest mb-4 ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>Turo Platform</p>
+                <p className={`text-[9px] font-black uppercase tracking-widest mb-4 ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>{h.turoPlatform}</p>
                 <div className="flex items-baseline gap-1 mb-2">
                   <span className={`font-outfit font-black text-4xl italic tracking-tighter line-through ${isLight ? 'text-gray-400' : 'text-grey'}`}>${turoRate}</span>
-                  <span className={`text-[10px] font-black uppercase ${isLight ? 'text-gray-400' : 'text-white/20'}`}>/day</span>
+                  <span className={`text-[10px] font-black uppercase ${isLight ? 'text-gray-400' : 'text-white/20'}`}>{h.perDay}</span>
                 </div>
-                <p className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>~28% guest service fee</p>
+                <p className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>{h.turoFee}</p>
               </div>
 
               {/* Savings */}
               <div className={`rounded-[2rem] p-8 bg-primary/5 border border-primary/20 ${
                 isLight ? '' : 'glass'
               }`}>
-                <p className="text-[9px] font-black uppercase tracking-widest text-primary/60 mb-4">You Save</p>
+                <p className="text-[9px] font-black uppercase tracking-widest text-primary/60 mb-4">{h.youSave}</p>
                 <div className="flex items-baseline gap-1 mb-2">
                   <span className="font-outfit font-black text-4xl text-primary italic tracking-tighter">${savings}</span>
-                  <span className="text-[10px] text-primary/60 font-black uppercase">/day</span>
+                  <span className="text-[10px] text-primary/60 font-black uppercase">{h.perDay}</span>
                 </div>
-                <p className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>Direct advantage</p>
+                <p className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-gray-500' : 'text-charcoal'}`}>{h.directAdvantage}</p>
               </div>
             </div>
 
             <p className={`text-[10px] mt-6 max-w-md ${isLight ? 'text-gray-400' : 'text-white/20'}`}>
-              * Turo guest service fee varies 10–28% depending on trip value. Comparison based on starting daily rate.
+              {h.rateFootnote}
             </p>
           </div>
         )}
@@ -151,9 +156,9 @@ export default function ExperienceSection({ cars, tenant }: Props) {
         {/* ── Pickup locations ── */}
         {tenant.pickup_locations && tenant.pickup_locations.length > 0 && (
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-4">Pickup &amp; Delivery</p>
+            <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-4">{h.pickupEyebrow}</p>
             <h3 className={`font-outfit font-black text-3xl mb-12 tracking-tight ${isLight ? 'text-gray-900' : 'text-white'}`}>
-              We come to you.
+              {h.pickupTitle}
             </h3>
 
             <div className={`grid gap-4 ${tenant.pickup_locations.length === 4 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'}`}>
@@ -191,16 +196,16 @@ export default function ExperienceSection({ cars, tenant }: Props) {
                           ? 'text-gray-400 border-gray-200 bg-gray-50'
                           : 'text-white/30 border-white/10 bg-white/5'
                     }`}>
-                      {loc.fee === 0 ? 'Free' : `$${loc.fee}`}
+                      {loc.fee === 0 ? h.free : `$${loc.fee}`}
                     </span>
                   </div>
-                  <h4 className={`font-outfit font-black text-lg mb-1 tracking-tight ${isLight ? 'text-gray-900' : 'text-white'}`}>{loc.label}</h4>
-                  <p className={`text-[11px] font-bold mb-2 ${isLight ? 'text-gray-600' : 'text-charcoal'}`}>{loc.delivery_to_customer ? 'Your home, hotel or office' : loc.address}</p>
+                  <h4 className={`font-outfit font-black text-lg mb-1 tracking-tight ${isLight ? 'text-gray-900' : 'text-white'}`}>{localizeLocationLabel(loc.label, loc.delivery_to_customer, lang)}</h4>
+                  <p className={`text-[11px] font-bold mb-2 ${isLight ? 'text-gray-600' : 'text-charcoal'}`}>{loc.delivery_to_customer ? h.deliveryWhere : loc.address}</p>
                   <p className={`text-[10px] font-black uppercase tracking-widest ${isLight ? 'text-gray-400' : 'text-white/20'}`}>{loc.note}</p>
 
                   {mapUrl && (
                   <div className={`mt-6 flex items-center gap-2 text-[9px] font-black uppercase tracking-widest group-hover:text-primary/60 transition-colors ${isLight ? 'text-gray-400' : 'text-white/20'}`}>
-                    <span>View on Google Maps</span>
+                    <span>{h.viewOnMaps}</span>
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                     </svg>

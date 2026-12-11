@@ -18,6 +18,7 @@ import { useBookingSubmit } from './booking/useBookingSubmit'
 import { CHOICE, FIELD, FIELD_ERROR, LABEL, PRIMARY_BTN } from './booking/styles'
 import { useSiteLang } from './SiteLang'
 import { shortSiteDate } from '@/lib/i18n/site'
+import { localizeLocationLabel } from '@/lib/i18n/site-home'
 
 interface Props {
   car: Car
@@ -234,7 +235,7 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
             <select id="pickup-location" value={locationIdx} onChange={(e) => setLocationIdx(Number(e.target.value))} className={FIELD}>
               {pickupLocations.map((loc, i) => (
                 <option key={`${loc.label}-${i}`} value={i} className="text-black">
-                  {loc.label} — {loc.fee > 0 ? `+$${loc.fee}` : t.free}
+                  {localizeLocationLabel(loc.label, loc.delivery_to_customer, lang)} — {loc.fee > 0 ? `+$${loc.fee}` : t.free}
                 </option>
               ))}
             </select>

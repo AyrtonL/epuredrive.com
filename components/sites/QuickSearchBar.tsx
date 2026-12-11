@@ -5,6 +5,7 @@ import type { PickupLocation } from '@/lib/supabase/types'
 import DateRangePicker from './DateRangePicker'
 import { useSiteLang } from './SiteLang'
 import { shortSiteDate } from '@/lib/i18n/site'
+import { localizeLocationLabel } from '@/lib/i18n/site-home'
 
 interface Props {
   /** Site path prefix from getSiteBase(): '' on a tenant host, '/sites/[slug]' otherwise */
@@ -124,7 +125,7 @@ export default function QuickSearchBar({
               <select value={location} onChange={e => setLocation(e.target.value)} className={selectCls}>
                 {locations.map(loc => (
                   <option key={loc.label} value={loc.label} className="text-black">
-                    {loc.label} {loc.fee > 0 ? `($${loc.fee})` : `(${t.free})`}
+                    {localizeLocationLabel(loc.label, loc.delivery_to_customer, lang)} {loc.fee > 0 ? `($${loc.fee})` : `(${t.free})`}
                   </option>
                 ))}
               </select>
