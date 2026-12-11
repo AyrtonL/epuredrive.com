@@ -108,7 +108,11 @@ export async function middleware(request: NextRequest) {
     hostname === 'www.epuredrive.com' ||
     hostname.endsWith('.epuredrive.com') ||
     hostname === 'localhost' ||
-    hostname === '127.0.0.1'
+    hostname === '127.0.0.1' ||
+    // This site's own Netlify hosts (deploy previews, branch deploys), so PR
+    // previews render the marketing site instead of a custom-domain 404.
+    hostname === 'epuredrivecom.netlify.app' ||
+    hostname.endsWith('--epuredrivecom.netlify.app')
 
   // Path 2: marketing domain — auto-redirect Spanish browsers from `/` to `/es`.
   // Only fires on the exact root path so shared links to other pages
