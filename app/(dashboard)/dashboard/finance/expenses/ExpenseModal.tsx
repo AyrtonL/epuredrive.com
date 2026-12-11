@@ -184,6 +184,9 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
                     <option value="other" className="bg-[#0d0d0d]">📦 Other</option>
                   </optgroup>
                 </select>
+                {['maintenance', 'repair'].includes(formData.category || 'maintenance') && (
+                  <p className="text-[11px] text-white/45 pt-1">Also shows on the Maintenance page and counts in its total.</p>
+                )}
               </div>
               
               <div className="space-y-1">

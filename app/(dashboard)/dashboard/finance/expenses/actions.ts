@@ -32,6 +32,7 @@ export async function createTransaction(
   if (!isValidReceiptPath(data.receipt_path, tenantId)) return { error: 'Invalid receipt file.' }
   const { error } = await supabase.from('transactions').insert({ ...data, tenant_id: tenantId })
   revalidatePath('/dashboard/finance/expenses')
+  revalidatePath('/dashboard/maintenance')
   return { error: error?.message ?? null }
 }
 
@@ -50,6 +51,7 @@ export async function updateTransaction(
     await removeReceipt(supabase, before.receipt_path)
   }
   revalidatePath('/dashboard/finance/expenses')
+  revalidatePath('/dashboard/maintenance')
   return { error: error?.message ?? null }
 }
 
@@ -69,6 +71,7 @@ export async function deleteTransaction(id: string): Promise<{ error: string | n
   const { error } = await supabase.from('transactions').delete().eq('id', id).eq('tenant_id', tenantId)
   if (!error) await removeReceipt(supabase, row?.receipt_path)
   revalidatePath('/dashboard/finance/expenses')
+  revalidatePath('/dashboard/maintenance')
   return { error: error?.message ?? null }
 }
 
@@ -82,6 +85,7 @@ export async function bulkCreateTransactions(
   const { data: inserted, error } = await supabase.from('transactions').insert(payload).select('id')
   
   revalidatePath('/dashboard/finance/expenses')
+  revalidatePath('/dashboard/maintenance')
   return { count: inserted?.length || 0, error: error?.message ?? null }
 }
 

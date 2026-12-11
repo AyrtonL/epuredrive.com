@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import type { CarService, Car } from '@/lib/supabase/types'
 import { deleteService } from './actions'
 import ServiceModal from './ServiceModal'
@@ -13,14 +14,30 @@ import { formatMoney } from '@/lib/utils/format'
 
 const PAGE_SIZE = 15
 
+/** A maintenance or repair expense logged in Finance and not tied to a service record. */
+export interface MaintenanceExpense {
+  id: string
+  car_id: number | null
+  transaction_date: string | null
+  category: string | null
+  description: string | null
+  amount: number | string | null
+}
+
+type LogRow =
+  | { source: 'service'; key: string; date: string; carId: number | null; s: CarService }
+  | { source: 'expense'; key: string; date: string; carId: number | null; e: MaintenanceExpense }
+
 interface Props {
   services: CarService[]
+  /** Maintenance expenses from Finance, shown in the same log so nothing is logged twice. */
+  expenses?: MaintenanceExpense[]
   /** Every vehicle, retired ones included, so old records keep their names. */
   cars: Car[]
   lang: DashLang
 }
 
-export default function MaintenanceTable({ services, cars, lang }: Props) {
+export default function MaintenanceTable({ services, expenses = [], cars, lang }: Props) {
   const t = MAINTENANCE_TEXT[lang]
   const router = useRouter()
   const toast = useToast()
@@ -35,18 +52,30 @@ export default function MaintenanceTable({ services, cars, lang }: Props) {
     return Object.fromEntries(cars.map((c) => [c.id, `${carDisplayName(c)}`]))
   }, [cars])
 
+  // Services and Finance expenses together, newest first.
+  const rows = useMemo<LogRow[]>(() => {
+    const list: LogRow[] = [
+      ...services.map((s) => ({ source: 'service' as const, key: `s-${s.id}`, date: s.service_date ?? '', carId: s.car_id, s })),
+      ...expenses.map((e) => ({ source: 'expense' as const, key: `e-${e.id}`, date: e.transaction_date ?? '', carId: e.car_id, e })),
+    ]
+    return list.sort((a, b) => b.date.localeCompare(a.date))
+  }, [services, expenses])
+
   const filtered = useMemo(() => {
-    return services.filter((s) => {
-      const q = filter.toLowerCase()
-      return !q || 
-             (s.description ?? '').toLowerCase().includes(q) || 
-             carMap[s.car_id ?? -1]?.toLowerCase().includes(q) ||
-             (s.provider ?? '').toLowerCase().includes(q) ||
-             serviceTypeLabel(s.service_type, lang).toLowerCase().includes(q) ||
-             (s.service_date ?? '').includes(q) ||
-             formatDay(s.service_date, lang).toLowerCase().includes(q)
+    const q = filter.toLowerCase()
+    if (!q) return rows
+    return rows.filter((r) => {
+      const words = r.source === 'service'
+        ? [r.s.description, r.s.provider, serviceTypeLabel(r.s.service_type, lang)]
+        : [r.e.description, t.fromFinance]
+      return (
+        words.some((w) => (w ?? '').toLowerCase().includes(q)) ||
+        carMap[r.carId ?? -1]?.toLowerCase().includes(q) ||
+        r.date.includes(q) ||
+        formatDay(r.date, lang).toLowerCase().includes(q)
+      )
     })
-  }, [services, filter, carMap, lang])
+  }, [rows, filter, carMap, lang, t])
 
   const paginated = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE
@@ -119,10 +148,41 @@ export default function MaintenanceTable({ services, cars, lang }: Props) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.07]">
-                {paginated.map((s) => (
-                  <tr key={s.id} className="hover:bg-white/5 transition-colors">
+                {paginated.map((r) => {
+                  const vehicle = r.carId ? carMap[r.carId] ?? t.car(r.carId) : '—'
+                  if (r.source === 'expense') {
+                    const e = r.e
+                    return (
+                      <tr key={r.key} className="hover:bg-white/5 transition-colors">
+                        <td data-primary className="py-4 pl-6 pr-4 font-semibold text-white tracking-wide">{vehicle}</td>
+                        <td data-badge className="py-4 pr-4">
+                          <span className="px-2.5 py-1 bg-sky-500/15 text-sky-200 rounded-full text-[10px] font-bold uppercase border border-sky-400/25 whitespace-nowrap">
+                            {t.fromFinance}
+                          </span>
+                        </td>
+                        <td data-label={t.colDate} className="py-4 pr-4 text-white/80 font-medium whitespace-nowrap">
+                          {formatDay(e.transaction_date, lang)}
+                        </td>
+                        <td data-label={t.colDescription} className="py-4 pr-4 text-white/70">
+                          <div className="line-clamp-2 max-w-xs">{e.description || '—'}</div>
+                        </td>
+                        <td data-label={t.colNext} className="py-4 pr-4 text-white/40">—</td>
+                        <td data-label={t.colCost} className="py-4 pr-4 text-white font-medium">
+                          {e.amount != null ? formatMoney(Number(e.amount)) : '—'}
+                        </td>
+                        <td data-actions className="py-4 pr-6 text-right">
+                          <Link href="/dashboard/finance/expenses" className="text-white/65 hover:text-white transition-colors text-xs font-semibold">
+                            {t.editInFinance}
+                          </Link>
+                        </td>
+                      </tr>
+                    )
+                  }
+                  const s = r.s
+                  return (
+                  <tr key={r.key} className="hover:bg-white/5 transition-colors">
                     <td data-primary className="py-4 pl-6 pr-4 font-semibold text-white tracking-wide">
-                      {s.car_id ? carMap[s.car_id] ?? t.car(s.car_id) : '—'}
+                      {vehicle}
                     </td>
                     <td data-badge className="py-4 pr-4">
                       <span className="px-2.5 py-1 bg-white/10 text-white/80 rounded-full text-[10px] font-bold uppercase border border-white/5 whitespace-nowrap">
@@ -165,7 +225,8 @@ export default function MaintenanceTable({ services, cars, lang }: Props) {
                       </button>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
