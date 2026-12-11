@@ -177,7 +177,7 @@ export default function CarDetailView({ car, tenantId, slug, paymentsEnabled, pa
 
         {/* Booking box: beside the photos on large screens, after the details on phones */}
         {withBooking && (
-          <div id="book" className="px-4 lg:px-0 lg:sticky lg:top-28 scroll-mt-24">
+          <div id="book" className="px-4 lg:px-0 scroll-mt-24">
             <BookingWidget
               car={car}
               tenantId={tenantId}
