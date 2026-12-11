@@ -2,11 +2,11 @@
 
 import { redirect } from 'next/navigation'
 import { requireTenantId } from '@/lib/supabase/dashboard-auth'
-import { getStripe } from '@/lib/stripe'
+import { getStripe, stripeEnv } from '@/lib/stripe'
 
 const PRICE_MAP: Record<string, string | undefined> = {
-  pro: process.env.STRIPE_PRICE_PRO,
-  max: process.env.STRIPE_PRICE_MAX,
+  pro: stripeEnv.pricePro,
+  max: stripeEnv.priceMax,
 }
 
 export async function createCheckoutSession(planName: string): Promise<{ error: string | null }> {

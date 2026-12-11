@@ -1,8 +1,27 @@
 /** Keep in sync with middleware.ts. Netlify purges its CDN cache on every deploy. */
 const MARKETING_CDN_CACHE = 'public, s-maxage=3600, stale-while-revalidate=86400, durable'
 
+/**
+ * Netlify sets CONTEXT at build time: 'production' for epuredrive.com,
+ * 'deploy-preview' for pull requests and 'branch-deploy' for branches such as
+ * `staging`. Everything that isn't production runs Stripe in test mode (see
+ * lib/stripe/index.ts) and links back to its own address instead of
+ * epuredrive.com, so a test checkout returns to the test site.
+ */
+const netlifyContext = process.env.CONTEXT
+const isNetlifyNonProduction = Boolean(netlifyContext) && netlifyContext !== 'production'
+const buildEnv = {}
+if (isNetlifyNonProduction) {
+  buildEnv.STRIPE_TEST_MODE = '1'
+  if (process.env.DEPLOY_PRIME_URL) {
+    process.env.NEXT_PUBLIC_APP_URL = process.env.DEPLOY_PRIME_URL
+    buildEnv.NEXT_PUBLIC_APP_URL = process.env.DEPLOY_PRIME_URL
+  }
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: buildEnv,
   experimental: {
     // Car image uploads go through a Server Action (uploadCarImage). The
     // default Server Action body limit is 1MB, which silently rejects most

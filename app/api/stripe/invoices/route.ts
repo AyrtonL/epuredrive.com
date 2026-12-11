@@ -5,6 +5,7 @@
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { stripeEnv } from '@/lib/stripe'
 
 export async function GET() {
   const supabase = createClient()
@@ -34,7 +35,7 @@ export async function GET() {
     return NextResponse.json({ invoices: [] })
   }
 
-  const secretKey = process.env.STRIPE_SECRET_KEY
+  const secretKey = stripeEnv.secretKey
   if (!secretKey) {
     return NextResponse.json({ error: 'Stripe not configured' }, { status: 500 })
   }
