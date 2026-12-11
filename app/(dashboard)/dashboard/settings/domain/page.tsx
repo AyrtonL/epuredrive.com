@@ -3,6 +3,7 @@ import { isFeatureEnabled } from '@/lib/supabase/feature-flags'
 import { getEffectivePlan, isPlanAtLeast } from '@/lib/plan/effective-plan'
 import PageHeader from '@/components/dashboard/PageHeader'
 import DomainSettings from './DomainSettings'
+import { getDashLang } from '@/lib/i18n/dashboard-server'
 
 /** Minimum plan required for a tenant to configure a custom domain. */
 const CUSTOM_DOMAIN_MIN_PLAN = 'pro'
@@ -20,10 +21,15 @@ export default async function DomainPage() {
   const effectivePlan = getEffectivePlan(tenant)
   const customDomainsEnabled = flagEnabled && isPlanAtLeast(effectivePlan, CUSTOM_DOMAIN_MIN_PLAN)
 
+  const lang = getDashLang()
+
   return (
     <div className="max-w-4xl mx-auto space-y-10 animate-fade-in pb-32">
-      <PageHeader title="Custom Domain" description="Configure your public-facing fleet URL and custom domain." />
-      <DomainSettings tenant={tenant} customDomainsEnabled={customDomainsEnabled} />
+      <PageHeader
+        title={lang === 'es' ? 'Dominio propio' : 'Custom Domain'}
+        description={lang === 'es' ? 'La dirección donde los clientes ven tu sitio de reservas.' : 'The address where customers see your booking site.'}
+      />
+      <DomainSettings tenant={tenant} customDomainsEnabled={customDomainsEnabled} lang={lang} />
     </div>
   )
 }

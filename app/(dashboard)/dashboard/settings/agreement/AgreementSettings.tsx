@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useTransition, useRef } from 'react'
-import { saveAgreementSettings, uploadAgreementTemplate } from './actions'
+import { useState, useTransition } from 'react'
+import { saveAgreementSettings } from './actions'
 import AgreementPreviewModal from './AgreementPreviewModal'
+import type { DashLang } from '@/lib/i18n/dashboard'
 
 interface Props {
   tenant: {
@@ -14,22 +15,91 @@ interface Props {
     company_address?: string | null
     company_phone?: string | null
     agreement_clauses?: string | null
-    agreement_template_url?: string | null
   } | null
+  lang?: DashLang
 }
 
-export default function AgreementSettings({ tenant }: Props) {
+const TEXT = {
+  en: {
+    guideTitle: 'How the rental agreement works',
+    guideIntro:
+      'Every account comes with a ready-to-sign rental agreement (21 standard clauses under Florida law). You do not need to upload anything: fill in your details below, add your own rules if you want, and send it from each booking.',
+    steps: [
+      ['Fill in your details', 'Add your company address and phone. They go at the top of every agreement.'],
+      ['Add your own rules (optional)', 'Deposit, miles per day, smoking, pets, tolls. They go after the standard clauses.'],
+      ['Send it from the booking', 'Open the booking in Bookings and press Send Agreement in the Agreement part. The customer needs an email on the booking.'],
+      ['The customer signs on their phone', 'They get an email with a link, add their license and insurance, and sign with their finger. The signed PDF is saved in the booking.'],
+      ['Close it out on return', 'When the car comes back, close the agreement from the booking. The customer gets the final copy by email.'],
+    ],
+    preview: 'See the agreement',
+    previewHint: 'Shows it with your details, as the customer will see it.',
+    floridaNote:
+      'The standard clauses follow Florida law. If you rent in another state, check them with a lawyer and add what changes in your own rules.',
+    companyTitle: 'Your company details',
+    companyHint: 'Shown at the top of every agreement.',
+    address: 'Company address',
+    addressPlaceholder: 'e.g. 123 Main St\nMiami, Florida 33101',
+    phone: 'Company phone',
+    phonePlaceholder: 'e.g. (786) 555-0100',
+    clausesTitle: 'Your own rules',
+    clausesHint:
+      'Added after the standard clauses in every agreement. Use it for your deposit, mileage, tolls, smoking, pets or anything specific to your business.',
+    clauses: 'Extra clauses',
+    clausesPlaceholder:
+      'e.g.\n22. SECURITY DEPOSIT. A $500 deposit is held on your card and released within 5 business days after return.\n23. MILEAGE. 200 miles per day are included. Extra miles cost $0.25 each.',
+    clausesFormat: 'Plain text. One clause per line or paragraph.',
+    ownTitle: 'Have your own contract?',
+    ownBody:
+      'For now every account uses the standard agreement plus your own rules above. If you need your exact contract, write to support and we will look at it with you.',
+    saved: 'Agreement saved.',
+    saving: 'Saving…',
+    save: 'Save',
+  },
+  es: {
+    guideTitle: 'Cómo funciona el contrato de alquiler',
+    guideIntro:
+      'Cada cuenta ya trae un contrato de alquiler listo para firmar (21 cláusulas estándar bajo la ley de Florida). No tienes que subir nada: completa tus datos abajo, agrega tus propias reglas si quieres, y envíalo desde cada reserva.',
+    steps: [
+      ['Completa tus datos', 'Agrega la dirección y el teléfono de tu empresa. Van arriba en cada contrato.'],
+      ['Agrega tus reglas (opcional)', 'Depósito, millas por día, fumar, mascotas, peajes. Van después de las cláusulas estándar.'],
+      ['Envíalo desde la reserva', 'Abre la reserva en Reservas y toca Send Agreement en la parte del contrato. La reserva necesita el email del cliente.'],
+      ['El cliente firma en su celular', 'Le llega un email con un enlace, carga su licencia y su seguro, y firma con el dedo. El PDF firmado queda guardado en la reserva.'],
+      ['Ciérralo cuando devuelve el auto', 'Cuando vuelve el auto, cierra el contrato desde la reserva. El cliente recibe la copia final por email.'],
+    ],
+    preview: 'Ver el contrato',
+    previewHint: 'Lo muestra con tus datos, como lo verá el cliente.',
+    floridaNote:
+      'Las cláusulas estándar siguen la ley de Florida. Si alquilas en otro estado, revísalas con un abogado y agrega lo que cambie en tus propias reglas.',
+    companyTitle: 'Datos de tu empresa',
+    companyHint: 'Se muestran arriba en cada contrato.',
+    address: 'Dirección de la empresa',
+    addressPlaceholder: 'Ej.: 123 Main St\nMiami, Florida 33101',
+    phone: 'Teléfono de la empresa',
+    phonePlaceholder: 'Ej.: (786) 555-0100',
+    clausesTitle: 'Tus propias reglas',
+    clausesHint:
+      'Se agregan después de las cláusulas estándar en cada contrato. Úsalo para el depósito, las millas, los peajes, fumar, mascotas o lo que sea propio de tu negocio.',
+    clauses: 'Cláusulas adicionales',
+    clausesPlaceholder:
+      'Ej.:\n22. DEPÓSITO. Se retienen $500 en tu tarjeta y se liberan dentro de 5 días hábiles después de la devolución.\n23. MILLAS. Incluye 200 millas por día. Cada milla extra cuesta $0.25.',
+    clausesFormat: 'Texto simple. Una cláusula por línea o párrafo.',
+    ownTitle: '¿Tienes tu propio contrato?',
+    ownBody:
+      'Por ahora todas las cuentas usan el contrato estándar más tus propias reglas de arriba. Si necesitas tu contrato exacto, escríbenos a soporte y lo vemos contigo.',
+    saved: 'Contrato guardado.',
+    saving: 'Guardando…',
+    save: 'Guardar',
+  },
+}
+
+export default function AgreementSettings({ tenant, lang = 'en' }: Props) {
+  const t = TEXT[lang]
   const [isPending, startTransition] = useTransition()
   const [msg, setMsg] = useState('')
   const [companyAddress, setCompanyAddress] = useState(tenant?.company_address || '')
   const [companyPhone, setCompanyPhone] = useState(tenant?.company_phone || '')
   const [clauses, setClauses] = useState(tenant?.agreement_clauses || '')
-  const [templateUrl, setTemplateUrl] = useState(tenant?.agreement_template_url || '')
-  const [uploading, setUploading] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
-  const fileRef = useRef<HTMLInputElement>(null)
-
-  const isMax = tenant?.plan === 'max' || tenant?.plan === 'enterprise'
 
   const inputCls = 'w-full bg-white/5 border border-white/5 rounded-2xl py-3 px-4 text-sm focus:ring-1 focus:ring-white/20 text-white outline-none transition-all'
   const labelCls = 'text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1'
@@ -44,12 +114,46 @@ export default function AgreementSettings({ tenant }: Props) {
         agreement_clauses: clauses.trim() || null,
       })
       if (result.error) setMsg('Error: ' + result.error)
-      else setMsg('Agreement settings saved.')
+      else setMsg(t.saved)
     })
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
+      {/* How it works */}
+      <div className="glass border border-white/10 rounded-3xl p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div className="max-w-xl">
+            <h3 className="text-white font-bold text-base">{t.guideTitle}</h3>
+            <p className="text-white/50 text-sm mt-1.5 leading-relaxed">{t.guideIntro}</p>
+          </div>
+          <div className="shrink-0">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="w-full sm:w-auto bg-white text-black hover:bg-white/90 px-5 py-2.5 rounded-xl text-sm font-bold transition-all"
+            >
+              {t.preview}
+            </button>
+            <p className="text-[11px] text-white/35 mt-1.5 sm:max-w-[12rem]">{t.previewHint}</p>
+          </div>
+        </div>
+        <ol className="space-y-3">
+          {t.steps.map(([title, body], i) => (
+            <li key={title} className="flex gap-3">
+              <span className="w-6 h-6 rounded-full bg-white/10 text-white/80 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                {i + 1}
+              </span>
+              <div>
+                <div className="text-white text-sm font-semibold">{title}</div>
+                <div className="text-white/45 text-sm leading-relaxed">{body}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="text-xs text-amber-300/80 bg-amber-500/[0.06] border border-amber-500/15 rounded-xl px-4 py-3">{t.floridaNote}</p>
+      </div>
+
       {msg && (
         <div className={`p-3 rounded-xl text-sm border ${msg.startsWith('Error') ? 'bg-red-500/20 text-red-300 border-red-500/30' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'}`}>
           {msg}
@@ -58,27 +162,29 @@ export default function AgreementSettings({ tenant }: Props) {
 
       {/* Company Info */}
       <div className="glass border border-white/10 rounded-3xl p-6 space-y-5">
-        <h3 className="text-white font-bold text-sm uppercase tracking-widest opacity-50">Company Information</h3>
-        <p className="text-white/30 text-xs">Shown in the header of every rental agreement sent to customers.</p>
+        <div>
+          <h3 className="text-white font-bold text-sm uppercase tracking-widest opacity-50">{t.companyTitle}</h3>
+          <p className="text-white/30 text-xs mt-1">{t.companyHint}</p>
+        </div>
 
         <div className="space-y-1">
-          <label className={labelCls}>Company Address</label>
+          <label className={labelCls}>{t.address}</label>
           <textarea
             value={companyAddress}
             onChange={e => setCompanyAddress(e.target.value)}
-            placeholder={'e.g. 123 Main St\nMiami, Florida 33101'}
+            placeholder={t.addressPlaceholder}
             rows={3}
             className={`${inputCls} resize-none`}
           />
         </div>
 
         <div className="space-y-1">
-          <label className={labelCls}>Company Phone</label>
+          <label className={labelCls}>{t.phone}</label>
           <input
             type="text"
             value={companyPhone}
             onChange={e => setCompanyPhone(e.target.value)}
-            placeholder="e.g. (786) 209-6770"
+            placeholder={t.phonePlaceholder}
             className={inputCls}
           />
         </div>
@@ -86,125 +192,43 @@ export default function AgreementSettings({ tenant }: Props) {
 
       {/* Custom Clauses */}
       <div className="glass border border-white/10 rounded-3xl p-6 space-y-5">
-        <h3 className="text-white font-bold text-sm uppercase tracking-widest opacity-50">Additional Clauses</h3>
-        <p className="text-white/30 text-xs">
-          These clauses are appended after the standard terms in every agreement. Use this to add state-specific rules, mileage policies, damage deposits, etc.
-        </p>
+        <div>
+          <h3 className="text-white font-bold text-sm uppercase tracking-widest opacity-50">{t.clausesTitle}</h3>
+          <p className="text-white/30 text-xs mt-1">{t.clausesHint}</p>
+        </div>
         <div className="space-y-1">
-          <label className={labelCls}>Custom Terms</label>
+          <label className={labelCls}>{t.clauses}</label>
           <textarea
             value={clauses}
             onChange={e => setClauses(e.target.value)}
-            placeholder={'e.g.\n11. SECURITY DEPOSIT. A security deposit of $500 is required and will be released within 5 business days of vehicle return.\n12. MILEAGE. This rental includes 200 miles per day. Overage is billed at $0.25/mile.'}
+            placeholder={t.clausesPlaceholder}
             rows={8}
             className={`${inputCls} resize-none font-mono text-xs`}
           />
-          <p className="text-[10px] text-white/20 pl-1">Plain text. Each clause on its own line or paragraph.</p>
+          <p className="text-[10px] text-white/20 pl-1">{t.clausesFormat}</p>
         </div>
       </div>
 
-      {/* Max Plan: Custom Template */}
-      <div className={`glass border rounded-3xl p-6 space-y-5 ${isMax ? 'border-white/10' : 'border-white/5 opacity-60'}`}>
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-white font-bold text-sm uppercase tracking-widest opacity-50">Custom Agreement Template</h3>
-            <p className="text-white/30 text-xs mt-1">
-              Upload your own HTML agreement template. Use placeholders like <code className="text-white/50">{'{{customer_name}}'}</code>, <code className="text-white/50">{'{{car_model}}'}</code>, <code className="text-white/50">{'{{pickup_date}}'}</code>.
-            </p>
-          </div>
-          {!isMax && (
-            <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 bg-amber-400/10 border border-amber-400/20 px-3 py-1 rounded-full">Max Plan</span>
-          )}
-        </div>
-
-        {isMax ? (
-          <div className="space-y-3">
-            {templateUrl && (
-              <div className="flex items-center gap-3 bg-white/5 rounded-xl p-3">
-                <svg className="w-4 h-4 text-emerald-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <a href={templateUrl} target="_blank" rel="noopener" className="text-xs text-white/60 hover:text-white truncate flex-1">
-                  {templateUrl.split('/').pop()}
-                </a>
-                <button type="button" onClick={() => setTemplateUrl('')} className="text-red-400 hover:text-red-300 text-xs">Remove</button>
-              </div>
-            )}
-            <div className="flex items-center gap-3">
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".html,.htm"
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0]
-                  if (!file) return
-                  setUploading(true)
-                  setMsg('')
-                  const fd = new FormData()
-                  fd.append('file', file)
-                  const result = await uploadAgreementTemplate(fd)
-                  if (result.url) setTemplateUrl(result.url)
-                  else if (result.error) setMsg('Error: ' + result.error)
-                  setUploading(false)
-                  if (fileRef.current) fileRef.current.value = ''
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                disabled={uploading}
-                className="bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 text-xs font-bold px-4 py-2 rounded-xl transition-all disabled:opacity-50"
-              >
-                {uploading ? 'Uploading...' : templateUrl ? 'Replace Template' : 'Upload HTML Template'}
-              </button>
-              <p className="text-[10px] text-white/20">.html file — Max 500KB</p>
-            </div>
-
-            {/* Placeholder reference */}
-            <div className="bg-white/[0.02] border border-white/5 rounded-xl p-4 space-y-2">
-              <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">Available Placeholders</p>
-              <div className="grid grid-cols-2 gap-1 text-[11px] text-white/40 font-mono">
-                {[
-                  '{{customer_name}}', '{{customer_email}}', '{{customer_phone}}',
-                  '{{customer_address}}', '{{customer_zip}}',
-                  '{{car_make}}', '{{car_model}}', '{{car_year}}', '{{car_vin}}',
-                  '{{pickup_date}}', '{{pickup_time}}', '{{return_date}}', '{{return_time}}',
-                  '{{pickup_location}}', '{{total_amount}}', '{{agreement_number}}',
-                  '{{tenant_name}}', '{{tenant_address}}', '{{tenant_phone}}',
-                  '{{license_number}}', '{{license_state}}', '{{license_expiration_date}}',
-                  '{{insurance_provider}}', '{{insurance_policy_number}}', '{{insurance_expiration_date}}',
-                ].map(p => (
-                  <span key={p} className="truncate">{p}</span>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <p className="text-white/20 text-sm">
-            Upgrade to the Max plan to upload a fully custom agreement template.
-          </p>
-        )}
+      {/* Own contract */}
+      <div className="border border-white/[0.06] rounded-3xl p-6">
+        <h3 className="text-white/80 font-bold text-sm">{t.ownTitle}</h3>
+        <p className="text-white/40 text-sm mt-1 leading-relaxed">{t.ownBody}</p>
       </div>
 
-      <div className="flex justify-end gap-3">
+      <div className="flex flex-col-reverse sm:flex-row justify-end gap-3">
         <button
           type="button"
           onClick={() => setPreviewOpen(true)}
-          className="bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 hover:text-white px-8 py-4 rounded-2xl text-xs font-black uppercase tracking-[0.2em] transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2"
+          className="bg-white/5 hover:bg-white/10 border border-white/10 text-white/80 hover:text-white px-6 py-3.5 rounded-2xl text-sm font-bold transition-all"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-          </svg>
-          Preview
+          {t.preview}
         </button>
         <button
           type="submit"
           disabled={isPending}
-          className="bg-white text-black hover:bg-white/90 px-10 py-4 rounded-2xl text-xs font-black uppercase tracking-[0.2em] shadow-xl shadow-white/5 transition-all disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
+          className="bg-white text-black hover:bg-white/90 px-8 py-3.5 rounded-2xl text-sm font-bold shadow-xl shadow-white/5 transition-all disabled:opacity-50"
         >
-          {isPending ? 'Saving...' : 'Save Agreement Settings'}
+          {isPending ? t.saving : t.save}
         </button>
       </div>
 

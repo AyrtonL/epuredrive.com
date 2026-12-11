@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react'
 import Image from 'next/image'
 import { uploadLogo } from './actions'
+import type { GeneralText } from '@/lib/i18n/settings-general'
 
 interface Props {
   tenant: {
@@ -28,6 +29,7 @@ interface Props {
   siteTheme: 'dark' | 'light'
   setSiteTheme: (v: 'dark' | 'light') => void
   setMsg: (v: string) => void
+  t: GeneralText
 }
 
 const inputCls = 'w-full bg-white/5 border border-white/5 rounded-2xl py-3 px-4 text-sm focus:ring-1 focus:ring-white/20 text-white outline-none transition-all'
@@ -36,7 +38,7 @@ const labelCls = 'text-[11px] font-bold text-white/50 uppercase tracking-widest 
 export default function BrandTab({
   tenant, brandName, setBrandName, slug, setSlug,
   logoUrl, setLogoUrl, primary, setPrimary, accent, setAccent,
-  siteTheme, setSiteTheme, setMsg,
+  siteTheme, setSiteTheme, setMsg, t,
 }: Props) {
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const logoInputRef = useRef<HTMLInputElement>(null)
@@ -48,7 +50,7 @@ export default function BrandTab({
     <div className="space-y-8">
       {/* Live Preview */}
       <div className="glass border border-white/10 rounded-3xl p-6">
-        <h3 className="text-white font-bold text-sm mb-4 uppercase tracking-widest opacity-50">Live Preview</h3>
+        <h3 className="text-white font-bold text-sm mb-4 uppercase tracking-widest opacity-50">{t.livePreview}</h3>
         <div className="flex items-center gap-5">
           <div className="w-16 h-16 rounded-2xl border border-white/10 flex-shrink-0 overflow-hidden" style={{ background: previewGradient }}>
             {logoUrl && (
@@ -56,9 +58,9 @@ export default function BrandTab({
             )}
           </div>
           <div>
-            <div className="text-white font-bold text-xl">{brandName || 'Your Brand'}</div>
+            <div className="text-white font-bold text-xl">{brandName || t.yourBrand}</div>
             <div className="text-white/40 text-sm mt-1">
-              Plan: <span className="capitalize font-semibold text-white/60">{tenant?.plan || 'free'}</span>
+              {t.plan}: <span className="capitalize font-semibold text-white/60">{tenant?.plan || 'free'}</span>
             </div>
             {publicUrl && (
               <a href={publicUrl} target="_blank" rel="noopener" className="text-white/30 text-xs hover:text-white transition-colors mt-1 block">
@@ -71,33 +73,34 @@ export default function BrandTab({
 
       {/* Brand Identity */}
       <div className="glass border border-white/10 rounded-3xl p-6 space-y-5">
-        <h3 className="text-white font-bold text-sm uppercase tracking-widest opacity-50">Brand Identity</h3>
+        <h3 className="text-white font-bold text-sm uppercase tracking-widest opacity-50">{t.brandIdentity}</h3>
 
         <div className="grid md:grid-cols-2 gap-6">
           <div className="space-y-1">
-            <label className={labelCls}>Brand Name</label>
+            <label className={labelCls}>{t.brandName}</label>
             <input type="text" value={brandName} onChange={e => setBrandName(e.target.value)}
-              placeholder={tenant?.name || 'Your company name'} className={inputCls} />
+              placeholder={tenant?.name || t.brandNamePlaceholder} className={inputCls} />
           </div>
           <div className="space-y-1">
-            <label className={labelCls}>Custom Domain (Slug)</label>
+            <label className={labelCls}>{t.siteAddress}</label>
             <div className="relative">
               <input type="text" value={slug} onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
                 placeholder="your-brand" className={`${inputCls} pr-32`} />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-white/20 uppercase">.epuredrive.com</span>
             </div>
+            <p className="text-[11px] text-white/35 pl-1">{t.siteAddressHint}</p>
           </div>
         </div>
 
         {/* Logo */}
         <div className="space-y-2">
-          <label className={labelCls}>Logo</label>
+          <label className={labelCls}>{t.logo}</label>
           <div className="flex items-center gap-4">
             {logoUrl ? (
               <div className="relative group">
                 <Image src={logoUrl} alt="Logo" width={64} height={64} className="w-16 h-16 object-contain rounded-xl border border-white/10 bg-white/5 p-1" />
-                <button type="button" onClick={() => setLogoUrl('')}
-                  className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <button type="button" onClick={() => setLogoUrl('')} aria-label={t.removeLogo} title={t.removeLogo}
+                  className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full text-xs flex items-center justify-center md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                   x
                 </button>
               </div>
@@ -124,9 +127,9 @@ export default function BrandTab({
                 }} />
               <button type="button" onClick={() => logoInputRef.current?.click()} disabled={uploadingLogo}
                 className="bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 text-xs font-bold px-4 py-2 rounded-xl transition-all disabled:opacity-50">
-                {uploadingLogo ? 'Uploading...' : 'Upload Logo'}
+                {uploadingLogo ? t.uploading : t.uploadLogo}
               </button>
-              <p className="text-[10px] text-white/20 mt-1">PNG, JPEG, SVG, WebP — Max 5MB</p>
+              <p className="text-[10px] text-white/20 mt-1">{t.logoHint}</p>
             </div>
           </div>
         </div>
@@ -134,7 +137,7 @@ export default function BrandTab({
         {/* Colors */}
         <div className="grid grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className={labelCls}>Primary Color</label>
+            <label className={labelCls}>{t.primaryColor}</label>
             <div className="flex items-center gap-4 bg-white/5 border border-white/5 p-2 rounded-2xl">
               <input type="color" value={primary} onChange={e => setPrimary(e.target.value)}
                 className="w-10 h-10 bg-transparent border-none cursor-pointer rounded-xl" />
@@ -142,7 +145,7 @@ export default function BrandTab({
             </div>
           </div>
           <div className="space-y-2">
-            <label className={labelCls}>Accent Color</label>
+            <label className={labelCls}>{t.accentColor}</label>
             <div className="flex items-center gap-4 bg-white/5 border border-white/5 p-2 rounded-2xl">
               <input type="color" value={accent} onChange={e => setAccent(e.target.value)}
                 className="w-10 h-10 bg-transparent border-none cursor-pointer rounded-xl" />
@@ -153,7 +156,7 @@ export default function BrandTab({
 
         {/* Site Theme */}
         <div className="space-y-2">
-          <label className={labelCls}>Site Theme</label>
+          <label className={labelCls}>{t.siteTheme}</label>
           <div className="grid grid-cols-2 gap-4">
             <button
               type="button"
@@ -170,7 +173,7 @@ export default function BrandTab({
                   <div className="w-4 h-1.5 rounded bg-white/30" />
                 </div>
               </div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/70">Dark</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-white/70">{t.dark}</span>
               {siteTheme === 'dark' && (
                 <div className="absolute top-2 right-2 w-5 h-5 bg-white rounded-full flex items-center justify-center">
                   <svg className="w-3 h-3 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
@@ -194,7 +197,7 @@ export default function BrandTab({
                   <div className="w-4 h-1.5 rounded bg-gray-300" />
                 </div>
               </div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/70">Light</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-white/70">{t.light}</span>
               {siteTheme === 'light' && (
                 <div className="absolute top-2 right-2 w-5 h-5 bg-white rounded-full flex items-center justify-center">
                   <svg className="w-3 h-3 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">

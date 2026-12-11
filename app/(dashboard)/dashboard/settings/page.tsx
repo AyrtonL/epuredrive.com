@@ -1,6 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
 import PageHeader from '@/components/dashboard/PageHeader'
 import BrandSettings from './BrandSettings'
+import LanguageSetting from '@/components/dashboard/LanguageSetting'
+import { getDashLang } from '@/lib/i18n/dashboard-server'
+import { GENERAL_TEXT } from '@/lib/i18n/settings-general'
 
 export default async function SettingsPage() {
   const supabase = createClient()
@@ -45,10 +48,14 @@ export default async function SettingsPage() {
     )
   }
 
+  const lang = getDashLang()
+  const t = GENERAL_TEXT[lang]
+
   return (
-    <div className="max-w-4xl mx-auto space-y-12 animate-fade-in pb-32">
-      <PageHeader title="Settings" description="Manage your brand identity and financial configuration." />
-      <BrandSettings tenant={tenant} />
+    <div className="max-w-4xl mx-auto space-y-8 animate-fade-in pb-32">
+      <PageHeader title={t.pageTitle} description={t.pageDescription} />
+      <LanguageSetting lang={lang} t={t} />
+      <BrandSettings tenant={tenant} t={t} />
     </div>
   )
 }

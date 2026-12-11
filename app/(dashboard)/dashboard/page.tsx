@@ -32,7 +32,6 @@ const TEXT = {
     search: 'Search bookings',
     searchPlaceholder: 'Search bookings, customers, vehicles...',
     viewSite: 'View Site',
-    newBooking: '+ New booking',
     unknown: 'Unknown',
     unassigned: 'Unassigned',
     car: (id: number) => `Car #${id}`,
@@ -71,7 +70,6 @@ const TEXT = {
     search: 'Buscar reservas',
     searchPlaceholder: 'Buscar reservas, clientes, autos...',
     viewSite: 'Ver mi página',
-    newBooking: '+ Nueva reserva',
     unknown: 'Sin nombre',
     unassigned: 'Sin asignar',
     car: (id: number) => `Auto #${id}`,
@@ -357,12 +355,6 @@ export default async function DashboardPage() {
               {t.viewSite}
             </Link>
           )}
-          <Link
-            href="/dashboard/bookings?new=1"
-            className="flex-1 md:flex-none text-center bg-white text-black px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-white/90 transition-all shrink-0"
-          >
-            {t.newBooking}
-          </Link>
         </div>
       </div>
 
