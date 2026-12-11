@@ -176,3 +176,19 @@ describe('pickupCountdown', () => {
     expect(pickupCountdown('2026-10-13', today)).toEqual({ label: '2 days late', tone: 'late', daysAway: -2 })
   })
 })
+
+describe('Spanish labels', () => {
+  it('formats date ranges the Spanish way', () => {
+    expect(formatDateRange('2026-10-09', '2026-10-13', '2026-10-12', 'es')).toBe('9 – 13 oct')
+    expect(formatDateRange('2026-09-24', '2026-10-02', '2026-10-12', 'es')).toBe('24 sep – 2 oct')
+    expect(formatDateRange('2026-12-27', '2027-01-03', '2026-10-12', 'es')).toBe('27 dic – 3 ene 2027')
+    expect(formatDateRange('2026-10-09', null, '2026-10-12', 'es')).toBe('9 oct – abierta')
+  })
+
+  it('words countdowns and progress in Spanish', () => {
+    expect(pickupCountdown('2026-10-12', '2026-10-12', 'es').label).toBe('Hoy')
+    expect(pickupCountdown('2026-10-15', '2026-10-12', 'es').label).toBe('En 3 días')
+    expect(pickupCountdown('2026-10-11', '2026-10-12', 'es').label).toBe('1 día de atraso')
+    expect(rentalProgress('2026-10-01', '2026-10-13', '2026-10-12', 'es').label).toBe('Vuelve mañana')
+  })
+})

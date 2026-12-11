@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useMemo } from 'react'
+import { useState, useTransition, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Reservation, Car, RentalExtra } from '@/lib/supabase/types'
 import { updateReservation, deleteReservation, bulkUpdateReservations } from './actions'
@@ -43,9 +43,11 @@ interface Props {
   /** Long rentals ending soon without a next period (see lib/booking/renewal). */
   renewalsDue?: Reservation[]
   today: string
+  /** Open the new-booking form right away (the "New booking" button links here with ?new=1). */
+  startNew?: boolean
 }
 
-export default function BookingsTable({ reservations, cars, rentalExtras, chargePerLevel, cardSurchargeRate, initialQuery = '', renewalsDue = [], today }: Props) {
+export default function BookingsTable({ reservations, cars, rentalExtras, chargePerLevel, cardSurchargeRate, initialQuery = '', renewalsDue = [], today, startNew = false }: Props) {
   const router = useRouter()
   const [filter, setFilter] = useState(initialQuery)
   const [statusFilter, setStatusFilter] = useState('')
@@ -139,6 +141,17 @@ export default function BookingsTable({ reservations, cars, rentalExtras, charge
     setRenewingRes(null)
     setModalOpen(true)
   }
+
+  // Opened from a "New booking" button elsewhere: show the form once, then
+  // drop ?new=1 so a refresh doesn't open it again.
+  useEffect(() => {
+    if (!startNew) return
+    openNew()
+    const url = new URL(window.location.href)
+    url.searchParams.delete('new')
+    window.history.replaceState(null, '', url.pathname + url.search)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startNew])
 
   function openEdit(r: Reservation) {
     setEditingRes(r)

@@ -40,7 +40,7 @@ export default function HelpButton({ plan }: Props) {
       {open && (
         <div
           ref={panelRef}
-          className="fixed bottom-24 right-6 z-50 w-72 glass border border-white/10 rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden animate-fade-in"
+          className="fixed bottom-[9.5rem] md:bottom-24 right-4 md:right-6 z-50 w-72 glass border border-white/10 rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] overflow-hidden animate-fade-in"
         >
           {/* Header */}
           <div className="px-5 py-4 border-b border-white/[0.06] bg-white/[0.03]">
@@ -159,7 +159,7 @@ export default function HelpButton({ plan }: Props) {
         ref={buttonRef}
         onClick={() => setOpen((v) => !v)}
         aria-label="Help & Support"
-        className={`fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full flex items-center justify-center shadow-[0_4px_24px_rgba(0,0,0,0.5)] transition-all duration-200 border ${
+        className={`fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 md:right-6 z-50 w-12 h-12 rounded-full flex items-center justify-center shadow-[0_4px_24px_rgba(0,0,0,0.5)] transition-all duration-200 border ${
           open
             ? 'bg-white text-black border-white/80 scale-95'
             : 'bg-white/10 hover:bg-white/20 text-white border-white/10 hover:border-white/20 backdrop-blur-xl'
