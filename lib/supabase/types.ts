@@ -235,6 +235,12 @@ export interface ConsignmentOwner {
   default_expense_percentage?: number | null
   notes: string | null
   created_at?: string | null
+  /** Owner portal turned on by the operator. */
+  portal_enabled?: boolean | null
+  /** Bumped to make a new portal link; older links stop working. */
+  portal_version?: number | null
+  /** Show the owner the expense lines behind their share. */
+  portal_show_expenses?: boolean | null
 }
 
 export interface Consignment {

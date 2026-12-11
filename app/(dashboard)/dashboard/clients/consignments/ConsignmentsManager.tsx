@@ -7,6 +7,7 @@ import { deleteOwner, deleteConsignment } from './actions'
 import { groupOwnerPayouts } from '@/lib/consignments/payouts'
 import OwnerModal from './OwnerModal'
 import ConsignmentModal from './ConsignmentModal'
+import PortalModal from './PortalModal'
 import DatePicker from '@/components/ui/DatePicker'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
@@ -17,6 +18,10 @@ interface Props {
   cars: Car[]
   reservations: Reservation[]
   expenses: Transaction[]
+  /** Owner portal links by owner id, for owners whose portal is on. */
+  portalLinks: Record<string, string>
+  /** Whether the plan includes the owner portal. */
+  portalAllowed: boolean
 }
 
 const money = (n: number) => formatMoney(n, { cents: false })
@@ -24,7 +29,7 @@ const money = (n: number) => formatMoney(n, { cents: false })
 const signedMoney = (n: number) => (n < 0 ? `-${money(-n)}` : money(n))
 const pctNum = (v: unknown): number | null => (v == null || v === '' ? null : Number(v))
 
-export default function ConsignmentsManager({ owners, consignments, cars, reservations, expenses }: Props) {
+export default function ConsignmentsManager({ owners, consignments, cars, reservations, expenses, portalLinks, portalAllowed }: Props) {
   const router = useRouter()
   const [, startTransition] = useTransition()
   const [fromDate, setFromDate] = useState('')
@@ -38,6 +43,8 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
   const [carDefaultPct, setCarDefaultPct] = useState<number | null>(70)
   const [carDefaultExpPct, setCarDefaultExpPct] = useState<number | null>(null)
   const [editingCar, setEditingCar] = useState<Consignment | null>(null)
+
+  const [portalOwner, setPortalOwner] = useState<ConsignmentOwner | null>(null)
 
   const carMap = useMemo(
     () => Object.fromEntries(cars.map(c => [c.id, `${carDisplayName(c)}`])),
@@ -122,6 +129,11 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
                   </div>
                 </div>
                 <div className="flex gap-2 shrink-0">
+                  <button onClick={() => setPortalOwner(g.owner)}
+                    title="Private page where this owner sees their earnings"
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${g.owner.portal_enabled ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25' : 'bg-white/10 hover:bg-white/20 text-white'}`}>
+                    {g.owner.portal_enabled ? '● Portal' : 'Portal'}
+                  </button>
                   <button onClick={() => openAddCar(g.owner)}
                     className="bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-full text-xs font-semibold transition-colors">+ Add car</button>
                   <button onClick={() => openEditOwner(g.owner)}
@@ -209,6 +221,13 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
         </div>
       )}
 
+      <PortalModal
+        isOpen={!!portalOwner}
+        onClose={() => setPortalOwner(null)}
+        owner={portalOwner ? owners.find(o => o.id === portalOwner.id) ?? portalOwner : null}
+        link={portalOwner ? portalLinks[portalOwner.id] ?? null : null}
+        allowed={portalAllowed}
+      />
       <OwnerModal isOpen={ownerModalOpen} onClose={() => setOwnerModalOpen(false)} owner={editingOwner} />
       <ConsignmentModal
         isOpen={carModalOpen}
