@@ -324,7 +324,7 @@ export default function HomePage() {
 
           {/* Enterprise / multi-location line */}
           <p className="text-center text-sm text-charcoal mt-12 font-light">
-            Running multiple locations or need unlimited vehicles?{' '}
+            Running multiple locations, need unlimited vehicles or live renter insurance verification?{' '}
             <a
               href="mailto:info@epuredrive.com?subject=Enterprise%20Inquiry"
               className="text-white font-medium underline underline-offset-4 hover:text-white/80"
