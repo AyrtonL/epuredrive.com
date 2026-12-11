@@ -84,6 +84,8 @@ export interface Car {
   hp: string | null
   /** e.g. 235/55R19. Internal only, never shown on the public site. */
   tire_size?: string | null
+  /** Rear tire size when it differs from the front (staggered setups). */
+  tire_size_rear?: string | null
   features: string[] | null
   description: string | null
   tenant_id: string | null

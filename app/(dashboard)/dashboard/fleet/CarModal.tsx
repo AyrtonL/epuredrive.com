@@ -139,7 +139,9 @@ export default function CarModal({ isOpen, onClose, car, tireSizeSupported = fal
       vin: formData.vin || null,
       color: formData.color || null,
       plate: formData.plate || null,
-      ...(tireSizeSupported ? { tire_size: formData.tire_size?.trim() || null } : {}),
+      ...(tireSizeSupported
+        ? { tire_size: formData.tire_size?.trim() || null, tire_size_rear: formData.tire_size_rear?.trim() || null }
+        : {}),
     }
 
     startTransition(async () => {
@@ -341,16 +343,28 @@ export default function CarModal({ isOpen, onClose, car, tireSizeSupported = fal
             </div>
 
             {tireSizeSupported && (
+            <>
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Tire size</label>
+              <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Tire size (front)</label>
               <input
-                type="text" maxLength={40} placeholder="e.g. 235/55R19"
+                type="text" maxLength={40} placeholder="e.g. 255/55R19"
                 value={formData.tire_size || ''}
                 onChange={e => setFormData({...formData, tire_size: e.target.value})}
                 className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
               />
               <p className="text-[10px] text-white/30">Internal only. It&apos;s on the sticker inside the driver&apos;s door.</p>
             </div>
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Tire size (rear)</label>
+              <input
+                type="text" maxLength={40} placeholder="Leave empty if same as front"
+                value={formData.tire_size_rear || ''}
+                onChange={e => setFormData({...formData, tire_size_rear: e.target.value})}
+                className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
+              />
+              <p className="text-[10px] text-white/30">Only for cars with a different size in the back.</p>
+            </div>
+            </>
             )}
 
             {/* Shown on the public car page. These used to be settable only via

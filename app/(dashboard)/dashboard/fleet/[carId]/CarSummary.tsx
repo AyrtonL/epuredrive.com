@@ -34,7 +34,8 @@ interface Props {
   lastService: LastService | null
   gps: { lastSeenAt: string | null } | null
   mileage: number | null
-  tireSize?: string | null
+  /** undefined while the tire size columns don't exist yet */
+  tireSize?: { front: string | null; rear: string | null }
   documents: { registration: { date: string | null; status: ExpiryStatus }; insurance: { date: string | null; status: ExpiryStatus } }
 }
 
@@ -137,7 +138,13 @@ export default function CarSummary(p: Props) {
           <div className="text-[11px] font-semibold text-white/55 mb-1">Mileage</div>
           <div className="text-sm text-white font-medium tabular-nums">{p.mileage != null ? `${p.mileage.toLocaleString('en-US')} mi` : '—'}</div>
           {p.tireSize !== undefined && (
-            <div className="text-[12px] text-white/60 mt-1">Tires: {p.tireSize || 'not set · add below'}</div>
+            <div className="text-[12px] text-white/60 mt-1">
+              {!p.tireSize.front && !p.tireSize.rear
+                ? 'Tires: not set · add below'
+                : p.tireSize.rear && p.tireSize.rear !== p.tireSize.front
+                  ? `Tires: ${p.tireSize.front || '—'} front · ${p.tireSize.rear} rear`
+                  : `Tires: ${p.tireSize.front || p.tireSize.rear}`}
+            </div>
           )}
         </div>
         <div className="glass rounded-2xl border border-white/[0.10] p-5">
