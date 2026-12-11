@@ -45,7 +45,7 @@ const TEXT = {
     revenue: 'Revenue · This month',
     pctOf: (pct: number, month: string) => `${pct}% of ${month}`,
     revenueSub: (earned: string, active: string) => `${earned} earned · ${active} on active rentals`,
-    noRevenue: t.noRevenue,
+    noRevenue: 'No rentals yet this month',
     revenueSpark: (n: number) => `Daily revenue, last ${n} days`,
     fleetOut: 'Fleet out today',
     fleetOutSub: (out: number, total: number) => `${out} of ${total} vehicles on rental`,
@@ -378,7 +378,7 @@ export default async function DashboardPage() {
           sub={
             hasRevenue
               ? t.revenueSub(money(revenue.earned), money(revenue.inProgress))
-              : 'No rentals yet this month'
+              : t.noRevenue
           }
           variant="primary"
           sparkline={revenueSeries}

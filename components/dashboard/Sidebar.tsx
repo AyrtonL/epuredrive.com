@@ -15,6 +15,7 @@ import {
   NAV_SECTIONS,
   flagHiddenLabels,
   isGroup,
+  type NavEntry,
   type NavItem,
   type NavSection,
 } from '@/lib/navigation/dashboard-nav'
@@ -83,13 +84,13 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
       .map((section) => ({
         ...section,
         entries: section.entries
-          .map((entry) => {
+          .map((entry): NavEntry | null => {
             if (!isGroup(entry)) return hidden(entry) ? null : entry
             if (flagHiddenLabels(featureFlags).includes(entry.label)) return null
             const children = entry.children.filter((c) => !hidden(c))
             return children.length > 0 ? { ...entry, children } : null
           })
-          .filter((e): e is NonNullable<typeof e> => e != null),
+          .filter((e): e is NavEntry => e != null),
       }))
       .filter((section) => section.entries.length > 0)
   }, [isSuperuser, hidden, featureFlags])

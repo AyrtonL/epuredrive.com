@@ -26,7 +26,6 @@ const MONTHS_BY_LANG: Record<DashLang, string[]> = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
 }
-const MONTHS = MONTHS_BY_LANG.en
 
 function parts(iso: string): { y: number; m: number; d: number } {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
