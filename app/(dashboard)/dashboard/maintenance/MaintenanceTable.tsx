@@ -22,6 +22,9 @@ export interface MaintenanceExpense {
   category: string | null
   description: string | null
   amount: number | string | null
+  /** From the expense's own next-service reminder, when it has one. */
+  next_service_date?: string | null
+  next_service_mileage?: number | null
 }
 
 type LogRow =
@@ -166,7 +169,14 @@ export default function MaintenanceTable({ services, expenses = [], cars, lang }
                         <td data-label={t.colDescription} className="py-4 pr-4 text-white/70">
                           <div className="line-clamp-2 max-w-xs">{e.description || '—'}</div>
                         </td>
-                        <td data-label={t.colNext} className="py-4 pr-4 text-white/40">—</td>
+                        <td data-label={t.colNext} className="py-4 pr-4">
+                          {e.next_service_date || e.next_service_mileage != null ? (
+                            <div className="space-y-0.5">
+                              {e.next_service_date && <div className="text-xs text-white/80 font-medium">{formatDay(e.next_service_date, lang)}</div>}
+                              {e.next_service_mileage != null && <div className="text-[11px] text-white/55">{e.next_service_mileage.toLocaleString()} mi</div>}
+                            </div>
+                          ) : <span className="text-white/40">—</span>}
+                        </td>
                         <td data-label={t.colCost} className="py-4 pr-4 text-white font-medium">
                           {e.amount != null ? formatMoney(Number(e.amount)) : '—'}
                         </td>

@@ -82,6 +82,8 @@ export interface Car {
   seats: number | null
   transmission: string | null
   hp: string | null
+  /** e.g. 235/55R19. Internal only, never shown on the public site. */
+  tire_size?: string | null
   features: string[] | null
   description: string | null
   tenant_id: string | null

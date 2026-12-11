@@ -236,6 +236,8 @@ export default function FleetManager({ initialCars, consignedCarIds = [], insigh
         isOpen={modalOpen} 
         onClose={() => setModalOpen(false)} 
         car={editingCar} 
+        // The tire size column may not exist yet in every database.
+        tireSizeSupported={initialCars.some((c) => 'tire_size' in c)}
       />
     </div>
   )

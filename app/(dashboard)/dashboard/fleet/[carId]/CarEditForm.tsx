@@ -21,6 +21,8 @@ interface DecodedFields {
 }
 
 export default function CarEditForm({ car }: Props) {
+  // Hidden until the cars.tire_size column exists in the database.
+  const tireSizeSupported = 'tire_size' in car
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -100,6 +102,7 @@ export default function CarEditForm({ car }: Props) {
       vin: vin || null,
       color: color || null,
       plate: (fd.get('plate') as string) || null,
+      ...(tireSizeSupported ? { tire_size: ((fd.get('tire_size') as string) || '').trim() || null } : {}),
       registration_expiry: (fd.get('registration_expiry') as string) || null,
       insurance_expiry: (fd.get('insurance_expiry') as string) || null,
       image_url: images[0] || null,
@@ -210,6 +213,19 @@ export default function CarEditForm({ car }: Props) {
             className="w-full bg-white/5 border border-white/10 text-white rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-white/30"
           />
         </div>
+        {tireSizeSupported && (
+        <div>
+          <label className="block text-sm text-white/60 mb-1">Tire size</label>
+          <input
+            type="text"
+            name="tire_size"
+            maxLength={40}
+            placeholder="e.g. 235/55R19"
+            defaultValue={car.tire_size ?? ''}
+            className="w-full bg-white/5 border border-white/10 text-white rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-white/30"
+          />
+        </div>
+        )}
         <div>
           <label className="block text-sm text-white/60 mb-1">Registration expires</label>
           <input

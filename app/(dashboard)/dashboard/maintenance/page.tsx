@@ -12,6 +12,7 @@ import { currentReminders, carDue } from '@/lib/maintenance/reminders'
 import { getDashLang } from '@/lib/i18n/dashboard-server'
 import { MAINTENANCE_TEXT } from '@/lib/i18n/maintenance'
 import { expenseGroup } from '@/lib/finance/pnl'
+import { expenseIdFromNote } from '@/lib/maintenance/expense-reminder'
 
 export default async function MaintenancePage() {
   const { supabase, tenantId } = await requireTenantId()
@@ -35,7 +36,16 @@ export default async function MaintenancePage() {
       .order('transaction_date', { ascending: false }),
   ])
 
+  // All service rows feed the reminders. Rows that only hold the next-service
+  // reminder of a Finance expense are shown on that expense, not as services.
   const rows = (services as CarService[]) ?? []
+  const reminderByExpense = new Map<string, CarService>()
+  const serviceRows: CarService[] = []
+  for (const r of rows) {
+    const expenseId = expenseIdFromNote(r.notes)
+    if (expenseId) reminderByExpense.set(expenseId, r)
+    else serviceRows.push(r)
+  }
   const allCars = sortCarsOwnedFirst((cars as Car[]) ?? [], consignedIds)
   // Retired vehicles keep their history in the log, but get no alerts or mileage row.
   const activeCars = allCars.filter((c) => c.status !== 'retired')
@@ -43,13 +53,18 @@ export default async function MaintenancePage() {
   // Maintenance and repair expenses logged in Finance. A service with a cost
   // already creates its own expense (linked by transaction_id), so those are
   // left out here to avoid counting the same money twice.
-  const linkedExpenseIds = new Set(rows.map((r) => r.transaction_id).filter(Boolean))
-  const financeExpenses = ((expenseRows ?? []) as MaintenanceExpense[]).filter(
-    (e) => expenseGroup(e.category) === 'maintenance' && !linkedExpenseIds.has(e.id)
-  )
+  const linkedExpenseIds = new Set(serviceRows.map((r) => r.transaction_id).filter(Boolean))
+  const financeExpenses = ((expenseRows ?? []) as MaintenanceExpense[])
+    .filter((e) => expenseGroup(e.category) === 'maintenance' && !linkedExpenseIds.has(e.id))
+    .map((e) => {
+      const reminder = reminderByExpense.get(e.id)
+      return reminder
+        ? { ...e, next_service_date: reminder.next_service_date, next_service_mileage: reminder.next_service_mileage }
+        : e
+    })
 
   const totalCost =
-    rows.reduce((s, r) => s + (Number(r.cost) || 0), 0) +
+    serviceRows.reduce((s, r) => s + (Number(r.cost) || 0), 0) +
     financeExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0)
 
   // Vehicles overdue or due soon, by date or mileage. Only the latest record of
@@ -70,7 +85,7 @@ export default async function MaintenancePage() {
       <PageHeader title={t.pageTitle} description={t.pageDescription} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label={t.statRecords} value={rows.length + financeExpenses.length} />
+        <StatCard label={t.statRecords} value={serviceRows.length + financeExpenses.length} />
         <StatCard label={t.statCost} value={formatMoney(totalCost, { cents: false })} sub={financeExpenses.length > 0 ? t.statCostSub : undefined} />
         <StatCard label={t.statOverdue} value={overdue} sub={dueSoon > 0 ? t.statDueSoon(dueSoon) : t.statNothingDue} />
         <StatCard label={t.statMileage} value={`${avgMileage.toLocaleString()} mi`} sub={trackedCars.length > 0 ? t.statAcross(trackedCars.length) : undefined} />
@@ -85,7 +100,7 @@ export default async function MaintenancePage() {
           <h3 className="text-sm font-bold text-white tracking-wide">{t.logTitle}</h3>
           <p className="text-[12px] text-white/50 mt-0.5">{t.logHint}</p>
         </div>
-        <MaintenanceTable services={rows} expenses={financeExpenses} cars={allCars} lang={lang} />
+        <MaintenanceTable services={serviceRows} expenses={financeExpenses} cars={allCars} lang={lang} />
       </div>
     </div>
   )
