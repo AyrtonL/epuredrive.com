@@ -49,7 +49,7 @@ export default async function BillingPage({
       name: 'Max',
       price: '$39',
       period: '/month',
-      features: ['Up to 60 vehicles', 'Unlimited team members', 'API access & webhooks', 'White-label branding', 'Priority help & assistance', 'Dedicated account manager'],
+      features: ['Up to 60 vehicles', 'Unlimited team members', 'API access & webhooks', 'Live renter insurance verification', 'White-label branding', 'Priority help & assistance', 'Dedicated account manager'],
       current: plan === 'max',
     },
   ]

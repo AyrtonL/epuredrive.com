@@ -47,8 +47,8 @@ const PRICING_PLANS_ES = [
     price: 39,
     billingPeriod: 'month' as const,
     description:
-      'Hasta 60 vehículos, sin comisión en pagos online, acceso a API y soporte prioritario.',
-    features: ['Hasta 60 vehículos', 'Acceso a API', 'Soporte prioritario'],
+      'Hasta 60 vehículos, sin comisión en pagos online, acceso a API, soporte prioritario y verificación del seguro del cliente en vivo.',
+    features: ['Hasta 60 vehículos', 'Acceso a API', 'Soporte prioritario', 'Verificación del seguro del cliente en vivo'],
     url: 'https://epuredrive.com/sign-up?plan=max',
   },
 ]
@@ -311,6 +311,11 @@ export default function HomePageEs() {
                     <svg className="w-2.5 h-2.5 text-amber-400/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                   </span> Acceso a API y soporte prioritario
                 </li>
+                <li className="flex items-center gap-3">
+                  <span className="w-4 h-4 rounded-full bg-amber-500/[0.10] border border-amber-500/20 flex items-center justify-center flex-shrink-0">
+                    <svg className="w-2.5 h-2.5 text-amber-400/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  </span> Verificación del seguro del cliente en vivo
+                </li>
               </ul>
 
               <TrackedCTA
@@ -324,7 +329,7 @@ export default function HomePageEs() {
           </div>
 
           <p className="text-center text-sm text-charcoal mt-12 font-light">
-            ¿Manejas varias sucursales, necesitas vehículos ilimitados o verificar el seguro del cliente en vivo?{' '}
+            ¿Manejas varias sucursales o necesitas vehículos ilimitados?{' '}
             <a
               href="mailto:info@epuredrive.com?subject=Consulta%20Enterprise"
               className="text-white font-medium underline underline-offset-4 hover:text-white/80"

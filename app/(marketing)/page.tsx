@@ -310,6 +310,11 @@ export default function HomePage() {
                     <svg className="w-2.5 h-2.5 text-amber-400/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
                   </span> API access & priority support
                 </li>
+                <li className="flex items-center gap-3">
+                  <span className="w-4 h-4 rounded-full bg-amber-500/[0.10] border border-amber-500/20 flex items-center justify-center flex-shrink-0">
+                    <svg className="w-2.5 h-2.5 text-amber-400/70" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  </span> Live renter insurance verification
+                </li>
               </ul>
 
               <TrackedCTA
@@ -324,7 +329,7 @@ export default function HomePage() {
 
           {/* Enterprise / multi-location line */}
           <p className="text-center text-sm text-charcoal mt-12 font-light">
-            Running multiple locations, need unlimited vehicles or live renter insurance verification?{' '}
+            Running multiple locations or need unlimited vehicles?{' '}
             <a
               href="mailto:info@epuredrive.com?subject=Enterprise%20Inquiry"
               className="text-white font-medium underline underline-offset-4 hover:text-white/80"
