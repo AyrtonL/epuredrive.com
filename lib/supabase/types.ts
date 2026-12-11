@@ -178,6 +178,18 @@ export interface Reservation {
   tenant_signed_by: string | null
   // Google Calendar sync
   google_calendar_event_id: string | null
+  // Renter protection (Stripe Identity + deposit hold on card)
+  stripe_customer_id?: string | null
+  stripe_payment_method_id?: string | null
+  identity_token?: string | null
+  identity_session_id?: string | null
+  identity_status?: string | null  // 'pending' | 'processing' | 'verified' | 'requires_input' | 'canceled'
+  identity_verified_at?: string | null
+  deposit_hold_intent_id?: string | null
+  deposit_hold_status?: string | null  // 'scheduled' | 'held' | 'released' | 'captured' | 'expired' | 'failed'
+  deposit_hold_amount?: number | null
+  deposit_captured_amount?: number | null
+  deposit_hold_error?: string | null
 }
 
 export interface Customer {

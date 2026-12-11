@@ -21,6 +21,7 @@ import TenantCloseOut from './TenantCloseOut'
 import DatePicker from '@/components/ui/DatePicker'
 import TimePicker from '@/components/ui/TimePicker'
 import LicensePhotoUploader from './LicensePhotoUploader'
+import RenterProtectionPanel from './RenterProtectionPanel'
 import { calculateCardSurcharge } from '@/lib/pricing/cardSurcharge'
 import { todayISO } from '@/lib/finance/revenue'
 import { carDisplayName } from '@/lib/utils/car-display-name'
@@ -1066,6 +1067,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                     </div>
                   </div>
                 )}
+                {isEditing && reservation && <RenterProtectionPanel reservation={reservation} />}
               </div>
 
               {/* VEHICLE STATE TAB */}
