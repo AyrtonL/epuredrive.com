@@ -3,6 +3,8 @@
 Deploy previews and the `staging` branch deploy run Stripe in **test mode**.
 Production (`epuredrive.com`) always uses the live keys.
 
+Staging site: https://staging--epuredrivecom.netlify.app (Netlify branch deploy of `staging`).
+
 ## How it switches
 
 `next.config.mjs` reads Netlify's `CONTEXT` at build time. Any context other
