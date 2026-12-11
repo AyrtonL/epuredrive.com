@@ -3,17 +3,28 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import type { CarService, Car } from '@/lib/supabase/types'
+import type { DashLang } from '@/lib/i18n/dashboard'
+import { MAINTENANCE_TEXT, formatDay } from '@/lib/i18n/maintenance'
+import { todayISO } from '@/lib/finance/revenue'
+import { currentReminders, carDue } from '@/lib/maintenance/reminders'
 import { updateCarMileage } from './actions'
 import ServiceModal from './ServiceModal'
 import { useToast } from '@/components/ui/Toast'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 
 interface Props {
+  /** Vehicles in the active fleet (retired ones are left out). */
   cars: Car[]
+  /** Every vehicle, so the form can show the one a record belongs to. */
+  allCars: Car[]
   services: CarService[]
+  lang: DashLang
 }
 
-export default function FleetMileagePanel({ cars, services }: Props) {
+export default function FleetMileagePanel({ cars, allCars, services, lang }: Props) {
+  const t = MAINTENANCE_TEXT[lang]
+  const today = todayISO()
+  const reminders = currentReminders(services)
   const router = useRouter()
   const toast = useToast()
   const [editingCarId, setEditingCarId] = useState<number | null>(null)
@@ -21,20 +32,6 @@ export default function FleetMileagePanel({ cars, services }: Props) {
   const [isPending, startTransition] = useTransition()
   const [modalOpen, setModalOpen] = useState(false)
   const [preselectedCarId, setPreselectedCarId] = useState<number | null>(null)
-
-  function getCarServiceInfo(carId: number) {
-    const carServices = services.filter(s => s.car_id === carId)
-    const withMileage = [...carServices]
-      .filter(s => s.next_service_mileage)
-      .sort((a, b) => new Date(b.service_date ?? 0).getTime() - new Date(a.service_date ?? 0).getTime())[0]
-    const withDate = [...carServices]
-      .filter(s => s.next_service_date)
-      .sort((a, b) => new Date(b.service_date ?? 0).getTime() - new Date(a.service_date ?? 0).getTime())[0]
-    return {
-      nextMileage: withMileage?.next_service_mileage ?? null,
-      nextDate: withDate?.next_service_date ?? null,
-    }
-  }
 
   function openMileageEdit(car: Car) {
     setEditingCarId(car.id)
@@ -44,22 +41,22 @@ export default function FleetMileagePanel({ cars, services }: Props) {
   function saveMileage(carId: number) {
     const miles = Number(mileageInput)
     if (!Number.isFinite(miles) || miles <= 0) {
-      toast.error('Enter a valid mileage greater than 0.')
+      toast.error(t.invalidMileage)
       return
     }
     const car = cars.find((c) => c.id === carId)
     if (car && car.mileage != null && miles < car.mileage) {
-      toast.error(`Mileage can't go backwards — current reading is ${car.mileage.toLocaleString()} mi.`)
+      toast.error(t.mileageBackwards(car.mileage.toLocaleString()))
       return
     }
     startTransition(async () => {
       const result = await updateCarMileage(carId, miles)
       if (result?.error) {
-        toast.error(`Could not update mileage: ${result.error}`)
+        toast.error(t.mileageFailed(result.error))
         return
       }
       setEditingCarId(null)
-      toast.success('Mileage updated.')
+      toast.success(t.mileageUpdated)
       router.refresh()
     })
   }
@@ -73,37 +70,42 @@ export default function FleetMileagePanel({ cars, services }: Props) {
     <div className="bg-white/5 border border-white/10 rounded-2xl md:rounded-3xl p-4 md:p-6 glass">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
-          <h3 className="text-sm font-bold text-white tracking-wide">Fleet Mileage</h3>
-          <p className="text-[11px] text-white/40 mt-0.5">Current mileage and next service per vehicle — click mileage to update</p>
+          <h3 className="text-sm font-bold text-white tracking-wide">{t.mileageTitle}</h3>
+          <p className="text-[12px] text-white/50 mt-0.5">{t.mileageHint}</p>
         </div>
         <button
           onClick={() => { setPreselectedCarId(null); setModalOpen(true) }}
           className="bg-white text-black hover:bg-white/90 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-lg shadow-white/10"
         >
-          + Log Maintenance
+          {t.logMaintenance}
         </button>
       </div>
 
+      {cars.length === 0 ? (
+        <p className="empty-state">{t.noActiveCars}</p>
+      ) : (
       <div className="overflow-x-auto max-md:overflow-visible">
         <table className="m-cards w-full text-sm">
           <thead>
             <tr className="text-left text-[10px] font-bold uppercase tracking-widest text-white/40 border-b border-white/10">
-              <th className="pb-3 pr-4">Vehicle</th>
-              <th className="pb-3 pr-4">Current Mileage</th>
-              <th className="pb-3 pr-4">Next Service (mi)</th>
-              <th className="pb-3 pr-4">Next Service (date)</th>
-              <th className="pb-3 pr-4">Remaining</th>
-              <th className="pb-3 pr-4">Status</th>
-              <th className="pb-3 text-right">Action</th>
+              <th className="pb-3 pr-4">{t.colVehicle}</th>
+              <th className="pb-3 pr-4">{t.colMileage}</th>
+              <th className="pb-3 pr-4">{t.colNextMi}</th>
+              <th className="pb-3 pr-4">{t.colNextDate}</th>
+              <th className="pb-3 pr-4">{t.colRemaining}</th>
+              <th className="pb-3 pr-4">{t.colStatus}</th>
+              <th className="pb-3 text-right">{t.colAction}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
             {cars.map(car => {
-              const { nextMileage, nextDate } = getCarServiceInfo(car.id)
-              const remaining = nextMileage != null && car.mileage != null ? nextMileage - car.mileage : null
-              const isOverdue = remaining != null && remaining <= 0
-              const isWarning = remaining != null && remaining > 0 && remaining <= 1000
-              const isOk = remaining != null && remaining > 1000
+              const due = carDue(car.id, car.mileage, reminders, today)
+              const { nextMileage, nextDate } = due
+              const remaining = due.remainingMiles
+              // Status counts both the date and the mileage reminder.
+              const isOverdue = due.state === 'overdue'
+              const isWarning = due.state === 'soon'
+              const isOk = due.state === 'ok'
               const isEditingThis = editingCarId === car.id
 
               return (
@@ -112,7 +114,7 @@ export default function FleetMileagePanel({ cars, services }: Props) {
                     {carDisplayName(car)}
                   </td>
 
-                  <td data-label="Mileage" className="py-4 pr-4">
+                  <td data-label={t.colMileage} className="py-4 pr-4">
                     {isEditingThis ? (
                       <div className="flex items-center gap-2">
                         <input
@@ -131,11 +133,12 @@ export default function FleetMileagePanel({ cars, services }: Props) {
                           disabled={isPending}
                           className="text-xs font-bold text-green-400 hover:text-green-300 disabled:opacity-50"
                         >
-                          Save
+                          {t.save}
                         </button>
                         <button
                           onClick={() => setEditingCarId(null)}
-                          className="text-xs text-white/30 hover:text-white/60"
+                          aria-label={t.cancel}
+                          className="text-xs text-white/40 hover:text-white/70"
                         >
                           ✕
                         </button>
@@ -151,16 +154,16 @@ export default function FleetMileagePanel({ cars, services }: Props) {
                         {car.telematics_device_id ? (
                           <span
                             className="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/15 text-emerald-300"
-                            title="Mileage auto-synced from Bouncie"
+                            title={t.autoHint}
                           >
-                            auto
+                            {t.auto}
                           </span>
                         ) : (
                           <span
                             className="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-white/5 text-white/40"
-                            title="Mileage entered manually"
+                            title={t.manualHint}
                           >
-                            manual
+                            {t.manual}
                           </span>
                         )}
                         <span className="text-[10px] text-white/20 group-hover:text-white/50 transition-colors">✎</span>
@@ -168,23 +171,23 @@ export default function FleetMileagePanel({ cars, services }: Props) {
                     )}
                   </td>
 
-                  <td data-label="Next service" className="py-4 pr-4 text-white/70 font-medium">
+                  <td data-label={t.colNextMi} className="py-4 pr-4 text-white/70 font-medium">
                     {nextMileage != null
                       ? `${nextMileage.toLocaleString()} mi`
                       : <span className="text-white/25">—</span>}
                   </td>
 
-                  <td data-label="Next date" className="py-4 pr-4 text-white/70">
-                    {nextDate ?? <span className="text-white/25">—</span>}
+                  <td data-label={t.colNextDate} className="py-4 pr-4 text-white/70">
+                    {nextDate ? formatDay(nextDate, lang) : <span className="text-white/25">—</span>}
                   </td>
 
-                  <td data-label="Remaining" className="py-4 pr-4">
+                  <td data-label={t.colRemaining} className="py-4 pr-4">
                     {remaining != null ? (
                       <span className={`font-medium ${
-                        isOverdue ? 'text-red-400' : isWarning ? 'text-amber-400' : 'text-white/60'
+                        remaining <= 0 ? 'text-red-400' : remaining <= 1000 ? 'text-amber-400' : 'text-white/60'
                       }`}>
-                        {isOverdue
-                          ? `${Math.abs(remaining).toLocaleString()} mi overdue`
+                        {remaining <= 0
+                          ? t.milesOverdue(Math.abs(remaining).toLocaleString())
                           : `${remaining.toLocaleString()} mi`}
                       </span>
                     ) : <span className="text-white/25">—</span>}
@@ -193,20 +196,20 @@ export default function FleetMileagePanel({ cars, services }: Props) {
                   <td data-badge className="py-4 pr-4">
                     {isOverdue && (
                       <span className="px-2 py-0.5 bg-red-500/15 text-red-400 rounded-full text-[10px] font-bold uppercase border border-red-500/25">
-                        Overdue
+                        {t.badgeOverdue}
                       </span>
                     )}
                     {isWarning && (
                       <span className="px-2 py-0.5 bg-amber-500/15 text-amber-400 rounded-full text-[10px] font-bold uppercase border border-amber-500/25">
-                        Due Soon
+                        {t.badgeSoon}
                       </span>
                     )}
                     {isOk && (
                       <span className="px-2 py-0.5 bg-green-500/15 text-green-400 rounded-full text-[10px] font-bold uppercase border border-green-500/25">
-                        OK
+                        {t.badgeOk}
                       </span>
                     )}
-                    {remaining == null && <span className="text-white/20 text-xs">—</span>}
+                    {due.state == null && <span className="text-white/20 text-xs">—</span>}
                   </td>
 
                   <td data-actions className="py-4 text-right">
@@ -214,7 +217,7 @@ export default function FleetMileagePanel({ cars, services }: Props) {
                       onClick={() => openServiceForCar(car.id)}
                       className="text-white/50 hover:text-white text-xs font-semibold transition-colors"
                     >
-                      Log Service
+                      {t.logService}
                     </button>
                   </td>
                 </tr>
@@ -223,13 +226,15 @@ export default function FleetMileagePanel({ cars, services }: Props) {
           </tbody>
         </table>
       </div>
+      )}
 
       <ServiceModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         service={null}
-        cars={cars}
+        cars={allCars}
         preselectedCarId={preselectedCarId}
+        lang={lang}
       />
     </div>
   )

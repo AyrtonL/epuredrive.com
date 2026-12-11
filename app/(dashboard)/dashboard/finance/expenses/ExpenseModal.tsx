@@ -3,7 +3,8 @@
 import { useState, useTransition, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Transaction, Car } from '@/lib/supabase/types'
-import { createTransaction, updateTransaction } from './actions'
+import { createTransaction, updateTransaction, getExpenseReminder, saveExpenseReminder } from './actions'
+import { REMINDER_CATEGORIES, hasReminder, type ExpenseReminderInput } from '@/lib/maintenance/expense-reminder'
 import ModalPortal from '@/components/ui/ModalPortal'
 import DatePicker from '@/components/ui/DatePicker'
 import { todayISO } from '@/lib/finance/revenue'
@@ -35,6 +36,10 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
   const router = useRouter()
   
   const [formData, setFormData] = useState<Partial<Transaction>>({})
+  // Optional next-service reminder for maintenance and repair expenses on a car.
+  const emptyReminder: ExpenseReminderInput = { mileage: null, next_service_date: null, next_service_mileage: null }
+  const [reminder, setReminder] = useState<ExpenseReminderInput>(emptyReminder)
+  const [reminderLoaded, setReminderLoaded] = useState(true)
   // Receipts uploaded while the modal is open; discarded if it closes unsaved.
   const sessionUploads = useRef<Set<string>>(new Set())
 
@@ -51,6 +56,25 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
     }
     setErrorStr(null)
     sessionUploads.current = new Set()
+    setReminder({ mileage: null, next_service_date: null, next_service_mileage: null })
+
+    let cancelled = false
+    if (isOpen && expense?.id) {
+      setReminderLoaded(false)
+      getExpenseReminder(expense.id)
+        .then((r) => {
+          if (!cancelled && r) setReminder(r)
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setReminderLoaded(true)
+        })
+    } else {
+      setReminderLoaded(true)
+    }
+    return () => {
+      cancelled = true
+    }
   }, [expense, isOpen])
 
   if (!isOpen) return null
@@ -66,6 +90,7 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
 
   const isEditing = !!expense
   const consigned = formData.car_id != null ? consignments.find((c) => c.carId === Number(formData.car_id)) : undefined
+  const showReminder = REMINDER_CATEGORIES.has(formData.category || 'maintenance') && formData.car_id != null && String(formData.car_id) !== ''
   const ownerPctNow = formData.owner_expense_percentage != null ? Number(formData.owner_expense_percentage) : consigned?.expensePct ?? 0
 
   async function handleSubmit(e: React.FormEvent) {
@@ -91,7 +116,7 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
     }
 
     startTransition(async () => {
-      let result;
+      let result: { error: string | null; id?: string | null }
       if (isEditing && expense?.id) {
         result = await updateTransaction(expense.id, dataToSubmit)
       } else {
@@ -100,11 +125,25 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
 
       if (result.error) {
         setErrorStr(result.error)
-      } else {
-        sessionUploads.current = new Set()
-        router.refresh()
-        onClose()
+        return
       }
+
+      // Save, change or clear the next-service reminder. An edit always syncs,
+      // so clearing the fields or changing the category removes an old reminder.
+      const expenseId = isEditing ? expense?.id : result.id
+      const reminderToSave = showReminder ? reminder : emptyReminder
+      if (expenseId && reminderLoaded && (isEditing || hasReminder(reminderToSave))) {
+        const r = await saveExpenseReminder(expenseId, reminderToSave)
+        if (r.error) {
+          setErrorStr(`Expense saved, but the next service did not save: ${r.error}`)
+          router.refresh()
+          return
+        }
+      }
+
+      sessionUploads.current = new Set()
+      router.refresh()
+      onClose()
     })
   }
 
@@ -184,6 +223,9 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
                     <option value="other" className="bg-[#0d0d0d]">📦 Other</option>
                   </optgroup>
                 </select>
+                {['maintenance', 'repair'].includes(formData.category || 'maintenance') && (
+                  <p className="text-[11px] text-white/45 pt-1">Also shows on the Maintenance page and counts in its total.</p>
+                )}
               </div>
               
               <div className="space-y-1">
@@ -234,6 +276,44 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
                   Consigned car: the owner&apos;s share of this expense comes out of their payout.
                   {formData.amount ? ` Owner pays $${(((Number(formData.amount) || 0) * ownerPctNow) / 100).toFixed(2)}.` : ''}
                 </p>
+              </div>
+            )}
+
+
+            {showReminder && (
+              <div className="space-y-3 p-4 rounded-2xl bg-white/[0.03] border border-white/10">
+                <div>
+                  <p className="text-[11px] font-bold text-white/60 uppercase tracking-widest">Next service (optional)</p>
+                  <p className="text-[11px] text-white/45 pt-1">Fill this in to get a reminder on the Maintenance page and by email.</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Mileage now</label>
+                    <input
+                      type="number" min={0} step={1} inputMode="numeric" placeholder="e.g. 95,000"
+                      value={reminder.mileage ?? ''}
+                      onChange={(e) => setReminder((r) => ({ ...r, mileage: e.target.value === '' ? null : Number(e.target.value) }))}
+                      className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Next date</label>
+                    <DatePicker
+                      value={reminder.next_service_date || ''}
+                      onChange={(v) => setReminder((r) => ({ ...r, next_service_date: v || null }))}
+                      className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Next at (mi)</label>
+                    <input
+                      type="number" min={0} step={1} inputMode="numeric" placeholder="e.g. 100,000"
+                      value={reminder.next_service_mileage ?? ''}
+                      onChange={(e) => setReminder((r) => ({ ...r, next_service_mileage: e.target.value === '' ? null : Number(e.target.value) }))}
+                      className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white"
+                    />
+                  </div>
+                </div>
               </div>
             )}
 

@@ -11,31 +11,34 @@ async function getTenantId(): Promise<string> {
 }
 
 export async function createService(
-  data: Omit<CarService, 'id' | 'tenant_id'>
+  data: Omit<CarService, 'id' | 'tenant_id' | 'created_at'>
 ): Promise<{ error: string | null }> {
   const supabase = createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('car_services').insert({ ...data, tenant_id: tenantId })
   revalidatePath('/dashboard/maintenance')
+  revalidatePath('/dashboard')
   return { error: error?.message ?? null }
 }
 
 export async function updateService(
-  id: number,
-  data: Partial<Omit<CarService, 'id' | 'tenant_id'>>
+  id: string,
+  data: Partial<Omit<CarService, 'id' | 'tenant_id' | 'created_at'>>
 ): Promise<{ error: string | null }> {
   const supabase = createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('car_services').update(data).eq('id', id).eq('tenant_id', tenantId)
   revalidatePath('/dashboard/maintenance')
+  revalidatePath('/dashboard')
   return { error: error?.message ?? null }
 }
 
-export async function deleteService(id: number): Promise<{ error: string | null }> {
+export async function deleteService(id: string): Promise<{ error: string | null }> {
   const supabase = createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('car_services').delete().eq('id', id).eq('tenant_id', tenantId)
   revalidatePath('/dashboard/maintenance')
+  revalidatePath('/dashboard')
   return { error: error?.message ?? null }
 }
 

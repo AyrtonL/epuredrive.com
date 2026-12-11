@@ -11,6 +11,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { createInAppNotification } from '@/lib/notifications/create'
 import { maintenanceDueEmail } from '@/lib/email/templates/rentals'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { currentReminders } from '@/lib/maintenance/reminders'
 
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get('authorization')
@@ -26,17 +27,29 @@ export async function POST(request: NextRequest) {
   alertDate.setDate(today.getDate() + alertWindowDays)
   const alertDateStr = alertDate.toISOString().split('T')[0]
 
-  // Find all car_services with next_service_date <= alertDate
-  const { data: services, error } = await supabase
+  // Every record with a date reminder. Only the latest record of each service
+  // type per car counts: logging the service again replaces the old reminder,
+  // so an oil change that was already done is not reported every day.
+  const { data: allServices, error } = await supabase
     .from('car_services')
-    .select('id, car_id, service_type, next_service_date, tenant_id')
+    .select('id, car_id, service_type, service_date, created_at, next_service_date, next_service_mileage, tenant_id')
     .not('next_service_date', 'is', null)
-    .lte('next_service_date', alertDateStr)
 
   if (error) {
     console.error('[cron/maintenance-alerts]', error.message)
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
+
+  // Skip vehicles that are retired from the fleet.
+  const reminderCarIds = Array.from(new Set((allServices ?? []).map((s) => s.car_id).filter((id): id is number => id != null)))
+  const { data: retiredCars } = reminderCarIds.length
+    ? await supabase.from('cars').select('id').in('id', reminderCarIds).eq('status', 'retired')
+    : { data: [] as { id: number }[] }
+  const retired = new Set((retiredCars ?? []).map((c) => c.id))
+
+  const services = currentReminders(allServices ?? []).filter(
+    (s) => s.car_id != null && !retired.has(s.car_id) && (s.next_service_date ?? '') <= alertDateStr
+  )
 
   if (!services?.length) {
     return NextResponse.json({ sent: 0 })

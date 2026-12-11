@@ -25,6 +25,7 @@ import {
   sameDayLastMonthISO,
 } from '@/lib/dashboard/overview-metrics'
 import { getDashLang } from '@/lib/i18n/dashboard-server'
+import { currentReminders, carDue } from '@/lib/maintenance/reminders'
 
 const TEXT = {
   en: {
@@ -32,7 +33,6 @@ const TEXT = {
     search: 'Search bookings',
     searchPlaceholder: 'Search bookings, customers, vehicles...',
     viewSite: 'View Site',
-    newBooking: '+ New booking',
     unknown: 'Unknown',
     unassigned: 'Unassigned',
     car: (id: number) => `Car #${id}`,
@@ -71,7 +71,6 @@ const TEXT = {
     search: 'Buscar reservas',
     searchPlaceholder: 'Buscar reservas, clientes, autos...',
     viewSite: 'Ver mi página',
-    newBooking: '+ Nueva reserva',
     unknown: 'Sin nombre',
     unassigned: 'Sin asignar',
     car: (id: number) => `Auto #${id}`,
@@ -182,7 +181,7 @@ export default async function DashboardPage() {
     supabase.from('cars').select('id, make, model, model_full, status, mileage').eq('tenant_id', tenantId),
     // Completed + active rentals touching the history window → revenue, utilization, sparklines
     supabase.from('reservations').select('id, car_id, pickup_date, return_date, status, total_amount').eq('tenant_id', tenantId).in('status', ['completed', 'active']).lte('pickup_date', today).or(`return_date.is.null,return_date.gte.${historyStart}`),
-    supabase.from('car_services').select('cost, next_service_date').eq('tenant_id', tenantId),
+    supabase.from('car_services').select('id, car_id, service_type, service_date, created_at, cost, next_service_date, next_service_mileage').eq('tenant_id', tenantId),
     supabase.from('reservations').select('car_id').eq('tenant_id', tenantId).not('status', 'in', '(completed,cancelled)').lte('pickup_date', today).gte('return_date', today),
     supabase.from('reservations').select('id, booking_code, customer_name, car_id, pickup_date, return_date, status, total_amount').eq('tenant_id', tenantId).order('created_at', { ascending: false }).limit(RECENT_BOOKINGS_LIMIT),
     supabase.from('reservations').select('customer_name').eq('tenant_id', tenantId).gte('created_at', firstOfMonth),
@@ -226,9 +225,15 @@ export default async function DashboardPage() {
   const uniqueCustomers = new Set((thisMonthCustomers ?? []).map((r) => r.customer_name)).size
   const pendingCount = (pendingRes ?? []).length
 
-  const alertsCount = svcRows.filter(
-    (s) => s.next_service_date && s.next_service_date.slice(0, 10) < today
-  ).length
+  // Active vehicles with a service overdue or coming up (latest record of each
+  // service type only, the same rule the Maintenance page uses).
+  const svcReminders = currentReminders(svcRows)
+  const alertsCount = carRows
+    .filter((c) => c.status !== 'retired')
+    .filter((c) => {
+      const state = carDue(c.id, c.mileage, svcReminders, today).state
+      return state === 'overdue' || state === 'soon'
+    }).length
 
   // --- Real per-car utilization over the trailing window ---
   // Utilization % = rented days in the window ÷ window length. Computed
@@ -357,12 +362,6 @@ export default async function DashboardPage() {
               {t.viewSite}
             </Link>
           )}
-          <Link
-            href="/dashboard/bookings?new=1"
-            className="flex-1 md:flex-none text-center bg-white text-black px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-white/90 transition-all shrink-0"
-          >
-            {t.newBooking}
-          </Link>
         </div>
       </div>
 
@@ -410,7 +409,7 @@ export default async function DashboardPage() {
 
       {/* Maintenance Alerts */}
       {alertsCount > 0 && (
-        <MaintenanceAlerts services={svcRows} cars={carRows} />
+        <MaintenanceAlerts services={svcRows} cars={carRows} lang={lang} />
       )}
 
       {/* Main Content: Bookings Table + Today / Utilization */}
