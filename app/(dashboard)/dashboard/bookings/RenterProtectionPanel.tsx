@@ -9,7 +9,11 @@ import {
   holdDeposit,
   releaseDeposit,
   captureDeposit,
+  sendInsuranceLink,
+  copyInsuranceLink,
+  getInsuranceCardUrl,
 } from './renter-protection-actions'
+import { insuranceState } from '@/lib/insurance/shared'
 
 const SECTION_HEADING = 'text-[11px] font-bold text-white/30 uppercase tracking-widest'
 const BUTTON = 'px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest transition-colors disabled:opacity-50'
@@ -40,6 +44,14 @@ function Badge({ map, value, empty }: { map: Record<string, { label: string; ton
   )
 }
 
+const INSURANCE_LABEL: Record<string, { label: string; tone: string }> = {
+  received: { label: 'On file', tone: 'bg-emerald-500/15 text-emerald-300' },
+  expires_early: { label: 'Expires before return', tone: 'bg-orange-500/15 text-orange-300' },
+}
+
+const shortDate = (iso: string | null | undefined) =>
+  iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'
+
 const money = (n: number | null | undefined) => (n == null ? '' : `$${Number(n).toFixed(2)}`)
 
 export default function RenterProtectionPanel({ reservation }: { reservation: Reservation }) {
@@ -53,6 +65,19 @@ export default function RenterProtectionPanel({ reservation }: { reservation: Re
   const depositStatus = reservation.deposit_hold_status ?? null
   const hasSavedCard = !!reservation.stripe_payment_method_id
   const heldAmount = reservation.deposit_hold_amount ?? null
+  const insurance = insuranceState(reservation)
+  const [cardUrl, setCardUrl] = useState<string | null>(null)
+
+  // Is there an insurance card photo from the renter?
+  useEffect(() => {
+    let alive = true
+    getInsuranceCardUrl(reservation.id)
+      .then((r) => alive && setCardUrl(r.url))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [reservation.id, reservation.insurance_policy_number])
 
   // Pull the latest status from Stripe when the booking is opened.
   useEffect(() => {
@@ -106,6 +131,49 @@ export default function RenterProtectionPanel({ reservation }: { reservation: Re
             {identityStatus ? 'Resend link' : 'Send link'}
           </button>
         )}
+      </div>
+
+      {/* Renter's own insurance */}
+      <div className="bg-white/5 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-white">Renter&apos;s insurance</span>
+            <Badge map={INSURANCE_LABEL} value={insurance === 'missing' ? null : insurance} empty="Not received" />
+          </div>
+          <p className="text-[11px] text-white/40">
+            {insurance === 'missing'
+              ? 'Send a link: the renter adds their carrier, policy number, expiration and a photo of their insurance card.'
+              : `${reservation.insurance_provider} · Policy ${reservation.insurance_policy_number} · Expires ${shortDate(reservation.insurance_expiration_date)}`}
+          </p>
+          {insurance === 'expires_early' && (
+            <p className="text-[11px] text-orange-300">
+              The policy ends before the return date ({shortDate(reservation.return_date)}). Ask for the renewed card.
+            </p>
+          )}
+          {cardUrl && (
+            <a href={cardUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-violet-400 hover:text-violet-300 underline underline-offset-2">
+              View insurance card
+            </a>
+          )}
+        </div>
+        <div className="flex gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => run(() => copyInsuranceLink(reservation.id))}
+            className={`${BUTTON} bg-white/5 text-white/70 hover:bg-white/10`}
+          >
+            Get link
+          </button>
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => run(() => sendInsuranceLink(reservation.id))}
+            className={`${BUTTON} bg-white/10 text-white hover:bg-white/20`}
+          >
+            {insurance === 'missing' ? 'Send link' : 'Ask again'}
+          </button>
+        </div>
       </div>
 
       {/* Deposit hold */}

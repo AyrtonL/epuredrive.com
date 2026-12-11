@@ -13,6 +13,8 @@ import {
   type RenterProtectionTenant,
 } from '@/lib/stripe/renter-protection'
 import { requestIdentityVerification } from '@/lib/stripe/identity-request'
+import { getInsuranceLink, requestRenterInsurance } from '@/lib/insurance/request'
+import { INSURANCE_BUCKET, insuranceCardPath } from '@/lib/insurance/shared'
 
 type Result = { error: string | null; message?: string; link?: string }
 
@@ -156,4 +158,39 @@ export async function captureDeposit(reservationId: string, amount: number): Pro
   revalidatePath('/dashboard/bookings')
   const rest = held > cents ? ` The other $${((held - cents) / 100).toFixed(2)} was released.` : ''
   return { error: null, message: `Charged $${(cents / 100).toFixed(2)} from the deposit.${rest}` }
+}
+
+// ── Renter's own insurance (link like the ID check, no Stripe needed) ──────
+
+export async function sendInsuranceLink(reservationId: string): Promise<Result> {
+  const { supabase, tenantId } = await requireTenantId()
+  const result = await requestRenterInsurance(supabase, tenantId, reservationId)
+  return result.error
+    ? { error: result.error, link: result.link }
+    : { error: null, message: 'Insurance link emailed to the renter.', link: result.link }
+}
+
+export async function copyInsuranceLink(reservationId: string): Promise<Result> {
+  const { supabase, tenantId } = await requireTenantId()
+  const { data: reservation } = await supabase
+    .from('reservations')
+    .select('id')
+    .eq('id', reservationId)
+    .eq('tenant_id', tenantId)
+    .single()
+  if (!reservation) return { error: 'Booking not found' }
+  const result = await getInsuranceLink(supabase, tenantId, reservationId)
+  return result.error ? { error: result.error } : { error: null, link: result.link }
+}
+
+/** Short-lived link to the renter's insurance card photo, or null if none yet. */
+export async function getInsuranceCardUrl(reservationId: string): Promise<{ url: string | null }> {
+  const { supabase, tenantId } = await requireTenantId()
+  const path = insuranceCardPath(tenantId, reservationId)
+  const { data: files } = await supabase.storage
+    .from(INSURANCE_BUCKET)
+    .list(`${tenantId}/insurance`, { search: reservationId, limit: 1 })
+  if (!files?.some((f) => f.name === reservationId)) return { url: null }
+  const { data } = await supabase.storage.from(INSURANCE_BUCKET).createSignedUrl(path, 60 * 10)
+  return { url: data?.signedUrl ?? null }
 }
