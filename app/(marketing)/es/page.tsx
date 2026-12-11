@@ -1,15 +1,17 @@
 // app/(marketing)/es/page.tsx
 import type { Metadata } from 'next'
-import Image from 'next/image'
-import ProductShowcase from '../ProductShowcase'
 import ContactSection from '@/components/marketing/ContactSection'
 import TrackedCTA from '@/components/marketing/TrackedCTA'
 import TrustBar from '@/components/marketing/TrustBar'
 import HowItWorks from '@/components/marketing/HowItWorks'
 import FAQ from '@/components/marketing/FAQ'
 import DemoVideo from '@/components/marketing/DemoVideo'
-import SavingsCalculator from '@/components/marketing/SavingsCalculator'
 import InteractiveTour from '@/components/marketing/InteractiveTour'
+import HomeHero from '@/components/marketing/home/HomeHero'
+import LogoStrip from '@/components/marketing/home/LogoStrip'
+import TuroCalculator from '@/components/marketing/home/TuroCalculator'
+import FeatureGrid from '@/components/marketing/home/FeatureGrid'
+import FounderNote from '@/components/marketing/home/FounderNote'
 import JsonLd from '@/components/JsonLd'
 import {
   buildOrganizationSchema,
@@ -94,217 +96,36 @@ export const metadata: Metadata = {
 
 const DEMO_VIDEO_URL = process.env.NEXT_PUBLIC_DEMO_VIDEO_URL
 
-const SPLIT_FEATURES = [
-  {
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0H3" />
-      </svg>
-    ),
-    title: 'Tu sitio de reservas con tu marca,\nen vivo en minutos.',
-    description:
-      'Lanza un sitio profesional de alquiler que muestre tus vehículos — con disponibilidad en tiempo real, precios y tu marca. Sin código, sin desarrollador, sin esperas.',
-    bullets: ['Subdominio personalizado incluido', 'Calendario de disponibilidad en vivo', 'Sincroniza con tu inventario'],
-    screenshot: '/assets/screenshots/site-fleet.webp',
-    alt: 'Sitio público del tenant',
-  },
-  {
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-      </svg>
-    ),
-    title: 'Cada reserva,\nbajo control.',
-    description:
-      'Lleva todas tus rentas en un solo lugar — quién reservó, qué vehículo, fechas, montos y estado. Las confirmaciones automáticas mantienen informados a tus clientes sin que muevas un dedo.',
-    bullets: ['Sincronización con Turo e iCal', 'Confirmaciones automáticas', 'Ficha de cliente por reserva'],
-    screenshot: '/assets/screenshots/dash-bookings.webp',
-    alt: 'Panel de reservas',
-  },
-]
-
 export default function HomePageEs() {
   const showPricing = !isFreeLaunchMode()
   return (
     <>
       {/* ─────────────────── Hero ─────────────────── */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden" lang="es">
-        <div className="absolute inset-0 -z-20">
-          <Image
-            src="/assets/images/Imagenes/grant-porter-O7qK1vQY3p0-unsplash.jpg"
-            alt="Ruta de montaña cinematográfica al atardecer"
-            fill
-            priority
-            className="object-cover object-center"
-            sizes="100vw"
-          />
-        </div>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/80 via-black/60 to-black" />
-        <div className="absolute inset-0 -z-10 bg-warm-glow" />
-        <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-black to-transparent -z-10" />
+      <HomeHero lang="es" />
 
-        <div className="max-w-5xl mx-auto px-6 py-32 text-center z-10">
-          <div className="inline-flex items-center gap-2.5 bg-white/[0.06] border border-white/[0.12] rounded-full px-4 py-2 mb-8 animate-fade-in">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0" />
-            <span className="text-[11px] font-bold tracking-[0.25em] text-grey uppercase">
-              Hecho por operadores de rent a car, para operadores de rent a car
-            </span>
-          </div>
-
-          <h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-white leading-[1.05] mb-6 tracking-tight animate-fade-in-up">
-            Software de flota
-            <br />
-            <span className="text-gradient">para empresas de rent a car.</span>
-          </h1>
-
-          <p className="text-lg md:text-xl text-grey max-w-2xl mx-auto mb-12 animate-fade-in-up animation-delay-100 font-light leading-relaxed">
-            Lanza un sitio de reservas con tu marca, acepta pagos online y
-            maneja cada vehículo desde un solo panel. Gratis para empezar —
-            sin tarjeta, sin desarrollador, sin llamadas de onboarding.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center gap-5 justify-center animate-fade-in-up animation-delay-200">
-            <TrackedCTA
-              href="/sign-up"
-              location="hero-es"
-              className="bg-white text-black font-semibold px-10 py-4 rounded-xl text-base hover:bg-white/90 active:scale-[0.97] transition-all cta-glow"
-            >
-              Empezar gratis
-            </TrackedCTA>
-            <a
-              href="#tour"
-              className="inline-flex items-center gap-2 text-white/80 text-sm font-medium hover:text-white transition-colors bg-white/[0.06] border border-white/[0.12] px-6 py-3.5 rounded-xl hover:bg-white/[0.10]"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M8 5v14l11-7z" />
-              </svg>
-              Tour interactivo
-            </a>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-8 animate-fade-in-up animation-delay-300">
-            {['Sin tarjeta de crédito', 'Gratis para siempre', 'Listo en 5 minutos'].map((t) => (
-              <span key={t} className="flex items-center gap-1.5 text-[12px] text-charcoal">
-                <svg className="w-3 h-3 text-white/25 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-                {t}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─────────────────── Integrations strip ─────────────────── */}
-      <section className="relative bg-black py-12" lang="es">
-        <div className="section-divider absolute top-0 left-0 right-0" />
-        <div className="max-w-5xl mx-auto px-6">
-          <p className="text-center text-[11px] font-bold tracking-[0.3em] text-white/20 uppercase mb-6">
-            Funciona con las herramientas que ya usas
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {['Turo', 'Stripe', 'Square', 'QuickBooks', 'iCal', 'Google Calendar', 'WhatsApp'].map((name) => (
-              <span
-                key={name}
-                className="flex items-center gap-2 bg-white/[0.04] border border-white/[0.08] rounded-full px-4 py-1.5 text-sm font-medium text-charcoal hover:text-silver hover:border-white/[0.14] hover:bg-white/[0.07] transition-all cursor-default select-none"
-              >
-                {name}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="section-divider absolute bottom-0 left-0 right-0" />
-      </section>
+      {/* ─────────────────── Integrations ─────────────────── */}
+      <LogoStrip lang="es" />
 
       {/* ─────────────────── Trust bar ─────────────────── */}
       <TrustBar lang="es" />
 
+      {/* ─────────────────── Why book direct (Turo vs direct) ─────────────────── */}
+      <TuroCalculator lang="es" />
+
+      {/* ─────────────────── Features ─────────────────── */}
+      <FeatureGrid lang="es" />
+
       {/* ─────────────────── How it works ─────────────────── */}
       <HowItWorks lang="es" />
 
-      {/* ─────────────────── Features (split) ─────────────────── */}
-      <section className="relative py-24 overflow-hidden bg-black" id="features" lang="es">
-        <div className="absolute inset-0 bg-grid-lines opacity-100 pointer-events-none" />
-        <div className="absolute inset-0 bg-warm-glow pointer-events-none" />
-
-        <div className="max-w-6xl mx-auto px-6 relative z-10">
-          <div className="text-center mb-24">
-            <div className="inline-flex items-center gap-2 bg-white/[0.05] border border-white/[0.09] rounded-full px-4 py-1.5 mb-5">
-              <span className="text-[11px] font-bold tracking-[0.25em] text-charcoal uppercase">Plataforma</span>
-            </div>
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-5 tracking-tight">
-              Gestión de flota, reservas<br />y pagos — un solo panel.
-            </h2>
-            <p className="text-lg text-charcoal font-light max-w-xl mx-auto">
-              Basta de hacer malabares con hojas de cálculo, mensajes y calendarios. Maneja tu negocio de rent a car desde un solo lugar.
-            </p>
-          </div>
-
-          <div className="space-y-24">
-            {SPLIT_FEATURES.map((feature, i) => (
-              <div
-                key={feature.title}
-                className={`flex flex-col lg:flex-row items-center gap-12 lg:gap-20 ${
-                  i % 2 === 1 ? 'lg:flex-row-reverse' : ''
-                }`}
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/[0.10] flex items-center justify-center text-grey mb-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                    {feature.icon}
-                  </div>
-                  <h3 className="text-3xl md:text-4xl font-bold text-white mb-5 tracking-tight leading-tight whitespace-pre-line">
-                    {feature.title}
-                  </h3>
-                  <p className="text-grey leading-relaxed mb-8 font-light text-lg">
-                    {feature.description}
-                  </p>
-                  <ul className="space-y-3">
-                    {feature.bullets.map((bullet) => (
-                      <li key={bullet} className="flex items-center gap-3 text-silver text-sm">
-                        <span className="w-5 h-5 rounded-full bg-white/[0.07] border border-white/[0.12] flex items-center justify-center flex-shrink-0">
-                          <svg className="w-3 h-3 text-grey" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
-                        </span>
-                        {bullet}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="flex-1 min-w-0 w-full">
-                  <div className="relative rounded-xl overflow-hidden border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,0.5)]">
-                    <div className="bg-[#1a1a1a] px-3 py-2.5 flex items-center gap-1.5 border-b border-white/[0.06]">
-                      <div className="w-2.5 h-2.5 rounded-full bg-white/10" />
-                      <div className="w-2.5 h-2.5 rounded-full bg-white/10" />
-                      <div className="w-2.5 h-2.5 rounded-full bg-white/10" />
-                    </div>
-                    <Image
-                      src={feature.screenshot}
-                      alt={feature.alt}
-                      width={800}
-                      height={500}
-                      className="w-full object-cover"
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─────────────────── Interactive tour ─────────────────── */}
+      {/* ─────────────────── Interactive tour (#tour) ─────────────────── */}
       <InteractiveTour lang="es" />
-
-      {/* ─────────────────── Product Showcase ─────────────────── */}
-      <ProductShowcase lang="es" />
 
       {/* ─────────────────── Demo video (only if configured) ─────────────────── */}
       {DEMO_VIDEO_URL && <DemoVideo videoUrl={DEMO_VIDEO_URL} lang="es" />}
 
-      {/* ─────────────────── Savings calculator ─────────────────── */}
-      <SavingsCalculator lang="es" />
+      {/* ─────────────────── Founder / why éPure ─────────────────── */}
+      <FounderNote lang="es" />
 
       {/* ─────────────────── Pricing (hidden during free launch) ─────────────────── */}
       {showPricing && <section className="relative py-32 bg-black" id="pricing" lang="es">
@@ -518,11 +339,12 @@ export default function HomePageEs() {
                 <span className="text-[11px] font-bold tracking-[0.25em] text-grey uppercase">Listo para arrancar</span>
               </span>
               <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 tracking-tight">
-                Lanza tu negocio de rent a car<br />online hoy.
+                Dale a tus clientes una forma<br />directa de reservarte.
               </h2>
-              <p className="text-charcoal mb-10 font-light text-lg max-w-lg mx-auto">
-                Únete a los operadores que manejan su flota, reservas y clientes
-                en éPure Drive. Listo en 5 minutos — sin tarjeta de crédito.
+              <p className="text-silver mb-10 text-lg max-w-lg mx-auto">
+                Tu propio sitio de reservas, pagos online y contratos firmados
+                digitalmente, sin comisión por reserva. Listo en minutos, sin
+                tarjeta de crédito.
               </p>
               <TrackedCTA
                 href="/sign-up"
@@ -533,7 +355,7 @@ export default function HomePageEs() {
               </TrackedCTA>
               <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-7">
                 {['Sin tarjeta de crédito', 'Cancela cuando quieras', 'Gratis para siempre'].map((t) => (
-                  <span key={t} className="flex items-center gap-1.5 text-[12px] text-white/25">
+                  <span key={t} className="flex items-center gap-1.5 text-[13px] text-silver">
                     <svg className="w-3 h-3 text-white/20 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>

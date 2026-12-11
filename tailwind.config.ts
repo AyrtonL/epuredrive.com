@@ -17,7 +17,7 @@ const config: Config = {
         accent: 'var(--color-accent)',
         muted: '#ACACAC',
         // Brand gray scale
-        charcoal: '#565656',
+        charcoal: '#7A7A7A', // was #565656 — raised to pass WCAG AA (4.5:1) on black
         grey: '#818181',
         silver: '#ACACAC',
         dustGrey: '#D7D7D7',

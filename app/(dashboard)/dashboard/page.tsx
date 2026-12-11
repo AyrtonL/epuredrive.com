@@ -8,6 +8,7 @@ import CopyRef from '@/components/dashboard/CopyRef'
 import ActiveRentalsPanel, { type ActiveRental } from '@/components/dashboard/ActiveRentalsPanel'
 import UpcomingRentalsPanel, { type UpcomingRental } from '@/components/dashboard/UpcomingRentalsPanel'
 import NotificationBell from '@/components/dashboard/NotificationBell'
+import GettingStarted, { type SetupStep } from '@/components/dashboard/GettingStarted'
 import MaintenanceAlerts from './maintenance/MaintenanceAlerts'
 import type { Reservation, Car, CarService } from '@/lib/supabase/types'
 import { inclusiveDays, daysAgoISO, todayISO, startOfMonthISO } from '@/lib/finance/revenue'
@@ -110,6 +111,14 @@ export default async function DashboardPage() {
     fetchConsignedCarIds(supabase, tenantId),
   ])
 
+  // Setup state for the getting-started checklist. Queried on its own so a failure
+  // here only hides the checklist and never affects the rest of the overview.
+  const { data: setup } = await supabase
+    .from('tenants')
+    .select('logo_url, stripe_account_id, square_merchant_id')
+    .eq('id', tenantId)
+    .single()
+
   const carRows = (cars ?? []) as Car[]
   const svcRows = (services ?? []) as CarService[]
   const historyRows = (historyRes ?? []) as Reservation[]
@@ -198,6 +207,36 @@ export default async function DashboardPage() {
 
   const hasRevenue = revenue.current > 0 || revenue.lastMonthTotal > 0
 
+  // Accounts already taking bookings regularly don't need the checklist.
+  const isEstablished = recentRows.length >= RECENT_BOOKINGS_LIMIT
+  const setupSteps: SetupStep[] = [
+    {
+      label: 'Add your first car',
+      hint: 'Photos, daily rate and availability.',
+      href: '/dashboard/fleet',
+      done: carRows.length > 0,
+    },
+    {
+      label: 'Add your logo and colors',
+      hint: 'Make the booking site look like your brand.',
+      href: '/dashboard/settings',
+      done: Boolean(setup?.logo_url),
+    },
+    {
+      label: 'Connect Stripe or Square',
+      hint: 'So renters can pay online.',
+      href: '/dashboard/settings/payments',
+      done: Boolean(setup?.stripe_account_id || setup?.square_merchant_id),
+    },
+    {
+      label: 'Share your booking link',
+      hint: 'Your first online booking will show up here.',
+      href: tenant?.slug ? `/sites/${tenant.slug}` : '/dashboard/bookings',
+      external: Boolean(tenant?.slug),
+      done: recentRows.length > 0,
+    },
+  ]
+
   return (
     <div className="max-w-screen-2xl mx-auto space-y-8">
       {/* Header */}
@@ -242,6 +281,9 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* Setup checklist (hidden once every step is done; skipped if the setup query failed) */}
+      {setup && !isEstablished && <GettingStarted steps={setupSteps} />}
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
