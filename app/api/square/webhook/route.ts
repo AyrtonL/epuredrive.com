@@ -11,6 +11,7 @@ import {
 } from '@/lib/email/templates/rentals'
 import crypto from 'crypto'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { parseTaxLines } from '@/lib/pricing/taxes'
 
 /**
  * Verify Square webhook signature.
@@ -111,6 +112,7 @@ export async function POST(request: NextRequest) {
       customer_phone: string | null; pickup_date: string; return_date: string;
       pickup_time: string | null; return_time: string | null; pickup_location: string | null;
       total_amount: number | null; extras: unknown;
+      tax_amount?: number | string | null; tax_lines?: unknown;
     } | null = null
 
     if (orderId) {
@@ -158,6 +160,10 @@ export async function POST(request: NextRequest) {
       ? Math.ceil((new Date(pendingCheckout.return_date).getTime() - new Date(pendingCheckout.pickup_date).getTime()) / (1000 * 60 * 60 * 24))
       : 0
 
+    // Taxes collected for the operator are kept apart from rental revenue
+    const taxCents = Math.max(0, Math.min(totalCents, Math.round((Number(pendingCheckout?.tax_amount) || 0) * 100)))
+    const taxLines = parseTaxLines(pendingCheckout?.tax_lines)
+
     // Create complete reservation
     const { data: reservation, error: insertError } = await supabase
       .from('reservations')
@@ -172,7 +178,9 @@ export async function POST(request: NextRequest) {
         pickup_time: pendingCheckout?.pickup_time || null,
         return_time: pendingCheckout?.return_time || null,
         pickup_location: pendingCheckout?.pickup_location || null,
-        total_amount: totalDollars,
+        total_amount: (totalCents - taxCents) / 100,
+        tax_amount: taxCents > 0 ? taxCents / 100 : null,
+        tax_lines: taxLines.length > 0 ? taxLines : null,
         status: 'confirmed',
         source: 'square',
         square_payment_id: paymentId,

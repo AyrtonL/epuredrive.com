@@ -2,6 +2,8 @@
 import { notFound } from 'next/navigation'
 import { getSiteBase } from '@/lib/utils/site-base'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { loadBookingTaxes } from '@/lib/booking/taxes'
 import type { Car, Tenant, PickupLocation, RentalExtra } from '@/lib/supabase/types'
 import type { Metadata } from 'next'
 import { buildCarMetadata } from '@/lib/utils/fleet-metadata'
@@ -83,6 +85,10 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
     .order('sort_order')
     .order('created_at')
 
+  // Taxes the operator charges on bookings, so the price shown matches the charge.
+  // tax_settings has no public read policy; read with the server-only admin client.
+  const bookingTaxes = await loadBookingTaxes(createAdminClient(), tenant.id).catch(() => [])
+
   // Public row: only PUBLIC_CAR_COLUMNS are present (no VIN/plate/GPS).
   const typedCar = car as unknown as Car
   const displayName = tenant.brand_name || tenant.name
@@ -140,6 +146,7 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
         whatsappPhone={tenant.whatsapp_phone ?? null}
         pickupLocations={pickupLocations}
         rentalExtras={(rentalExtras as RentalExtra[]) ?? []}
+        bookingTaxes={bookingTaxes}
       />
     </div>
   )

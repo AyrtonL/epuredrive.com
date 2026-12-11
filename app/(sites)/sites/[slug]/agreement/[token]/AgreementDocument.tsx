@@ -5,6 +5,7 @@ import Image from 'next/image'
 import type { ReservationExtra, DamageMark } from '@/lib/supabase/types'
 import CarDamageDiagram from '@/components/dashboard/CarDamageDiagram'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { taxLineLabel, type TaxLine } from '@/lib/pricing/taxes'
 
 export interface AgreementCar {
   make: string
@@ -44,6 +45,8 @@ export interface AgreementReservation {
   security_deposit: number | null
   surcharge: number | null
   delivery_fee: number | null
+  tax_amount?: number | null
+  tax_lines?: TaxLine[] | null
   amount_outstanding: number | null
   odometer_out: number | null
   odometer_in: number | null
@@ -356,10 +359,25 @@ export default function AgreementDocument({
                   <span className="font-medium">${reservation.delivery_fee.toLocaleString()}</span>
                 </div>
               )}
+              {reservation.tax_amount != null && reservation.tax_amount > 0 && (
+                (reservation.tax_lines?.length ?? 0) > 0
+                  ? reservation.tax_lines!.map((t, i) => (
+                      <div key={`tax-${i}`} className="flex justify-between py-1.5 border-b border-gray-200">
+                        <span className="text-gray-600">{taxLineLabel(t)}</span>
+                        <span className="font-medium">${t.amount.toLocaleString()}</span>
+                      </div>
+                    ))
+                  : (
+                      <div className="flex justify-between py-1.5 border-b border-gray-200">
+                        <span className="text-gray-600">Taxes</span>
+                        <span className="font-medium">${reservation.tax_amount.toLocaleString()}</span>
+                      </div>
+                    )
+              )}
               <div className="flex justify-between py-2 font-black text-base border-t-2 border-gray-800 mt-1">
                 <span>TOTAL</span>
                 <span className="text-gray-900">
-                  ${(reservation.total_amount + (reservation.surcharge ?? 0) + (reservation.delivery_fee ?? 0)).toLocaleString()}
+                  ${(reservation.total_amount + (reservation.surcharge ?? 0) + (reservation.delivery_fee ?? 0) + (Number(reservation.tax_amount) || 0)).toLocaleString()}
                 </span>
               </div>
               {reservation.security_deposit != null && (

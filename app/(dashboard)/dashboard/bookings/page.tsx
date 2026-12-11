@@ -8,6 +8,7 @@ import { fetchConsignedCarIds, sortCarsOwnedFirst } from '@/lib/fleet/ownership'
 import { formatMoney } from '@/lib/utils/format'
 import { findRenewalsDue } from '@/lib/booking/renewal'
 import { todayISO } from '@/lib/finance/revenue'
+import { loadBookingTaxes } from '@/lib/booking/taxes'
 
 export default async function BookingsPage({ searchParams }: { searchParams?: { q?: string; new?: string } }) {
   const { supabase, tenantId } = await requireTenantId()
@@ -35,6 +36,8 @@ export default async function BookingsPage({ searchParams }: { searchParams?: { 
       .order('sort_order'),
     fetchConsignedCarIds(supabase, tenantId),
   ])
+
+  const bookingTaxes = await loadBookingTaxes(supabase, tenantId).catch(() => [])
 
   const rows = (reservations as Reservation[]) ?? []
   const carRows = sortCarsOwnedFirst((cars as Car[]) ?? [], consignedIds)
@@ -69,6 +72,7 @@ export default async function BookingsPage({ searchParams }: { searchParams?: { 
           rentalExtras={extraRows}
           chargePerLevel={tenant?.fuel_charge_per_level ?? 20}
           cardSurchargeRate={tenant?.card_surcharge_rate ?? null}
+          bookingTaxes={bookingTaxes}
           renewalsDue={renewalsDue}
           today={today}
           startNew={searchParams?.new === '1'}

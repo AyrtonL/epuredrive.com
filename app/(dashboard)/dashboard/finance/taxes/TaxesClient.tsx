@@ -10,6 +10,8 @@ import { isOperatingExpense } from '@/lib/expenses/recurring'
 interface Props {
   transactions: Transaction[]
   reservations: Reservation[]
+  /** Completed bookings that charged tax (Settings > Taxes). */
+  taxCollected?: Reservation[]
   taxSettings: TaxSetting[]
   tenantId: string
 }
@@ -38,7 +40,7 @@ function localDaysAgo(n: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export default function TaxesClient({ transactions, reservations, taxSettings: initialSettings, tenantId }: Props) {
+export default function TaxesClient({ transactions, reservations, taxCollected = [], taxSettings: initialSettings, tenantId }: Props) {
   const [dateFrom, setDateFrom] = useState(`${new Date().getFullYear()}-01-01`)
   const [dateTo, setDateTo] = useState(localToday())
   const [settings, setSettings] = useState<TaxSetting[]>(initialSettings)
@@ -77,7 +79,14 @@ export default function TaxesClient({ transactions, reservations, taxSettings: i
   // Deductible expenses: loan principal is debt repayment, not a deduction.
   const expenses = useMemo(() => filtered.filter(isOperatingExpense), [filtered])
 
-  const activeRates = useMemo(() => settings.filter(s => s.is_active), [settings])
+  // Income-tax style estimate uses percentage rates only; fixed fees (per day / per rental) are charged on bookings
+  const activeRates = useMemo(() => settings.filter(s => s.is_active && (s.calc_type ?? 'percent') === 'percent'), [settings])
+
+  // Sales tax and fees charged to renters on completed bookings in the period (not revenue)
+  const totalTaxCollected = useMemo(() => taxCollected.reduce((sum, r) => {
+    const d = recognitionDate(r)
+    return d != null && d >= dateFrom && d <= dateTo ? sum + (Number(r.tax_amount) || 0) : sum
+  }, 0), [taxCollected, dateFrom, dateTo])
 
   // Calculate estimated tax liability based on configured rates
   const totalRevenue = incomeRows.reduce((s, r) => s + r.amount, 0)
@@ -325,6 +334,16 @@ export default function TaxesClient({ transactions, reservations, taxSettings: i
           </div>
         ))}
       </div>
+
+      {totalTaxCollected > 0 && (
+        <div className="glass border border-white/10 rounded-2xl p-4 md:p-5 flex items-center justify-between gap-4">
+          <div>
+            <div className="text-[10px] font-black text-white/55 uppercase tracking-widest">Tax Collected on Bookings</div>
+            <div className="text-white/40 text-xs mt-1">Sales tax and fees charged to renters on completed bookings in this period. Not counted as revenue.</div>
+          </div>
+          <div className="text-xl font-black text-amber-300">{fmt(totalTaxCollected)}</div>
+        </div>
+      )}
 
       {/* Tax Rates Breakdown */}
       {taxBreakdown.length > 0 && (

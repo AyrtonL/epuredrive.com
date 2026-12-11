@@ -1,3 +1,5 @@
+import type { TaxCalcType, TaxLine } from '@/lib/pricing/taxes'
+
 export interface PickupLocation {
   label: string
   address: string
@@ -148,6 +150,9 @@ export interface Reservation {
   security_deposit: number | null
   surcharge: number | null
   delivery_fee: number | null
+  /** Taxes charged on top of total_amount (Settings > Taxes). Not revenue. */
+  tax_amount?: number | null
+  tax_lines?: TaxLine[] | null
   amount_outstanding: number | null
   payment_method: string | null  // 'card' | 'cash'
   // vehicle state
@@ -322,8 +327,16 @@ export interface TaxSetting {
   id: string
   tenant_id: string
   name: string
-  rate: number        // decimal, e.g. 0.07 = 7%
+  rate: number        // decimal, e.g. 0.07 = 7% (0 for fixed fees)
   applies_to: string  // 'all' | 'rental' | 'service' | 'addon'
+  /** 'percent' | 'per_day' | 'flat' */
+  calc_type?: TaxCalcType
+  /** Dollars, for per_day and flat */
+  amount?: number | null
+  /** per_day only: charge at most this many days */
+  max_days?: number | null
+  /** true = added to every booking; false = only used for the estimate in Finance > Taxes */
+  charge_on_bookings?: boolean
   is_active: boolean
   created_at: string
   updated_at: string

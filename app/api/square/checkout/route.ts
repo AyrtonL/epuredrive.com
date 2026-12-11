@@ -10,6 +10,7 @@ import { isAllowedBookingOrigin } from '@/lib/booking/origin'
 import { prepareBooking } from '@/lib/booking/prepare'
 import type { PickupLocation } from '@/lib/supabase/types'
 import crypto from 'crypto'
+import { taxLineLabel } from '@/lib/pricing/taxes'
 
 export async function POST(request: NextRequest) {
   // Rate limit: 10 requests per minute per IP
@@ -112,7 +113,7 @@ export async function POST(request: NextRequest) {
   }
   const { days, quote, pickupTime, returnTime, pickupLocation } = prepared.booking
   const validatedExtras = quote.extras
-  // Rental + pickup fee + extras as one line; surcharge as its own line
+  // Rental + pickup fee + extras as one line; each tax and the surcharge as their own lines
   const subtotalCents = quote.subtotalCents
   const surchargeRate = getCardSurchargeRate(tenant.card_surcharge_rate)
   const surchargeCents = quote.surchargeCents
@@ -136,6 +137,8 @@ export async function POST(request: NextRequest) {
       return_time: returnTime,
       pickup_location: pickupLocation,
       total_amount: totalCents / 100,
+      tax_amount: quote.taxCents > 0 ? quote.taxCents / 100 : null,
+      tax_lines: quote.taxLines.length > 0 ? quote.taxLines : null,
       extras: validatedExtras.length > 0 ? validatedExtras : null,
     })
     .select('id')
@@ -160,6 +163,14 @@ export async function POST(request: NextRequest) {
           currency: Currency.Usd,
         },
       },
+      ...quote.taxLines.map((t) => ({
+        name: taxLineLabel(t),
+        quantity: '1',
+        basePriceMoney: {
+          amount: BigInt(Math.round(t.amount * 100)),
+          currency: Currency.Usd,
+        },
+      })),
       ...(surchargeCents > 0
         ? [{
             name: `Card payment surcharge (${(surchargeRate * 100).toFixed(2).replace(/\.?0+$/, '')}%)`,

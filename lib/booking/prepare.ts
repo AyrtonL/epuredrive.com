@@ -10,6 +10,7 @@ import { todayISO } from '@/lib/finance/revenue'
 import { to24h, validateBookingWindow } from '@/lib/booking/dates'
 import { computeQuote, resolveLocationFee, type Quote } from '@/lib/booking/quote'
 import { loadActiveExtras, requestedExtraIds } from '@/lib/booking/extras'
+import { loadBookingTaxes } from '@/lib/booking/taxes'
 import { isCarAvailable } from '@/lib/booking/availability'
 
 export const UNAVAILABLE_ERROR = 'This vehicle is not available for the selected dates. Please choose different dates.'
@@ -63,6 +64,7 @@ export async function prepareBooking(supabase: SupabaseClient, input: PrepareInp
     if (!free) return { ok: false, status: 409, error: UNAVAILABLE_ERROR }
 
     const extras = await loadActiveExtras(supabase, input.tenantId, requestedExtraIds(input.extras))
+    const taxes = await loadBookingTaxes(supabase, input.tenantId)
     const quote = computeQuote({
       dailyRate: input.dailyRate,
       days: window.days,
@@ -70,6 +72,7 @@ export async function prepareBooking(supabase: SupabaseClient, input: PrepareInp
       extras,
       card: input.card,
       surchargeRate: input.surchargeRate,
+      taxes,
     })
     return { ok: true, booking: { days: window.days, pickupTime, returnTime, pickupLocation, quote } }
   } catch (err) {

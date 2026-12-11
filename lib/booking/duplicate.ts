@@ -94,6 +94,8 @@ export function buildDuplicateDraft(r: Readonly<Reservation>): Partial<Reservati
     security_deposit: r.security_deposit,
     surcharge: r.surcharge,
     delivery_fee: r.delivery_fee,
+    tax_amount: r.tax_amount ?? null,
+    tax_lines: r.tax_lines ?? null,
     payment_method: r.payment_method,
     extras: r.extras,
     notes: r.notes,

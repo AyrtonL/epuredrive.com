@@ -103,6 +103,7 @@ export const SETTINGS_SECTIONS: NavItem[] = [
   { label: 'Team & Roles', href: '/dashboard/settings/roles' },
   { label: 'Notifications', href: '/dashboard/settings/notifications' },
   { label: 'Rental Extras', href: '/dashboard/settings/extras' },
+  { label: 'Taxes', href: '/dashboard/settings/taxes' },
   { label: 'Rental Agreement', href: '/dashboard/settings/agreement' },
   { label: 'Security', href: '/dashboard/settings/security' },
   { label: 'Custom Domain', href: '/dashboard/settings/domain' },

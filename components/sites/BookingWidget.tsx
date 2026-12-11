@@ -7,6 +7,7 @@ import { trackBookingStart, trackWhatsAppInquiry } from '@/lib/analytics'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { rentalDays } from '@/lib/booking/dates'
 import { buildPriceLines } from '@/lib/booking/priceLines'
+import type { BookingTax } from '@/lib/pricing/taxes'
 import type { CustomerInput } from '@/lib/booking/customer'
 import { pickupLocationText } from '@/lib/booking/locationText'
 import PriceSummary from './booking/PriceSummary'
@@ -25,6 +26,7 @@ interface Props {
   paymentProcessor?: string
   cardSurchargeRate?: number | null
   rentalExtras?: RentalExtra[]
+  bookingTaxes?: BookingTax[]
 }
 
 const TIME_OPTIONS = [
@@ -41,7 +43,7 @@ const shortDate = (d: string): string =>
 
 const EMPTY_CUSTOMER: CustomerInput = { name: '', email: '', phone: '' }
 
-export default function BookingWidget({ car, tenantId, pickupLocations = [], whatsappPhone, paymentsEnabled, paymentProcessor, cardSurchargeRate, rentalExtras = [] }: Props) {
+export default function BookingWidget({ car, tenantId, pickupLocations = [], whatsappPhone, paymentsEnabled, paymentProcessor, cardSurchargeRate, rentalExtras = [], bookingTaxes = [] }: Props) {
   const [pickDate, setPickDate] = useState('')
   const [retDate, setRetDate] = useState('')
   const [pickTime, setPickTime] = useState('10:00 AM')
@@ -110,7 +112,8 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
     extras: chosenExtras,
     card: payByCard,
     surchargeRate: cardSurchargeRate ?? null,
-  }), [car.daily_rate, days, selectedLocation, chosenExtras, payByCard, cardSurchargeRate])
+    taxes: bookingTaxes,
+  }), [car.daily_rate, days, selectedLocation, chosenExtras, payByCard, cardSurchargeRate, bookingTaxes])
   const total = totalCents / 100
 
   const needsAddress = !!selectedLocation?.delivery_to_customer

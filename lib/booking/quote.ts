@@ -1,11 +1,14 @@
 // lib/booking/quote.ts
 //
 // Server-side price of a public booking. Mirrors the BookingWidget total
-// (rental + pickup location fee + extras, + card surcharge when paying by
-// card) so the amount stored/charged never comes from the browser.
+// (rental + pickup location fee + extras, + the tenant's booking taxes,
+// + card surcharge when paying by card) so the amount stored/charged never
+// comes from the browser. The card surcharge is on the amount charged to
+// the card, taxes included.
 
 import type { PickupLocation, ReservationExtra } from '@/lib/supabase/types'
 import { calculateCardSurcharge } from '@/lib/pricing/cardSurcharge'
+import { computeTaxes, type BookingTax, type TaxLine } from '@/lib/pricing/taxes'
 
 export interface DbExtra {
   id: string
@@ -21,6 +24,8 @@ export interface QuoteInput {
   extras: readonly DbExtra[]
   card: boolean
   surchargeRate: number | null
+  /** Taxes charged on bookings (Settings > Taxes). None when omitted. */
+  taxes?: readonly BookingTax[] | null
 }
 
 export interface Quote {
@@ -28,6 +33,8 @@ export interface Quote {
   locationCents: number
   extrasCents: number
   subtotalCents: number
+  taxCents: number
+  taxLines: TaxLine[]
   surchargeCents: number
   totalCents: number
   extras: ReservationExtra[]
@@ -69,14 +76,20 @@ export function computeQuote(input: QuoteInput): Quote {
   })
   const extrasCents = extras.reduce((sum, e) => sum + Math.round(e.subtotal * 100), 0)
   const subtotalCents = rentalCents + locationCents + extrasCents
-  const surchargeCents = input.card ? calculateCardSurcharge(subtotalCents, input.surchargeRate) : 0
+  const tax = computeTaxes(
+    { rentalCents, serviceCents: locationCents, extrasCents, days: input.days },
+    input.taxes,
+  )
+  const surchargeCents = input.card ? calculateCardSurcharge(subtotalCents + tax.totalCents, input.surchargeRate) : 0
   return {
     rentalCents,
     locationCents,
     extrasCents,
     subtotalCents,
+    taxCents: tax.totalCents,
+    taxLines: tax.lines,
     surchargeCents,
-    totalCents: subtotalCents + surchargeCents,
+    totalCents: subtotalCents + tax.totalCents + surchargeCents,
     extras,
   }
 }
