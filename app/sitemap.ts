@@ -15,13 +15,17 @@ const MARKETING_PAGES: {
   /** English and Spanish versions of the same page, for hreflang */
   langs?: { en: string; es: string }
 }[] = [
-  { path: '', lastModified: '2026-10-10', changeFrequency: 'weekly', priority: 1.0, langs: { en: '', es: '/es' } },
-  { path: '/es', lastModified: '2026-10-10', changeFrequency: 'weekly', priority: 1.0, langs: { en: '', es: '/es' } },
+  { path: '', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 1.0, langs: { en: '', es: '/es' } },
+  { path: '/es', lastModified: '2026-12-12', changeFrequency: 'weekly', priority: 1.0, langs: { en: '', es: '/es' } },
   { path: '/pricing', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.9 },
   { path: '/features', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.8, langs: { en: '/features', es: '/es/features' } },
   { path: '/es/features', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.8, langs: { en: '/features', es: '/es/features' } },
   { path: '/faq', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.6, langs: { en: '/faq', es: '/es/faq' } },
   { path: '/es/faq', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.6, langs: { en: '/faq', es: '/es/faq' } },
+  { path: '/whats-new', lastModified: '2026-12-11', changeFrequency: 'weekly', priority: 0.6, langs: { en: '/whats-new', es: '/es/novedades' } },
+  { path: '/es/novedades', lastModified: '2026-12-11', changeFrequency: 'weekly', priority: 0.6, langs: { en: '/whats-new', es: '/es/novedades' } },
+  { path: '/tools', lastModified: '2026-12-12', changeFrequency: 'monthly', priority: 0.6, langs: { en: '/tools', es: '/es/herramientas' } },
+  { path: '/es/herramientas', lastModified: '2026-12-12', changeFrequency: 'monthly', priority: 0.6, langs: { en: '/tools', es: '/es/herramientas' } },
   { path: '/compare/hq-rental', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/compare/rentsyst', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/guides/start-car-rental-business-florida', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.7 },
