@@ -46,6 +46,9 @@ const COPY = {
     expenses: 'Expenses this month',
     noExpenses: 'No expenses this month.',
     yourPart: 'Your part',
+    of: 'of',
+    thisExpense: 'This expense',
+    usual: 'usual',
     history: 'Last 12 months',
     month: 'Month',
     total: 'All time',
@@ -77,6 +80,9 @@ const COPY = {
     expenses: 'Gastos del mes',
     noExpenses: 'No hay gastos este mes.',
     yourPart: 'Tu parte',
+    of: 'de',
+    thisExpense: 'Este gasto',
+    usual: 'normal',
     history: 'Últimos 12 meses',
     month: 'Mes',
     total: 'Total histórico',
@@ -93,6 +99,8 @@ const COPY = {
 } as const
 
 const money = (n: number) => formatMoney(n, { cents: false })
+/** 50 → "50", 33.333 → "33.3". */
+const fmtPct = (n: number) => String(Math.round(n * 10) / 10)
 
 function monthLabel(month: string, lang: SiteLang, short = false): string {
   return new Date(`${month}-15T12:00:00`).toLocaleDateString(siteLocale(lang), {
@@ -252,12 +260,18 @@ export default async function OwnerPortalPage({ params, searchParams }: Props) {
                       <div className="text-xs text-gray-500">
                         {l.date ? longSiteDate(l.date.slice(0, 10), lang) : ''} · {nameOf(l.carId)}
                       </div>
+                      {l.customPct && (
+                        <div className="mt-1 inline-block rounded-md bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-700">
+                          {t.thisExpense}: {fmtPct(l.ownerPct)}% ({t.usual} {fmtPct(l.usualPct)}%)
+                        </div>
+                      )}
+                      {l.note && <div className="mt-1 whitespace-pre-line text-xs italic text-gray-500">{l.note}</div>}
                     </div>
                     <div className="shrink-0 text-right">
                       <div className="font-semibold">-{money(l.ownerAmount)}</div>
                       {Math.abs(l.ownerAmount - l.amount) > 0.005 && (
-                        <div className="text-xs text-gray-400">
-                          {t.yourPart} · {money(l.amount)}
+                        <div className={`text-xs ${l.customPct ? 'font-semibold text-amber-700' : 'text-gray-400'}`}>
+                          {fmtPct(l.ownerPct)}% {t.of} {money(l.amount)}
                         </div>
                       )}
                     </div>

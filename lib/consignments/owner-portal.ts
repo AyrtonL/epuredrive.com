@@ -13,7 +13,7 @@ import crypto from 'crypto'
 import type { Consignment, Reservation, Transaction } from '@/lib/supabase/types'
 import { isOperatingExpense } from '@/lib/expenses/recurring'
 import { computeCarPayout, type CarPayout } from '@/lib/consignments/payouts'
-import { ownerExpenseAmount } from '@/lib/consignments/split'
+import { expenseOwnerPct, ownerExpenseAmount, ownerExpensePct } from '@/lib/consignments/split'
 import { getEffectivePlan, isPlanAtLeast, type PlanAccess } from '@/lib/plan/effective-plan'
 
 /** Lowest plan that includes the owner portal. */
@@ -156,6 +156,14 @@ export interface OwnerExpenseLine {
   amount: number
   /** The owner's part of this expense. */
   ownerAmount: number
+  /** The owner's % of this expense. */
+  ownerPct: number
+  /** The car's usual expense % from the consignment. */
+  usualPct: number
+  /** True when this expense uses a different % than the car's usual one. */
+  customPct: boolean
+  /** Note on the expense, shown to the owner. */
+  note: string | null
 }
 
 /** The expense lines behind an owner's month, newest first. */
@@ -169,6 +177,8 @@ export function ownerExpenseLines(month: OwnerMonth, expenses: readonly Transact
     })
     .map((e) => {
       const car = byCar.get(e.car_id)!
+      const ownerPct = expenseOwnerPct(e, car.consignment)
+      const usualPct = ownerExpensePct(car.consignment)
       return {
         id: e.id,
         date: e.transaction_date,
@@ -177,6 +187,10 @@ export function ownerExpenseLines(month: OwnerMonth, expenses: readonly Transact
         description: e.description,
         amount: Number(e.amount) || 0,
         ownerAmount: ownerExpenseAmount(e, car.consignment),
+        ownerPct,
+        usualPct,
+        customPct: Math.abs(ownerPct - usualPct) > 0.001,
+        note: e.notes?.trim() || null,
       }
     })
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
