@@ -16,6 +16,8 @@ import { Resend } from 'resend'
 import {
   welcomeEmail,
   onboardingEmail,
+  firstCarNudgeEmail,
+  firstCarReminderEmail,
   subscriptionActivatedEmail,
   paymentReceiptEmail,
   paymentFailedEmail,
@@ -86,6 +88,8 @@ function makeCases(): TestCase[] {
   return [
     { name: 'welcome', build: () => welcomeEmail({ operatorName: 'Test Operator' }) },
     { name: 'onboarding', build: () => onboardingEmail({ operatorName: 'Test Operator' }) },
+    { name: 'firstCarNudge', build: () => firstCarNudgeEmail({ operatorName: 'Test' }) },
+    { name: 'firstCarReminder', build: () => firstCarReminderEmail({ operatorName: 'Test' }) },
     {
       name: 'subscriptionActivated',
       build: () =>

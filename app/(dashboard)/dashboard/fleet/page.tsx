@@ -21,7 +21,7 @@ function documentWarning(c: Car, today: string): string | null {
   return `${worst.name} ${worst.s.label.charAt(0).toLowerCase()}${worst.s.label.slice(1)}`
 }
 
-export default async function FleetPage() {
+export default async function FleetPage({ searchParams }: { searchParams?: { new?: string } }) {
   const { supabase, tenantId } = await requireTenantId()
 
   const { data: cars } = await supabase
@@ -81,7 +81,7 @@ export default async function FleetPage() {
       </div>
 
       <div className="glass border border-white/10 rounded-3xl p-6 md:p-8">
-        <FleetManager initialCars={rows} consignedCarIds={Array.from(consignedCarIds)} insights={insights} />
+        <FleetManager initialCars={rows} consignedCarIds={Array.from(consignedCarIds)} insights={insights} startNew={searchParams?.new === '1'} />
       </div>
     </div>
   )

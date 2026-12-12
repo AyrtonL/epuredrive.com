@@ -9,6 +9,7 @@ import ActiveRentalsPanel, { type ActiveRental } from '@/components/dashboard/Ac
 import UpcomingRentalsPanel, { type UpcomingRental } from '@/components/dashboard/UpcomingRentalsPanel'
 import NotificationBell from '@/components/dashboard/NotificationBell'
 import GettingStarted, { type SetupStep } from '@/components/dashboard/GettingStarted'
+import FirstCarPrompt from '@/components/dashboard/FirstCarPrompt'
 import MaintenanceAlerts from './maintenance/MaintenanceAlerts'
 import type { Reservation, Car, CarService } from '@/lib/supabase/types'
 import { inclusiveDays, daysAgoISO, todayISO, startOfMonthISO } from '@/lib/finance/revenue'
@@ -302,7 +303,7 @@ export default async function DashboardPage() {
     {
       label: t.steps[0][0],
       hint: t.steps[0][1],
-      href: '/dashboard/fleet',
+      href: carRows.length > 0 ? '/dashboard/fleet' : '/dashboard/fleet?new=1',
       done: carRows.length > 0,
     },
     {
@@ -366,6 +367,9 @@ export default async function DashboardPage() {
       </div>
 
       {/* Setup checklist (hidden once every step is done; skipped if the setup query failed) */}
+      {/* No cars yet: one clear first step, ahead of the checklist */}
+      {cars && carRows.length === 0 && <FirstCarPrompt lang={lang} />}
+
       {setup && !isEstablished && <GettingStarted steps={setupSteps} lang={lang} />}
 
       {/* Stat Cards */}

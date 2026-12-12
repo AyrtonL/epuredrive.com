@@ -70,6 +70,9 @@ export interface Tenant {
   // Feedback email tracking
   feedback_email_sent_at: string | null
   feedback_reminder_sent_at: string | null
+  // "Add your first car" email tracking
+  activation_email_sent_at?: string | null
+  activation_reminder_sent_at?: string | null
 }
 
 export interface Car {
