@@ -21,6 +21,8 @@ interface Props {
   schema?: Record<string, unknown>[]
   ctaTitle?: string
   ctaText?: string
+  /** Button text of the closing CTA */
+  ctaLabel?: string
   children: React.ReactNode
 }
 
@@ -37,6 +39,7 @@ export default function ArticleShell({
   schema = [],
   ctaTitle = 'Run your rental business from one dashboard.',
   ctaText = 'Branded booking site, online payments and fleet management. Starter plan free forever — no credit card.',
+  ctaLabel = 'Get started free',
   children,
 }: Props) {
   return (
@@ -82,7 +85,7 @@ export default function ArticleShell({
             href="/sign-up"
             className="inline-block bg-white text-black font-semibold px-12 py-4 rounded-xl text-base hover:bg-white/90 active:scale-[0.97] transition-all cta-glow"
           >
-            Get started free
+            {ctaLabel}
           </Link>
         </div>
       </section>

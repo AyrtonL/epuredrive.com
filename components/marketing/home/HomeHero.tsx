@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import TrackedCTA from '@/components/marketing/TrackedCTA'
+import { latestWhatsNew } from '@/lib/marketing/whats-new'
 
 type Lang = 'en' | 'es'
 
@@ -12,6 +13,9 @@ const COPY = {
     primary: 'Start free',
     secondary: 'See it in action',
     ticks: ['No credit card', 'Live in minutes', 'Works with Turo'],
+    newLabel: 'New',
+    newHref: '/whats-new',
+    newMore: 'See what’s new',
     mock: {
       url: 'yourbrand.epuredrive.com',
       brand: 'Your Brand',
@@ -37,6 +41,9 @@ const COPY = {
     primary: 'Empieza gratis',
     secondary: 'Mira cómo funciona',
     ticks: ['Sin tarjeta', 'Listo en minutos', 'Funciona con Turo'],
+    newLabel: 'Nuevo',
+    newHref: '/es/novedades',
+    newMore: 'Ver novedades',
     mock: {
       url: 'tumarca.epuredrive.com',
       brand: 'Tu Marca',
@@ -154,6 +161,7 @@ function ProductMock({ lang }: { lang: Lang }) {
 
 export default function HomeHero({ lang = 'en' }: { lang?: Lang }) {
   const t = COPY[lang]
+  const [latest] = latestWhatsNew(1)
   return (
     <section className="relative overflow-hidden bg-black">
       <div className="absolute inset-0 bg-grid-lines opacity-60 pointer-events-none" />
@@ -162,6 +170,18 @@ export default function HomeHero({ lang = 'en' }: { lang?: Lang }) {
 
       <div className="relative max-w-6xl mx-auto px-6 pt-32 pb-28 lg:pt-40 lg:pb-36 grid lg:grid-cols-[1.05fr_1fr] gap-16 lg:gap-12 items-center">
         <div className="text-center lg:text-left">
+          {latest && (
+            <a
+              href={t.newHref}
+              className="group flex w-fit mx-auto lg:mx-0 items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/[0.06] pl-1.5 pr-3.5 py-1 mb-4 text-[12px] text-silver hover:border-emerald-400/45 hover:text-white transition-colors"
+            >
+              <span className="rounded-full bg-emerald-400 text-black text-[10px] font-bold uppercase tracking-wider px-2 py-0.5">
+                {t.newLabel}
+              </span>
+              <span className="font-medium text-white">{latest.title[lang]}</span>
+              <span className="hidden sm:inline text-silver group-hover:text-white">· {t.newMore} →</span>
+            </a>
+          )}
           <div className="inline-flex items-center gap-2.5 bg-white/[0.06] border border-white/[0.12] rounded-full px-4 py-2 mb-7 animate-fade-in">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
             <span className="text-[11px] font-semibold tracking-[0.12em] text-silver uppercase">{t.eyebrow}</span>

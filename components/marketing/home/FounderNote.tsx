@@ -1,5 +1,10 @@
 type Lang = 'en' | 'es'
 
+// Founder sign-off. Set FOUNDER_PHOTO to an image in /public (for example
+// '/assets/founder.webp') to replace the initials.
+const FOUNDER_NAME = 'Ayrton'
+const FOUNDER_PHOTO: string | null = null
+
 const COPY = {
   en: {
     badge: 'Why éPure Drive',
@@ -9,6 +14,7 @@ const COPY = {
       'That is why it stays simple and is priced for independent fleets.',
     ],
     points: ['Made for fleets of 1 to 60 cars', 'No commission on bookings', 'Support from the people who built it'],
+    role: 'Co-founder · runs a rental fleet in Miami',
   },
   es: {
     badge: 'Por qué éPure Drive',
@@ -18,6 +24,7 @@ const COPY = {
       'Por eso es simple y tiene precios pensados para flotas independientes.',
     ],
     points: ['Para flotas de 1 a 60 autos', 'Sin comisión por reserva', 'Soporte de quienes lo crearon'],
+    role: 'Cofundador · opera una flota de alquiler en Miami',
   },
 } as const
 
@@ -37,7 +44,30 @@ export default function FounderNote({ lang = 'en' }: { lang?: Lang }) {
               {p}
             </p>
           ))}
-          <ul className="flex flex-wrap gap-3 mt-6">
+          <div className="flex items-center gap-4 mt-8 mb-8">
+            {FOUNDER_PHOTO ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={FOUNDER_PHOTO}
+                alt={FOUNDER_NAME}
+                width={56}
+                height={56}
+                className="w-14 h-14 rounded-full object-cover border border-white/[0.15]"
+              />
+            ) : (
+              <span
+                className="w-14 h-14 rounded-full bg-gradient-to-br from-white/[0.18] to-white/[0.04] border border-white/[0.15] flex items-center justify-center text-xl font-bold text-white"
+                aria-hidden="true"
+              >
+                {FOUNDER_NAME.charAt(0)}
+              </span>
+            )}
+            <div>
+              <div className="text-white font-semibold text-lg leading-tight">{FOUNDER_NAME}</div>
+              <div className="text-sm text-silver">{t.role}</div>
+            </div>
+          </div>
+          <ul className="flex flex-wrap gap-3">
             {t.points.map((p) => (
               <li key={p} className="text-sm text-white bg-white/[0.06] border border-white/[0.10] rounded-full px-4 py-1.5">
                 {p}

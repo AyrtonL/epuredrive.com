@@ -61,6 +61,8 @@ export default function MarketingFooter({ languageSwitch }: Props = {}) {
             </h4>
             <ul className="space-y-3">
               {[
+                { href: '/tools', label: 'Free tools' },
+                { href: '/whats-new', label: 'What’s new' },
                 { href: '/guides/start-car-rental-business-florida', label: 'Start a rental business in Florida' },
                 { href: '/guides/turo-to-direct-bookings', label: 'Turo to direct bookings' },
                 { href: '/compare/hq-rental', label: 'vs HQ Rental' },

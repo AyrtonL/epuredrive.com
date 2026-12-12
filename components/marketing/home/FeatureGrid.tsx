@@ -24,9 +24,9 @@ const ICONS: Record<string, string> = {
 
 const COPY: Record<Lang, { badge: string; title: string; subtitle: string; items: [string, string, string][] }> = {
   en: {
-    badge: 'Everything in one place',
-    title: 'Run the whole rental business from one dashboard.',
-    subtitle: 'Stop juggling spreadsheets, texts and calendar apps. These come with every account.',
+    badge: 'Also included',
+    title: 'And everything else your rental business needs.',
+    subtitle: 'No add-ons to buy. All of this comes with every account.',
     items: [
       ['globe', 'Branded booking site', 'Your logo, cars and prices on yourbrand.epuredrive.com, or your own domain.'],
       ['card', 'Online payments', 'Renters pay by card through Stripe or Square. The money goes to your account.'],
@@ -43,9 +43,9 @@ const COPY: Record<Lang, { badge: string; title: string; subtitle: string; items
     ],
   },
   es: {
-    badge: 'Todo en un solo lugar',
-    title: 'Maneja todo tu rent a car desde un solo panel.',
-    subtitle: 'Deja de saltar entre hojas de cálculo, mensajes y calendarios. Todo esto viene con tu cuenta.',
+    badge: 'También incluido',
+    title: 'Y todo lo demás que necesita tu rent a car.',
+    subtitle: 'Sin extras que comprar. Todo esto viene con cada cuenta.',
     items: [
       ['globe', 'Sitio de reservas con tu marca', 'Tu logo, autos y precios en tumarca.epuredrive.com o en tu propio dominio.'],
       ['card', 'Pagos online', 'Tus clientes pagan con tarjeta vía Stripe o Square. El dinero va a tu cuenta.'],

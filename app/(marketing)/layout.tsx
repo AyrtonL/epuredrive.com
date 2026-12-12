@@ -4,8 +4,8 @@ import MarketingFooter from '@/components/MarketingFooter'
 import { headers } from 'next/headers'
 
 const NAV = {
-  en: { features: ['/features', 'Features'], tour: ['/#tour', 'Tour'], pricing: ['/pricing', 'Pricing'], signIn: 'Sign in', start: 'Get started', switch: ['/es', 'Español'] },
-  es: { features: ['/es/features', 'Funciones'], tour: ['/es#tour', 'Tour'], pricing: ['/pricing', 'Precios'], signIn: 'Ingresar', start: 'Empezar', switch: ['/?lang=en', 'English'] },
+  en: { features: ['/features', 'Features'], tour: ['/#tour', 'Tour'], pricing: ['/pricing', 'Pricing'], tools: ['/tools', 'Free tools'], signIn: 'Sign in', start: 'Get started', switch: ['/es', 'Español'] },
+  es: { features: ['/es/features', 'Funciones'], tour: ['/es#tour', 'Tour'], pricing: ['/pricing', 'Precios'], tools: ['/es/herramientas', 'Herramientas'], signIn: 'Ingresar', start: 'Empezar', switch: ['/?lang=en', 'English'] },
 } as const
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
@@ -37,6 +37,12 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
               className="text-sm text-charcoal hover:text-white transition-colors hidden sm:block"
             >
               {t.pricing[1]}
+            </a>
+            <a
+              href={t.tools[0]}
+              className="text-sm text-charcoal hover:text-white transition-colors hidden md:block"
+            >
+              {t.tools[1]}
             </a>
             <a
               href="/login"

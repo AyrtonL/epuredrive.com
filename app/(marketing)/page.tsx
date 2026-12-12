@@ -12,6 +12,9 @@ import LogoStrip from '@/components/marketing/home/LogoStrip'
 import TuroCalculator from '@/components/marketing/home/TuroCalculator'
 import FeatureGrid from '@/components/marketing/home/FeatureGrid'
 import FounderNote from '@/components/marketing/home/FounderNote'
+import ProductCards from '@/components/marketing/home/ProductCards'
+import BookingsMix from '@/components/marketing/home/BookingsMix'
+import PlansStrip from '@/components/marketing/home/PlansStrip'
 import RenterProtection from '@/components/marketing/RenterProtection'
 import JsonLd from '@/components/JsonLd'
 import {
@@ -113,6 +116,12 @@ export default function HomePage() {
       <TuroCalculator />
 
       {/* ─────────────────── Features ─────────────────── */}
+      {/* ─────────────────── Turo + direct in one list ─────────────────── */}
+      <BookingsMix />
+
+      {/* ─────────────────── Four product screens ─────────────────── */}
+      <ProductCards />
+
       <FeatureGrid />
 
       {/* ─────────────────── How it works ─────────────────── */}
@@ -129,6 +138,9 @@ export default function HomePage() {
 
       {/* ─────────────────── Founder / why éPure ─────────────────── */}
       <FounderNote />
+
+      {/* ─────────────────── Plans by fleet size (free launch only) ─────────────────── */}
+      {!showPricing && <PlansStrip />}
 
       {/* ─────────────────── Pricing (hidden during free launch) ─────────────────── */}
       {showPricing && <section className="relative py-32 bg-black" id="pricing">
