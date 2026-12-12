@@ -107,6 +107,7 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
       type: 'expense',
       category: formData.category || 'maintenance',
       description: formData.description || null,
+      notes: formData.notes?.trim() || null,
       amount: Number(formData.amount) || null,
       payment_method: formData.payment_method || 'cash',
       car_id: formData.car_id ? Number(formData.car_id) : null,
@@ -325,6 +326,19 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
                 onChange={e => setFormData({...formData, description: e.target.value})}
                 className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white resize-none" 
               />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-white/50 uppercase tracking-widest">Notes (optional)</label>
+              <textarea
+                placeholder="e.g. Approved by the owner on the phone" rows={2} maxLength={1000}
+                value={formData.notes || ''}
+                onChange={e => setFormData({...formData, notes: e.target.value})}
+                className="w-full bg-white/5 border-none rounded-xl py-2.5 px-4 text-sm focus:ring-2 focus:ring-white/20 text-white resize-none"
+              />
+              {consigned && (
+                <p className="text-[11px] text-white/45">The owner sees this note in their portal.</p>
+              )}
             </div>
 
             <ReceiptUploader

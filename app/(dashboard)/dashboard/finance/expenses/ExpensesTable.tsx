@@ -42,6 +42,7 @@ export default function ExpensesTable({ expenses, cars, consignments = [] }: Pro
       const q = filter.toLowerCase()
       return !q || 
              (e.description ?? '').toLowerCase().includes(q) || 
+             (e.notes ?? '').toLowerCase().includes(q) || 
              (e.category ?? '').toLowerCase().includes(q) || 
              carMap[e.car_id ?? -1]?.toLowerCase().includes(q)
     })
@@ -226,6 +227,7 @@ export default function ExpensesTable({ expenses, cars, consignments = [] }: Pro
                     </td>
                     <td data-primary className="py-4 pr-4 text-white/80">
                       {e.description || '—'}
+                      {e.notes && <div className="mt-0.5 text-xs text-white/45 italic whitespace-pre-line">{e.notes}</div>}
                     </td>
                     <td data-label="Car" className="py-4 pr-4 text-white/60 text-xs">
                       {e.car_id ? carMap[e.car_id] ?? `Car #${e.car_id}` : '—'}

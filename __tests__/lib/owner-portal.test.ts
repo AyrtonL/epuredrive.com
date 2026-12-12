@@ -125,5 +125,19 @@ describe('ownerExpenseLines', () => {
     expect(lines.map((l) => l.id)).toEqual(['b', 'a'])
     expect(lines[0].ownerAmount).toBe(140)
     expect(lines[1].ownerAmount).toBe(35)
+    expect(lines[0].customPct).toBe(false)
+    expect(lines[0].note).toBeNull()
+  })
+
+  it('flags an expense with its own owner % and passes its note through', () => {
+    const month = ownerMonthStatement([con()], [], [], '2026-06')
+    const [line] = ownerExpenseLines(month, [
+      tx({ id: 'e', transaction_date: '2026-06-03', amount: 100, owner_expense_percentage: 100, notes: '  Title transfer  ' }),
+    ])
+    expect(line.ownerPct).toBe(100)
+    expect(line.usualPct).toBe(70)
+    expect(line.customPct).toBe(true)
+    expect(line.ownerAmount).toBe(100)
+    expect(line.note).toBe('Title transfer')
   })
 })

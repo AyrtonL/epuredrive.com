@@ -46,7 +46,7 @@ const TENANT_COLUMNS = `id, slug, name, brand_name, logo_url, owner_email, compa
 // Only what the statement needs. No renter names, emails or phones.
 const RESERVATION_COLUMNS = 'id, car_id, status, total_amount, pickup_date, return_date'
 const PAYOUT_COLUMNS = 'id, tenant_id, owner_id, amount, paid_on, period_month, method, note, created_at'
-const EXPENSE_COLUMNS = 'id, transaction_date, type, category, amount, description, car_id, owner_expense_percentage'
+const EXPENSE_COLUMNS = 'id, transaction_date, type, category, amount, description, notes, car_id, owner_expense_percentage'
 
 export async function loadOwnerPortal(
   supabase: SupabaseClient,

@@ -293,6 +293,8 @@ export interface Transaction {
   receipt_path?: string | null
   /** Consigned car only: owner's share of THIS expense (%). NULL = consignment's general expense %. */
   owner_expense_percentage?: number | null
+  /** Free-text note. On a consigned car the owner sees it in their portal. */
+  notes?: string | null
 }
 
 export interface CarService {
