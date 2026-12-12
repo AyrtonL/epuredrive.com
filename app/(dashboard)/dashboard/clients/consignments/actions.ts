@@ -9,6 +9,7 @@ import { appUrl } from '@/lib/stripe/renter-protection'
 import { sendEmail } from '@/lib/email/resend'
 import { ownerPortalEmail, type TenantBrand } from '@/lib/email/templates/rentals'
 import { emailLang } from '@/lib/email/lang'
+import { validateOwnerPayout, type OwnerPayoutInput } from '@/lib/consignments/owner-payouts'
 
 const PATH = '/dashboard/clients/consignments'
 
@@ -191,4 +192,37 @@ export async function emailOwnerPortalLink(ownerId: string, langValue: string): 
   }
   if (sendError) return { error: `The email could not be sent (${sendError}). Copy the link and send it yourself.`, link }
   return { error: null, link }
+}
+
+// ── Owner payouts ────────────────────────────────────────────────────────────
+// A record of money paid to an owner outside the app. Nothing is charged or sent.
+
+/** Record a payment made to an owner. */
+export async function recordOwnerPayout(
+  raw: Partial<Record<keyof OwnerPayoutInput, unknown>>,
+): Promise<{ error: string | null }> {
+  const checked = validateOwnerPayout(raw)
+  if (!checked.ok) return { error: checked.error }
+  const supabase = createClient()
+  const tenantId = await tenant()
+  // The owner must belong to this tenant.
+  const { data: owner } = await supabase
+    .from('consignment_owners')
+    .select('id')
+    .eq('id', checked.value.owner_id)
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (!owner) return { error: 'Owner not found' }
+  const { error } = await supabase.from('owner_payouts').insert({ ...checked.value, tenant_id: tenantId })
+  revalidatePath(PATH)
+  return { error: error?.message ?? null }
+}
+
+/** Remove a payout recorded by mistake. */
+export async function deleteOwnerPayout(id: string): Promise<{ error: string | null }> {
+  const supabase = createClient()
+  const tenantId = await tenant()
+  const { error } = await supabase.from('owner_payouts').delete().eq('id', id).eq('tenant_id', tenantId)
+  revalidatePath(PATH)
+  return { error: error?.message ?? null }
 }

@@ -47,7 +47,8 @@ export async function provisionTenantForUser(
 
   const { data: tenant, error: tenantError } = await admin
     .from('tenants')
-    .insert({ name: company, slug, plan: 'free' })
+    // Contact email shown to renters and owners; editable in Settings.
+    .insert({ name: company, slug, plan: 'free', owner_email: email || null })
     .select('id')
     .single()
 

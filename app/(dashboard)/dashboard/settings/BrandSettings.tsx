@@ -24,6 +24,7 @@ interface Props {
     description?: string | null
     hero_image_url?: string | null
     whatsapp_phone?: string | null
+    owner_email?: string | null
     business_hours?: string | null
     google_review_url?: string | null
     meta_pixel_id?: string | null
@@ -55,6 +56,7 @@ export default function BrandSettings({ tenant, t }: Props) {
 
   // Contact
   const [whatsappPhone, setWhatsappPhone] = useState(tenant?.whatsapp_phone || '')
+  const [contactEmail, setContactEmail] = useState(tenant?.owner_email || '')
   const [businessHours, setBusinessHours] = useState(tenant?.business_hours || '')
   const [googleReviewUrl, setGoogleReviewUrl] = useState(tenant?.google_review_url || '')
   const [metaPixelId, setMetaPixelId] = useState(tenant?.meta_pixel_id || '')
@@ -92,6 +94,7 @@ export default function BrandSettings({ tenant, t }: Props) {
         description: description.trim() || null,
         hero_image_url: heroImageUrl.trim() || null,
         whatsapp_phone: whatsappPhone.replace(/\D/g, '') || null,
+        owner_email: contactEmail.trim() || null,
         business_hours: businessHours.trim() || null,
         google_review_url: googleReviewUrl.trim() || null,
         meta_pixel_id: metaPixelId.trim() || null,
@@ -144,6 +147,7 @@ export default function BrandSettings({ tenant, t }: Props) {
       {activeTab === 'locations' && (
         <LocationsTab
           whatsappPhone={whatsappPhone} setWhatsappPhone={setWhatsappPhone}
+          contactEmail={contactEmail} setContactEmail={setContactEmail}
           businessHours={businessHours} setBusinessHours={setBusinessHours}
           googleReviewUrl={googleReviewUrl} setGoogleReviewUrl={setGoogleReviewUrl}
           metaPixelId={metaPixelId} setMetaPixelId={setMetaPixelId}

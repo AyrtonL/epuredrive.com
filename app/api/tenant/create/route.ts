@@ -58,7 +58,8 @@ export async function POST(request: NextRequest) {
 
   const { data: tenants, error: tenantError } = await supabase
     .from('tenants')
-    .insert({ name, slug, plan: 'free' })
+    // Contact email shown to renters and owners; editable in Settings.
+    .insert({ name, slug, plan: 'free', owner_email: user.email || null })
     .select('id')
 
   if (tenantError || !tenants?.[0]?.id) {

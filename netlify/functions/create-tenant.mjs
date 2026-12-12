@@ -194,6 +194,8 @@ export default async (req) => {
       name,
       slug,
       plan: 'free',
+      // Contact email shown to renters and owners; editable in Settings.
+      owner_email: email || null,
     }),
   });
   const tenants = await tenantRes.json();

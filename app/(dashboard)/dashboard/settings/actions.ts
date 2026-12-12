@@ -71,6 +71,8 @@ export async function updateTenantBranding(data: {
   description?: string | null
   hero_image_url?: string | null
   whatsapp_phone?: string | null
+  /** Contact email: reply-to on emails to renters and owners. */
+  owner_email?: string | null
   business_hours?: string | null
   google_review_url?: string | null
   meta_pixel_id?: string | null
@@ -118,6 +120,14 @@ export async function updateTenantBranding(data: {
     ) {
       return { error: 'Invalid how it works steps: must be exactly 3 items, each with an icon (≤4 chars), title (≤60 chars) and body (≤200 chars).' }
     }
+  }
+
+  if (data.owner_email !== undefined) {
+    const email = (data.owner_email ?? '').trim().toLowerCase()
+    if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      return { error: 'Enter a valid contact email, like you@company.com.' }
+    }
+    data = { ...data, owner_email: email || null }
   }
 
   if (data.google_review_url !== undefined) {

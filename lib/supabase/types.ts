@@ -246,6 +246,22 @@ export interface ConsignmentOwner {
   portal_show_expenses?: boolean | null
 }
 
+/** A payment the operator made to a consignment owner (a record only). */
+export interface OwnerPayout {
+  id: string
+  tenant_id: string
+  owner_id: string
+  amount: number | string
+  /** YYYY-MM-DD */
+  paid_on: string
+  /** Optional YYYY-MM the payment covers */
+  period_month: string | null
+  method: string | null
+  note: string | null
+  created_by?: string | null
+  created_at?: string | null
+}
+
 export interface Consignment {
   id: string
   car_id: number | null
