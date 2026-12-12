@@ -13,6 +13,7 @@ import {
   recentMonths,
 } from '@/lib/consignments/owner-portal'
 import { computeCarPayout } from '@/lib/consignments/payouts'
+import { formatPeriodMonth, ownerBalance, paidByOwner } from '@/lib/consignments/owner-payouts'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,6 +50,12 @@ const COPY = {
     month: 'Month',
     total: 'All time',
     totalNote: 'Your share of every completed trip so far, after your part of expenses.',
+    payments: 'Payments received',
+    paidToDate: 'Paid to you so far',
+    stillOwed: 'Still to be paid',
+    paidAhead: 'Paid ahead',
+    forMonth: 'for',
+    owedNote: 'Your all-time share minus the payments above.',
     contact: 'Questions about this statement?',
     privacy: 'Renter names and contact details are never shown here.',
   },
@@ -74,6 +81,12 @@ const COPY = {
     month: 'Mes',
     total: 'Total histórico',
     totalNote: 'Tu parte de todos los viajes terminados hasta hoy, después de tu parte de los gastos.',
+    payments: 'Pagos recibidos',
+    paidToDate: 'Pagado hasta hoy',
+    stillOwed: 'Pendiente de pago',
+    paidAhead: 'Pagado por adelantado',
+    forMonth: 'por',
+    owedNote: 'Tu parte total histórica menos los pagos de arriba.',
     contact: '¿Preguntas sobre este estado de cuenta?',
     privacy: 'Aquí nunca se muestran nombres ni datos de contacto de los clientes.',
   },
@@ -113,7 +126,7 @@ export default async function OwnerPortalPage({ params, searchParams }: Props) {
   const data = await loadOwnerPortal(createAdminClient(), params.token, params.slug)
   if (!data.ok) return <Message text={t.invalid} />
 
-  const { owner, tenant, consignments, cars, reservations, expenses } = data
+  const { owner, tenant, consignments, cars, reservations, expenses, payouts } = data
   const company = tenant.brand_name || tenant.name || ''
   const currentMonth = todayISO().slice(0, 7)
   const months = recentMonths(currentMonth, HISTORY_MONTHS)
@@ -128,6 +141,9 @@ export default async function OwnerPortalPage({ params, searchParams }: Props) {
   const allTime = consignments
     .map((c) => computeCarPayout(c, reservations, expenses, '0001-01-01', '9999-12-31'))
     .reduce((s, c) => s + c.ownerShare, 0)
+
+  const paidTotal = paidByOwner(payouts).get(owner.id) ?? 0
+  const owed = ownerBalance(allTime, paidTotal)
 
   const owes = statement.ownerShare < 0
   const base = `?m=`
@@ -289,6 +305,38 @@ export default async function OwnerPortalPage({ params, searchParams }: Props) {
             </div>
           </div>
         </section>
+
+        {/* Payments received: shown once the company records one */}
+        {payouts.length > 0 && (
+          <section className="rounded-3xl bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-sm font-bold text-gray-700">{t.payments}</h2>
+            <div className="mb-4 grid grid-cols-2 gap-3">
+              <Stat label={t.paidToDate} value={money(paidTotal)} />
+              <Stat
+                label={owed < 0 ? t.paidAhead : t.stillOwed}
+                value={money(Math.abs(owed))}
+                tone={owed > 0 ? 'text-amber-600' : 'text-gray-900'}
+              />
+            </div>
+            <ul className="divide-y divide-gray-100 text-sm">
+              {payouts.map((p) => (
+                <li key={p.id} className="flex items-start justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <div className="font-medium">{longSiteDate(p.paid_on, lang)}</div>
+                    <div className="text-xs text-gray-500">
+                      {[p.period_month ? `${t.forMonth} ${formatPeriodMonth(p.period_month, lang)}` : '', p.method ?? '']
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                    {p.note ? <div className="text-xs italic text-gray-500">{p.note}</div> : null}
+                  </div>
+                  <div className="shrink-0 font-semibold text-emerald-600">{formatMoney(p.amount)}</div>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-gray-500">{t.owedNote}</p>
+          </section>
+        )}
 
         <footer className="space-y-1 text-center text-xs text-gray-500">
           {(tenant.owner_email || tenant.company_phone) && (

@@ -2,12 +2,14 @@
 
 import { useState, useTransition, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Consignment, ConsignmentOwner, Car, Reservation, Transaction } from '@/lib/supabase/types'
-import { deleteOwner, deleteConsignment } from './actions'
+import type { Consignment, ConsignmentOwner, Car, Reservation, Transaction, OwnerPayout } from '@/lib/supabase/types'
+import { deleteOwner, deleteConsignment, deleteOwnerPayout } from './actions'
 import { groupOwnerPayouts } from '@/lib/consignments/payouts'
 import OwnerModal from './OwnerModal'
 import ConsignmentModal from './ConsignmentModal'
 import PortalModal from './PortalModal'
+import PayoutModal from './PayoutModal'
+import { ownerBalance, paidByOwner, payoutsForOwner, formatPeriodMonth } from '@/lib/consignments/owner-payouts'
 import DatePicker from '@/components/ui/DatePicker'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
@@ -18,6 +20,8 @@ interface Props {
   cars: Car[]
   reservations: Reservation[]
   expenses: Transaction[]
+  /** Payments recorded as paid to owners, all time. */
+  payouts: OwnerPayout[]
   /** Owner portal links by owner id, for owners whose portal is on. */
   portalLinks: Record<string, string>
   /** Whether the plan includes the owner portal. */
@@ -29,7 +33,7 @@ const money = (n: number) => formatMoney(n, { cents: false })
 const signedMoney = (n: number) => (n < 0 ? `-${money(-n)}` : money(n))
 const pctNum = (v: unknown): number | null => (v == null || v === '' ? null : Number(v))
 
-export default function ConsignmentsManager({ owners, consignments, cars, reservations, expenses, portalLinks, portalAllowed }: Props) {
+export default function ConsignmentsManager({ owners, consignments, cars, reservations, expenses, payouts, portalLinks, portalAllowed }: Props) {
   const router = useRouter()
   const [, startTransition] = useTransition()
   const [fromDate, setFromDate] = useState('')
@@ -45,6 +49,8 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
   const [editingCar, setEditingCar] = useState<Consignment | null>(null)
 
   const [portalOwner, setPortalOwner] = useState<ConsignmentOwner | null>(null)
+  const [payoutOwner, setPayoutOwner] = useState<ConsignmentOwner | null>(null)
+  const [openPayouts, setOpenPayouts] = useState<Record<string, boolean>>({})
 
   const carMap = useMemo(
     () => Object.fromEntries(cars.map(c => [c.id, `${carDisplayName(c)}`])),
@@ -55,6 +61,24 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
     () => groupOwnerPayouts({ owners, consignments, reservations, expenses, from: fromDate, to: toDate }),
     [owners, consignments, reservations, expenses, fromDate, toDate]
   )
+
+  // What is still owed is all-time, whatever period is picked above.
+  const allTimeShare = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const g of groupOwnerPayouts({ owners, consignments, reservations, expenses })) m.set(g.owner.id, g.totalOwnerShare)
+    return m
+  }, [owners, consignments, reservations, expenses])
+  const paid = useMemo(() => paidByOwner(payouts), [payouts])
+  const owedFor = (ownerId: string) => ownerBalance(allTimeShare.get(ownerId) ?? 0, paid.get(ownerId) ?? 0)
+
+  function handleDeletePayout(id: string) {
+    if (!confirm('Delete this payout record? The owner will no longer see it.')) return
+    startTransition(async () => {
+      const { error } = await deleteOwnerPayout(id)
+      if (error) alert(error)
+      else router.refresh()
+    })
+  }
 
   // Cars already consigned (to exclude from the Add-Car dropdown).
   const consignedCarIds = useMemo(() => new Set(consignments.map(c => c.car_id)), [consignments])
@@ -160,6 +184,57 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
                 ))}
               </div>
 
+              {/* Payouts: all time, whatever period is picked */}
+              {(() => {
+                const ownerPayouts = payoutsForOwner(payouts, g.owner.id)
+                const paidTotal = paid.get(g.owner.id) ?? 0
+                const owed = owedFor(g.owner.id)
+                const open = !!openPayouts[g.owner.id]
+                return (
+                  <div className="px-6 py-3 border-b border-white/10 bg-white/[0.02]">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+                        <span className="text-[10px] text-white/30 uppercase tracking-widest">All time</span>
+                        <span className="text-white/60">Paid <span className="font-bold text-white/90">{money(paidTotal)}</span></span>
+                        <span className="text-white/60">
+                          {owed < 0 ? 'Paid ahead or owner owes' : 'Still owed'}{' '}
+                          <span className={`font-bold ${owed > 0 ? 'text-amber-300' : owed < 0 ? 'text-red-400' : 'text-emerald-400'}`}>{signedMoney(owed)}</span>
+                        </span>
+                        {ownerPayouts.length > 0 && (
+                          <button onClick={() => setOpenPayouts(s => ({ ...s, [g.owner.id]: !open }))}
+                            className="text-xs text-white/40 hover:text-white transition-colors">
+                            {open ? 'Hide payments' : `Show ${ownerPayouts.length} payment${ownerPayouts.length === 1 ? '' : 's'}`}
+                          </button>
+                        )}
+                      </div>
+                      <button onClick={() => setPayoutOwner(g.owner)}
+                        className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors">
+                        + Record payout
+                      </button>
+                    </div>
+                    {open && ownerPayouts.length > 0 && (
+                      <div className="mt-3 divide-y divide-white/5 rounded-xl bg-white/5">
+                        {ownerPayouts.map(p => (
+                          <div key={p.id} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-sm group/payout">
+                            <div className="text-white/70">
+                              {formatDate(p.paid_on)}
+                              {p.period_month ? <span className="text-white/40"> · for {formatPeriodMonth(p.period_month)}</span> : null}
+                              {p.method ? <span className="text-white/40"> · {p.method}</span> : null}
+                              {p.note ? <div className="text-xs text-white/40 italic">{p.note}</div> : null}
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="font-bold text-emerald-300">{formatMoney(p.amount)}</span>
+                              <button onClick={() => handleDeletePayout(p.id)} title="Delete this payout record"
+                                className="w-7 h-7 bg-red-500/10 hover:bg-red-500/20 rounded-full flex items-center justify-center text-red-400 transition-colors text-xs opacity-0 group-hover/payout:opacity-100 focus:opacity-100">✕</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
+
               {/* Per-car breakdown */}
               {g.cars.length === 0 ? (
                 <div className="px-6 py-6 text-white/30 text-sm text-center">
@@ -227,6 +302,12 @@ export default function ConsignmentsManager({ owners, consignments, cars, reserv
         owner={portalOwner ? owners.find(o => o.id === portalOwner.id) ?? portalOwner : null}
         link={portalOwner ? portalLinks[portalOwner.id] ?? null : null}
         allowed={portalAllowed}
+      />
+      <PayoutModal
+        isOpen={!!payoutOwner}
+        onClose={() => setPayoutOwner(null)}
+        owner={payoutOwner}
+        owed={payoutOwner ? owedFor(payoutOwner.id) : 0}
       />
       <OwnerModal isOpen={ownerModalOpen} onClose={() => setOwnerModalOpen(false)} owner={editingOwner} />
       <ConsignmentModal

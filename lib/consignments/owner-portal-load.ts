@@ -4,7 +4,7 @@
 // verified token (and that owner's own tenant), never to anything wider.
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Consignment, ConsignmentOwner, Reservation, Transaction } from '@/lib/supabase/types'
+import type { Consignment, ConsignmentOwner, OwnerPayout, Reservation, Transaction } from '@/lib/supabase/types'
 import { PLAN_ACCESS_COLUMNS } from '@/lib/plan/effective-plan'
 import { ownerPortalAllowed, verifyOwnerPortalToken } from './owner-portal'
 
@@ -37,12 +37,15 @@ export type OwnerPortalData =
       cars: OwnerPortalCar[]
       reservations: Reservation[]
       expenses: Transaction[]
+      /** Payments the company recorded as paid to this owner, newest first. */
+      payouts: OwnerPayout[]
     }
 
 const TENANT_COLUMNS = `id, slug, name, brand_name, logo_url, owner_email, company_phone, ${PLAN_ACCESS_COLUMNS}`
 
 // Only what the statement needs. No renter names, emails or phones.
 const RESERVATION_COLUMNS = 'id, car_id, status, total_amount, pickup_date, return_date'
+const PAYOUT_COLUMNS = 'id, tenant_id, owner_id, amount, paid_on, period_month, method, note, created_at'
 const EXPENSE_COLUMNS = 'id, transaction_date, type, category, amount, description, car_id, owner_expense_percentage'
 
 export async function loadOwnerPortal(
@@ -66,11 +69,16 @@ export async function loadOwnerPortal(
   // The link must be opened on its own company's site, and the plan must include it.
   if (!tenant || tenant.slug !== slug || !ownerPortalAllowed(tenant)) return { ok: false }
 
-  const { data: consignments } = await supabase
-    .from('consignments')
-    .select('*')
-    .eq('owner_id', owner.id)
-    .eq('tenant_id', owner.tenant_id)
+  const [{ data: consignments }, { data: payoutRows }] = await Promise.all([
+    supabase.from('consignments').select('*').eq('owner_id', owner.id).eq('tenant_id', owner.tenant_id),
+    supabase
+      .from('owner_payouts')
+      .select(PAYOUT_COLUMNS)
+      .eq('owner_id', owner.id)
+      .eq('tenant_id', owner.tenant_id)
+      .order('paid_on', { ascending: false }),
+  ])
+  const payouts = (payoutRows as OwnerPayout[] | null) ?? []
   const list = ((consignments as Consignment[] | null) ?? []).filter((c) => c.car_id != null)
   const carIds = list.map((c) => c.car_id as number)
 
@@ -83,6 +91,7 @@ export async function loadOwnerPortal(
       cars: [],
       reservations: [],
       expenses: [],
+      payouts,
     }
   }
 
@@ -100,5 +109,6 @@ export async function loadOwnerPortal(
     cars: (cars as OwnerPortalCar[] | null) ?? [],
     reservations: (reservations as Reservation[] | null) ?? [],
     expenses: (expenses as Transaction[] | null) ?? [],
+    payouts,
   }
 }

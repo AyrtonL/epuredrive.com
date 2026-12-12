@@ -5,6 +5,8 @@ import type { GeneralText } from '@/lib/i18n/settings-general'
 
 interface Props {
   whatsappPhone: string
+  contactEmail: string
+  setContactEmail: (v: string) => void
   setWhatsappPhone: (v: string) => void
   businessHours: string
   setBusinessHours: (v: string) => void
@@ -23,7 +25,7 @@ const inputCls = 'w-full bg-white/5 border border-white/5 rounded-2xl py-3 px-4 
 const labelCls = 'text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1'
 
 export default function LocationsTab({
-  whatsappPhone, setWhatsappPhone, businessHours, setBusinessHours,
+  whatsappPhone, setWhatsappPhone, contactEmail, setContactEmail, businessHours, setBusinessHours,
   googleReviewUrl, setGoogleReviewUrl,
   metaPixelId, setMetaPixelId,
   locations, setLocations, t,
@@ -53,6 +55,12 @@ export default function LocationsTab({
             <input type="tel" value={whatsappPhone} onChange={e => setWhatsappPhone(e.target.value)}
               placeholder={t.phonePlaceholder} className={inputCls} />
             <p className="text-[10px] text-white/20 pl-1">{t.phoneHint}</p>
+          </div>
+          <div className="space-y-1">
+            <label className={labelCls}>{t.contactEmail}</label>
+            <input type="email" value={contactEmail} onChange={e => setContactEmail(e.target.value)}
+              placeholder="you@company.com" maxLength={254} className={inputCls} />
+            <p className="text-[10px] text-white/20 pl-1">{t.contactEmailHint}</p>
           </div>
           <div className="space-y-1">
             <label className={labelCls}>{t.hours}</label>
