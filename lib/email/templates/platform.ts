@@ -336,3 +336,42 @@ export function tenantFeedbackReminderEmail(params: {
     }),
   }
 }
+
+function escName(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string)
+}
+
+/** Sent a couple of days after signup to accounts that haven't added a car yet. */
+export function firstCarNudgeEmail(params: {
+  operatorName: string
+}): { subject: string; html: string } {
+  const name = escName(params.operatorName)
+  return {
+    subject: 'Your booking site is ready for its first car',
+    html: compactLayout({
+      subheadline: 'Next step',
+      headline: `Add your first car, ${name}.`,
+      body: `Your éPure Drive account is set up, and the one thing missing is a car. Make, model and a daily rate are enough to start, and pasting the VIN fills in the rest. As soon as you save it, renters can see it on your booking site.<br/><br/>
+             Rent on Turo too? Add your cars first, then connect Turo under Integrations and your trips will show up on their own.`,
+      cta: { label: 'Add your first car', href: `${APP_URL}/dashboard/fleet?new=1` },
+      note: 'Stuck on anything? Just reply to this email and we will help you set it up.',
+    }),
+  }
+}
+
+/** One follow-up, about a week after the first nudge, only if there is still no car. */
+export function firstCarReminderEmail(params: {
+  operatorName: string
+}): { subject: string; html: string } {
+  const name = escName(params.operatorName)
+  return {
+    subject: 'Want a hand adding your first car?',
+    html: compactLayout({
+      subheadline: 'Still here to help',
+      headline: `Need a hand, ${name}?`,
+      body: `Your éPure Drive account still has no cars, so your booking site has nothing to show renters yet. It takes about two minutes, and if you would rather we walk you through it, reply with a good time and we will set it up with you.`,
+      cta: { label: 'Add your first car', href: `${APP_URL}/dashboard/fleet?new=1` },
+      note: 'This is the last reminder we will send about it.',
+    }),
+  }
+}

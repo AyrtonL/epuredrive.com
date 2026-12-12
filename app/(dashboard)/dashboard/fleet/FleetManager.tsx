@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import type { Car } from '@/lib/supabase/types'
@@ -29,9 +29,11 @@ interface Props {
   initialCars: Car[]
   consignedCarIds?: number[]
   insights?: Record<number, FleetCarInsight>
+  /** Open the Add Vehicle form on load (from /dashboard/fleet?new=1). */
+  startNew?: boolean
 }
 
-export default function FleetManager({ initialCars, consignedCarIds = [], insights = {} }: Props) {
+export default function FleetManager({ initialCars, consignedCarIds = [], insights = {}, startNew = false }: Props) {
   const consignedIds = new Set(consignedCarIds)
   const router = useRouter()
   const toast = useToast()
@@ -74,6 +76,17 @@ export default function FleetManager({ initialCars, consignedCarIds = [], insigh
     setModalOpen(true)
   }
 
+  // Arriving from "Add your first car" opens the form straight away, then drops
+  // ?new=1 so a refresh doesn't open it again.
+  useEffect(() => {
+    if (!startNew) return
+    openNew()
+    const url = new URL(window.location.href)
+    url.searchParams.delete('new')
+    window.history.replaceState(null, '', url.pathname + url.search)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startNew])
+
   function openEdit(c: Car) {
     setEditingCar(c)
     setModalOpen(true)
@@ -114,9 +127,29 @@ export default function FleetManager({ initialCars, consignedCarIds = [], insigh
 
       {/* Grid */}
       {filtered.length === 0 ? (
-        <p className="empty-state">
-          {filter ? 'No vehicles match your search.' : 'Your fleet is empty. Click "Add Vehicle" to register one.'}
-        </p>
+        filter || initialCars.length > 0 ? (
+          <p className="empty-state">
+            {filter ? 'No vehicles match your search.' : 'No active vehicles. Use "Show retired" to see retired ones.'}
+          </p>
+        ) : (
+          <div className="flex flex-col items-center text-center py-12 px-4">
+            <h3 className="text-lg font-bold text-white">Add your first vehicle</h3>
+            <p className="text-sm text-white/60 mt-2 max-w-md">
+              Make, model and a daily rate are all you need to start. Paste the VIN to fill in the rest, and add photos whenever you like.
+            </p>
+            <button
+              onClick={openNew}
+              className="mt-6 bg-white text-black hover:bg-white/90 px-6 py-3 rounded-xl text-sm font-bold transition-all shadow-lg shadow-white/10"
+            >
+              + Add your first vehicle
+            </button>
+            <p className="text-xs text-white/45 mt-4 max-w-md">
+              Rent on Turo too? Once your cars are here,{' '}
+              <Link href="/dashboard/integrations/turo" className="underline hover:text-white/70">connect Turo</Link>
+              {' '}and your trips will show up on their own.
+            </p>
+          </div>
+        )
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filtered.map((c) => (
