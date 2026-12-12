@@ -3,8 +3,8 @@ import { formatClock as formatTime } from '@/lib/daily-schedule/build'
 import type { DashLang } from '@/lib/i18n/dashboard'
 
 const TEXT = {
-  en: { today: 'Today', pickups: 'Pickups', returns: 'Returns', noPickups: 'No pickups today', noReturns: 'No returns today', recalls: 'Open safety recalls', doNotDrive: 'Do not drive' },
-  es: { today: 'Hoy', pickups: 'Entregas', returns: 'Devoluciones', noPickups: 'Sin entregas hoy', noReturns: 'Sin devoluciones hoy', recalls: 'Recalls de seguridad abiertos', doNotDrive: 'No manejar' },
+  en: { today: 'Today', pickups: 'Pickups', returns: 'Returns', noPickups: 'No pickups today', noReturns: 'No returns today', recalls: 'Open safety recalls', doNotDrive: 'Do not drive', jobs: "Today's jobs" },
+  es: { today: 'Hoy', pickups: 'Entregas', returns: 'Devoluciones', noPickups: 'Sin entregas hoy', noReturns: 'Sin devoluciones hoy', recalls: 'Recalls de seguridad abiertos', doNotDrive: 'No manejar', jobs: 'Tareas de hoy' },
 }
 
 export interface TodayItem {
@@ -67,7 +67,14 @@ export default function TodayPanel({ pickups, returns, recalls, lang = 'en' }: P
   const t = TEXT[lang]
   return (
     <div className="glass rounded-2xl p-6 border border-white/[0.10] space-y-5">
-      <h3 className="text-white font-bold text-sm">{t.today}</h3>
+      <div className="flex items-center justify-between">
+        <h3 className="text-white font-bold text-sm">{t.today}</h3>
+        {(pickups.length > 0 || returns.length > 0) && (
+          <Link href="/dashboard/jobs" className="text-[12px] font-semibold text-white/50 hover:text-white transition-colors">
+            {t.jobs} →
+          </Link>
+        )}
+      </div>
       <ItemList title={t.pickups} items={pickups} empty={t.noPickups} />
       <div className="border-t border-white/[0.06]" />
       <ItemList title={t.returns} items={returns} empty={t.noReturns} />

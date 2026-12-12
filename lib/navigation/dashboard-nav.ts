@@ -32,6 +32,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Overview', href: '/dashboard' },
       { label: 'Calendar', href: '/dashboard/calendar' },
       { label: 'Bookings', href: '/dashboard/bookings' },
+      { label: 'Jobs', href: '/dashboard/jobs' },
       { label: 'Maintenance', href: '/dashboard/maintenance' },
     ],
   },

@@ -21,6 +21,7 @@ const NAV_ES: Record<string, string> = {
   Overview: 'Inicio',
   Calendar: 'Calendario',
   Bookings: 'Reservas',
+  Jobs: 'Tareas',
   Fleet: 'Flota',
   Maintenance: 'Mantenimiento',
   Clients: 'Clientes',

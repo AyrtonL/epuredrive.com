@@ -38,6 +38,14 @@ export function IconBookings({ className }: IconProps) {
   )
 }
 
+export function IconJobs({ className }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9" />
+    </svg>
+  )
+}
+
 export function IconFleet({ className }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -528,6 +536,7 @@ export const ICONS: Record<string, (props: { className?: string }) => React.Reac
   Overview: IconOverview,
   Calendar: IconCalendar,
   Bookings: IconBookings,
+  Jobs: IconJobs,
   Fleet: IconFleet,
   Maintenance: IconMaintenance,
   Expenses: IconExpenses,
