@@ -2,7 +2,7 @@ type Lang = 'en' | 'es'
 
 // Founder sign-off. Set FOUNDER_PHOTO to an image in /public (for example
 // '/assets/founder.webp') to replace the initials.
-const FOUNDER_NAME = 'Ayrton'
+const FOUNDER_NAME = 'Ayrton Lohigorry'
 const FOUNDER_PHOTO: string | null = null
 
 const COPY = {
@@ -59,7 +59,7 @@ export default function FounderNote({ lang = 'en' }: { lang?: Lang }) {
                 className="w-14 h-14 rounded-full bg-gradient-to-br from-white/[0.18] to-white/[0.04] border border-white/[0.15] flex items-center justify-center text-xl font-bold text-white"
                 aria-hidden="true"
               >
-                {FOUNDER_NAME.charAt(0)}
+                {FOUNDER_NAME.split(' ').map((w) => w.charAt(0)).join('')}
               </span>
             )}
             <div>
