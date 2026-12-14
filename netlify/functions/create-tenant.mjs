@@ -112,6 +112,31 @@ async function registerSubdomain(slug) {
   return false;
 }
 
+// Same data as lib/fleet/sample-car.ts (this function can't import TypeScript).
+function sampleCar(tenantId) {
+  const gallery = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `assets/images/Audi A3/car_${n}.jpg`);
+  return {
+    tenant_id: tenantId,
+    is_sample: true,
+    make: 'Audi',
+    model: 'A3',
+    model_full: 'A3 2.0 FWD',
+    year: 2017,
+    daily_rate: 50,
+    image_url: gallery[0],
+    gallery,
+    category: 'sedan',
+    badge: 'Sample',
+    seats: 5,
+    transmission: 'Auto',
+    hp: '186 HP',
+    features: ['Premium Audio', 'Heated Seats', 'Bluetooth Integration'],
+    description: 'This is a sample car so you can look around. It is not on your booking site. It goes away when you add your first car.',
+    status: 'active',
+    notes: 'Sample car: not shown on your booking site and cannot be booked. It is removed when you add your first car.',
+  };
+}
+
 function json(status, data, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -223,6 +248,21 @@ export default async (req) => {
   if (!profileWriteRes.ok) {
     const profileErr = await profileWriteRes.json().catch(() => ({}));
     return json(500, { error: profileErr.message || 'Tenant created but profile write failed' });
+  }
+
+  // 3b — A sample car so the new account doesn't open an empty dashboard.
+  // Hidden from the booking site and not bookable (is_sample), and removed
+  // when the operator adds their first real car. Best effort: a failure here
+  // must not fail the signup.
+  try {
+    const sampleRes = await fetch(`${SUPABASE_URL}/rest/v1/cars`, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'return=minimal' },
+      body: JSON.stringify(sampleCar(tenantId)),
+    });
+    if (!sampleRes.ok) console.error('[create-tenant] sample car insert failed:', sampleRes.status, await sampleRes.text());
+  } catch (err) {
+    console.error('[create-tenant] sample car insert failed:', err?.message || err);
   }
 
   // 4 — Register {slug}.epuredrive.com before the emails, so a slow email

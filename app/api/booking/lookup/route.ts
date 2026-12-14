@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { clientIp } from '@/lib/rate-limit'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 
@@ -23,7 +24,7 @@ const rateLimitStore = new Map<string, number[]>()
  */
 export async function GET(request: NextRequest) {
   // Rate limit: 10 lookups per IP per 10 minutes
-  const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip') ?? 'unknown'
+  const ip = clientIp(request)
   const now = Date.now()
   const windowMs = 10 * 60 * 1000
   const timestamps = (rateLimitStore.get(ip) ?? []).filter((t) => now - t < windowMs)

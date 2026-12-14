@@ -2,6 +2,7 @@ import { requireTenantId } from '@/lib/supabase/dashboard-auth'
 import { isFeatureEnabled } from '@/lib/supabase/feature-flags'
 import PageHeader from '@/components/dashboard/PageHeader'
 import FeedManager from './FeedManager'
+import TuroCsvImport from './TuroCsvImport'
 import { getDashLang } from '@/lib/i18n/dashboard-server'
 
 const TEXT = {
@@ -43,7 +44,8 @@ const TEXT = {
 
 export default async function TuroSyncPage() {
   const { supabase, tenantId } = await requireTenantId()
-  const t = TEXT[getDashLang()]
+  const lang = getDashLang()
+  const t = TEXT[lang]
 
   const turoEnabled = await isFeatureEnabled(tenantId, 'turo_sync')
 
@@ -51,6 +53,7 @@ export default async function TuroSyncPage() {
     return (
       <div className="max-w-5xl mx-auto space-y-6">
         <PageHeader title="Turo" description={t.description} />
+        <TuroCsvImport lang={lang} />
         <div className="glass border border-white/[0.06] rounded-3xl p-12 text-center">
           <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center mx-auto mb-5">
             <svg className="w-7 h-7 text-white/20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -71,6 +74,7 @@ export default async function TuroSyncPage() {
     <div className="max-w-5xl mx-auto space-y-6">
       <PageHeader title="Turo" description={t.description} />
       <FeedManager sync={syncs} tenantId={tenantId} />
+      <TuroCsvImport lang={lang} />
       <div className="grid md:grid-cols-2 gap-4">
         {[
           { title: t.whatTitle, items: t.what },

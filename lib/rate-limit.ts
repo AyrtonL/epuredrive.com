@@ -13,15 +13,25 @@ interface RateLimitOptions {
  */
 const fallbackStores = new Map<string, Map<string, number[]>>()
 
+/**
+ * The visitor's IP. Netlify sets x-nf-client-connection-ip itself, so a
+ * visitor can't fake it; x-forwarded-for's first value can be typed by anyone.
+ */
+export function clientIp(request: Request): string {
+  return (
+    request.headers.get('x-nf-client-connection-ip') ??
+    request.headers.get('x-real-ip') ??
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+    'unknown'
+  )
+}
+
 export function rateLimit(
   request: NextRequest,
   key: string,
   { windowMs = 60_000, max = 10 }: RateLimitOptions = {},
 ): NextResponse | null {
-  const ip =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    request.headers.get('x-real-ip') ??
-    'unknown'
+  const ip = clientIp(request)
 
   // Fire async Supabase check but don't block — use in-memory as sync guard
   rateLimitAsync(key, ip, windowMs, max).catch(() => {})

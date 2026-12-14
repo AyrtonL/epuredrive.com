@@ -87,8 +87,15 @@ export interface TenantBrand {
   address?: string | null
 }
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+/** Escapes every string field. Use on visitor-typed values before they go into email HTML. */
+export function escapeFields<T extends Record<string, unknown>>(o: T): T {
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(o)) out[k] = typeof v === 'string' ? escapeHtml(v) : v
+  return out as T
 }
 
 function tenantHeader(brand: TenantBrand): string {

@@ -21,6 +21,22 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     },
   },
   {
+    date: '2026-12-14',
+    title: { en: 'Weekly and monthly rates, minimum days and mileage', es: 'Tarifas semanales y mensuales, mínimo de días y millaje' },
+    body: {
+      en: 'Set a weekly or monthly price per car, a minimum rental length, and miles included per day with a fee for each extra mile.',
+      es: 'Pon un precio semanal o mensual por auto, un mínimo de días de alquiler y las millas incluidas por día con un cargo por cada milla extra.',
+    },
+  },
+  {
+    date: '2026-12-14',
+    title: { en: 'Import your past Turo trips', es: 'Importa tus viajes pasados de Turo' },
+    body: {
+      en: 'Upload the earnings file from Turo and your trip history, earnings and Turo cars show up in your dashboard.',
+      es: 'Sube el archivo de ganancias de Turo y tu historial de viajes, tus ganancias y tus autos de Turo aparecen en el dashboard.',
+    },
+  },
+  {
     date: '2026-12-11',
     title: { en: 'Daily jobs for your team', es: 'Tareas del día para tu equipo' },
     body: {

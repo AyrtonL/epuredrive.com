@@ -27,6 +27,7 @@ import { calculateCardSurcharge } from '@/lib/pricing/cardSurcharge'
 import { todayISO } from '@/lib/finance/revenue'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { suggestBookingTotal } from '@/lib/booking/suggestedTotal'
+import { mileageOverage } from '@/lib/booking/rates'
 import { computeTaxes, taxLineLabel, type BookingTax, type TaxResult } from '@/lib/pricing/taxes'
 import { directContactError, isDirectSource } from '@/lib/booking/directContact'
 
@@ -96,6 +97,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
   const [autoOdometerIn, setAutoOdometerIn] = useState(false)
   const [showSecondDriver, setShowSecondDriver] = useState(false)
   const [completeRenewed, setCompleteRenewed] = useState(true)
+  const [mileageAdded, setMileageAdded] = useState(false)
 
   const [customerSearch, setCustomerSearch] = useState('')
   const [customerResults, setCustomerResults] = useState<CustomerLookup[]>([])
@@ -109,6 +111,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
     setErrorStr(null)
     setAutoOdometerOut(false)
     setAutoOdometerIn(false)
+    setMileageAdded(false)
     setShowSecondDriver(!!(reservation ?? draft)?.second_driver_name)
     setCustomerSearch('')
     setCustomerResults([])
@@ -192,8 +195,40 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
   const nights = calcNights(formData.pickup_date, formData.return_date)
   const suggestedTotal = useMemo(() => {
     const car = cars.find((c) => c.id === Number(formData.car_id))
-    return suggestBookingTotal({ dailyRate: car?.daily_rate, nights, extras: formData.extras ?? [] })
+    return suggestBookingTotal({
+      dailyRate: car?.daily_rate,
+      weeklyRate: car?.weekly_rate,
+      monthlyRate: car?.monthly_rate,
+      nights,
+      extras: formData.extras ?? [],
+    })
   }, [cars, formData.car_id, nights, formData.extras])
+
+  // Mileage allowance for the booked car and, once both odometer readings are
+  // in, the charge for miles over it (cars.miles_per_day / extra_mile_fee).
+  const mileage = useMemo(() => {
+    const car = cars.find((c) => c.id === Number(formData.car_id))
+    if (!car || !nights) return null
+    return mileageOverage({
+      days: nights,
+      milesPerDay: car.miles_per_day,
+      extraMileFee: car.extra_mile_fee,
+      odometerOut: formData.odometer_out,
+      odometerIn: formData.odometer_in,
+    })
+  }, [cars, formData.car_id, nights, formData.odometer_out, formData.odometer_in])
+  const addMileageCharge = () => {
+    if (!mileage || mileage.feeCents <= 0 || mileageAdded) return
+    const car = cars.find((c) => c.id === Number(formData.car_id))
+    const fee = mileage.feeCents / 100
+    const line = `Extra miles: ${mileage.extraMiles} mi × $${Number(car?.extra_mile_fee ?? 0).toFixed(2)} = $${fee.toFixed(2)}`
+    setFormData({
+      ...formData,
+      total_amount: Math.round(((Number(formData.total_amount) || 0) + fee) * 100) / 100,
+      notes: formData.notes ? `${formData.notes}\n${line}` : line,
+    })
+    setMileageAdded(true)
+  }
 
   // Taxes on this booking from Settings > Taxes: rental (total minus extras),
   // delivery fee and extras, for the booked nights.
@@ -983,7 +1018,8 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                       <div className="flex items-center justify-between gap-2 pt-1">
                         <span className="text-xs text-white/50">
                           Suggested ${suggestedTotal.total.toFixed(2)} · {suggestedTotal.nights}{' '}
-                          {suggestedTotal.nights === 1 ? 'night' : 'nights'} × ${suggestedTotal.dailyRate}
+                          {suggestedTotal.nights === 1 ? 'night' : 'nights'}
+                          {suggestedTotal.longRate ? ' at weekly/monthly rates' : ` × $${suggestedTotal.dailyRate}`}
                           {suggestedTotal.extras > 0 && ` + $${suggestedTotal.extras.toFixed(2)} extras`}
                         </span>
                         <button
@@ -1190,6 +1226,33 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                       </p>
                     )}
                   </div>
+                  {mileage && (
+                    <div className="md:col-span-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-white/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div>
+                        <div>
+                          {mileage.allowed.toLocaleString()} mi included ({nights} {nights === 1 ? 'night' : 'nights'})
+                          {mileage.driven != null && ` · ${mileage.driven.toLocaleString()} mi driven`}
+                        </div>
+                        {mileage.driven != null && (
+                          <div className={mileage.extraMiles > 0 ? 'text-amber-300' : 'text-emerald-300/80'}>
+                            {mileage.extraMiles > 0
+                              ? `${mileage.extraMiles.toLocaleString()} extra mi · $${(mileage.feeCents / 100).toFixed(2)}`
+                              : 'Within the mileage allowance'}
+                          </div>
+                        )}
+                      </div>
+                      {mileage.feeCents > 0 && (
+                        <button
+                          type="button"
+                          onClick={addMileageCharge}
+                          disabled={mileageAdded}
+                          className="shrink-0 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-semibold disabled:opacity-50"
+                        >
+                          {mileageAdded ? 'Added to total' : `Add $${(mileage.feeCents / 100).toFixed(2)} to total`}
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <div className="space-y-1">
                     <label className={LABEL_CLASS}>Fuel Out</label>
                     <select
