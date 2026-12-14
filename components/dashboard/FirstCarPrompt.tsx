@@ -6,6 +6,7 @@ const TEXT = {
     title: 'Start with your first car',
     body: 'Make, model and a daily rate are enough to get going. Paste the VIN to fill in the rest, and add photos whenever you like. Your booking site lists the car as soon as you save it.',
     cta: 'Add your first car',
+    sample: 'We added a sample Audi A3 so you can look around: open it in Fleet or make a test booking. Renters never see it, and it goes away when you add your own car.',
     turo: 'Rent on Turo too?',
     turoLink: 'Import your Turo trips',
     turoEnd: 'and your Turo cars come in with them.',
@@ -14,6 +15,7 @@ const TEXT = {
     title: 'Empieza por tu primer auto',
     body: 'Con marca, modelo y precio por día alcanza para arrancar. Pega el VIN para completar el resto y agrega fotos cuando quieras. Tu página de reservas muestra el auto apenas lo guardas.',
     cta: 'Agregar mi primer auto',
+    sample: 'Te agregamos un Audi A3 de ejemplo para que recorras todo: ábrelo en Flota o haz una reserva de prueba. Tus clientes no lo ven y se borra cuando agregas tu propio auto.',
     turo: '¿También rentas en Turo?',
     turoLink: 'Importa tus viajes de Turo',
     turoEnd: 'y tus autos de Turo entran con ellos.',
@@ -21,7 +23,7 @@ const TEXT = {
 }
 
 /** Shown on the overview while the account has no cars: the one step everything else waits on. */
-export default function FirstCarPrompt({ lang = 'en' }: { lang?: DashLang }) {
+export default function FirstCarPrompt({ lang = 'en', hasSampleCar = false }: { lang?: DashLang; hasSampleCar?: boolean }) {
   const t = TEXT[lang]
   return (
     <section
@@ -33,6 +35,7 @@ export default function FirstCarPrompt({ lang = 'en' }: { lang?: DashLang }) {
           {t.title}
         </h2>
         <p className="text-sm text-white/70 mt-2 max-w-2xl">{t.body}</p>
+        {hasSampleCar && <p className="text-sm text-white/60 mt-2 max-w-2xl">{t.sample}</p>}
         <p className="text-xs text-white/50 mt-3">
           {t.turo}{' '}
           <Link href="/dashboard/integrations/turo" className="underline hover:text-white/80">

@@ -36,10 +36,12 @@ export async function POST(request: NextRequest) {
   const rows = (tenants ?? []) as ActivationTenant[]
   if (rows.length === 0) return NextResponse.json({ nudged: 0, reminded: 0 })
 
-  // Car counts for these tenants only (retired cars count: the account did add one).
+  // Car counts for these tenants only (retired cars count: the account did add one;
+  // the sample car added at signup does not).
   const { data: carRows, error: carsError } = await supabase
     .from('cars')
     .select('tenant_id')
+    .eq('is_sample', false)
     .in('tenant_id', rows.map((t) => t.id))
   if (carsError) {
     console.error('[cron/activation-nudges] car select failed:', carsError.message)

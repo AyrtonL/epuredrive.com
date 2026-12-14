@@ -15,6 +15,14 @@ async function getTenantId(): Promise<string> {
   return tenantId
 }
 
+async function removeUnusedSampleCars(supabase: ReturnType<typeof createClient>, tenantId: string) {
+  const { data: samples } = await supabase.from('cars').select('id').eq('tenant_id', tenantId).eq('is_sample', true)
+  for (const { id } of samples ?? []) {
+    const { count } = await supabase.from('reservations').select('id', { count: 'exact', head: true }).eq('car_id', id)
+    if ((count ?? 0) === 0) await supabase.from('cars').delete().eq('id', id).eq('is_sample', true)
+  }
+}
+
 export async function createCar(
   data: Omit<Car, 'id' | 'tenant_id'>
 ): Promise<{ error: string | null }> {
@@ -24,7 +32,7 @@ export async function createCar(
   // Enforce vehicle limit based on plan
   const [{ data: tenant }, { count }] = await Promise.all([
     supabase.from('tenants').select('plan, complimentary_access, trial_started_at').eq('id', tenantId).single(),
-    supabase.from('cars').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId),
+    supabase.from('cars').select('id', { count: 'exact', head: true }).eq('tenant_id', tenantId).eq('is_sample', false),
   ])
 
   // Free launch, complimentary accounts and the free trial count as Max
@@ -39,6 +47,12 @@ export async function createCar(
   const { error } = await supabase
     .from('cars')
     .insert({ ...data, tenant_id: tenantId })
+
+  // The first real car replaces the sample car new accounts start with,
+  // unless the operator made bookings on it (those stay with their car).
+  if (!error && currentCount === 0) {
+    await removeUnusedSampleCars(supabase, tenantId)
+  }
 
   if (!error && plan !== 'enterprise' && Number.isFinite(limit)) {
     const newCount = currentCount + 1

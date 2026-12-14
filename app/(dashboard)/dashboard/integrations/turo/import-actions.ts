@@ -124,6 +124,8 @@ export async function importTuroCsv(csv: string, addMissingCars: boolean): Promi
     .from('cars')
     .select('id, make, model, model_full, year, plate, vin, turo_vehicle_id')
     .eq('tenant_id', tenantId)
+    // Never match trips to the sample car new accounts start with.
+    .eq('is_sample', false)
   if (carsError) return { ...result, error: 'Could not read your fleet. Nothing was imported. Try again.' }
   const cars = (carRows ?? []) as MatchableCar[]
 
