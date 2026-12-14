@@ -14,6 +14,8 @@ import { ToastProvider } from '@/components/ui/Toast'
 import SignUpCompleteTracker from '@/components/analytics/SignUpCompleteTracker'
 import { notifyInviterOnFirstLogin } from '@/lib/team/invite-notifier'
 import ServiceWorkerRegister from '@/components/dashboard/ServiceWorkerRegister'
+import ActivityPing from '@/components/dashboard/ActivityPing'
+import { shouldRecordActivity } from '@/lib/tenant/activity'
 import { DashboardProvider } from '@/components/dashboard/DashboardContext'
 import { getDashLang } from '@/lib/i18n/dashboard-server'
 
@@ -154,6 +156,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </div>
       <HelpButton plan={getEffectivePlan(planAccess)} />
       <ServiceWorkerRegister />
+      {shouldRecordActivity(profile?.role, profile?.tenant_id) && <ActivityPing />}
     </div>
     </ToastProvider>
     </DashboardProvider>
