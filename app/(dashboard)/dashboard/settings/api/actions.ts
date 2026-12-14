@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { requireTenantId } from '@/lib/supabase/dashboard-auth'
 import type { WebhookEndpoint, WebhookDelivery } from '@/lib/supabase/types'
+import { dispatchWebhookEvent } from '@/lib/webhooks/dispatch'
+import { getFeatureFlags } from '@/lib/supabase/feature-flags'
 
 const MAX_ENDPOINTS = 5
 
@@ -145,4 +147,43 @@ export async function listDeliveries(endpointId?: number): Promise<WebhookDelive
 
   const { data } = await query
   return (data as WebhookDelivery[]) ?? []
+}
+
+/**
+ * Send a sample event to one endpoint, shaped like a booking so tools such as
+ * Zapier can map its fields. Logged in the delivery log like any other event.
+ */
+export async function sendTestWebhook(id: number): Promise<{ error: string | null }> {
+  const supabase = createClient()
+  const tenantId = await getTenantId()
+  const flags = await getFeatureFlags(tenantId, ['webhooks'])
+  if (!flags['webhooks']) return { error: 'Webhooks are not enabled on this plan.' }
+
+  const { data: endpoint } = await supabase
+    .from('webhook_endpoints')
+    .select('id, active')
+    .eq('id', id)
+    .eq('tenant_id', tenantId)
+    .maybeSingle()
+  if (!endpoint) return { error: 'Endpoint not found.' }
+  if (!endpoint.active) return { error: 'Enable the endpoint first.' }
+
+  const today = new Date().toISOString().slice(0, 10)
+  await dispatchWebhookEvent(
+    tenantId,
+    'test.ping',
+    {
+      message: 'Test event from ePure Drive. Real events carry your booking details in these same fields.',
+      reservation_id: 'test',
+      car_id: null,
+      customer_name: 'Test Renter',
+      customer_email: 'renter@example.com',
+      pickup_date: today,
+      return_date: today,
+      source: 'test',
+    },
+    { endpointId: id }
+  )
+  revalidatePath('/dashboard/settings/api')
+  return { error: null }
 }

@@ -13,6 +13,14 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-14',
+    title: { en: 'Zapier and Xero', es: 'Zapier y Xero' },
+    body: {
+      en: 'Send bookings and payments to Zapier from Settings > API, and download your bookings and expenses as a file Xero imports.',
+      es: 'Manda reservas y pagos a Zapier desde Ajustes > API, y descarga tus reservas y gastos en un archivo que Xero importa.',
+    },
+  },
+  {
     date: '2026-12-11',
     title: { en: 'Daily jobs for your team', es: 'Tareas del día para tu equipo' },
     body: {

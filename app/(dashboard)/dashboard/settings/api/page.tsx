@@ -4,6 +4,7 @@ import PageHeader from '@/components/dashboard/PageHeader'
 import { listWebhookEndpoints, listDeliveries } from './actions'
 import WebhookEndpointsList from './WebhookEndpointsList'
 import DeliveryLog from './DeliveryLog'
+import ZapierGuide from './ZapierGuide'
 
 export default async function APIPage() {
   const { tenantId } = await requireTenantId()
@@ -22,6 +23,8 @@ export default async function APIPage() {
       {/* API keys were a mock-up with buttons that did nothing; hidden until the API exists. */}
       {/* Webhooks */}
       <WebhookEndpointsList initialEndpoints={endpoints} webhooksEnabled={webhooksEnabled} />
+
+      {webhooksEnabled && <ZapierGuide />}
 
       {/* Delivery Log */}
       {webhooksEnabled && endpoints.length > 0 && (

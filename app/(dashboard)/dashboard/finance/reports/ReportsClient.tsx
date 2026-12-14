@@ -15,6 +15,7 @@ import { carDisplayName } from '@/lib/utils/car-display-name'
 import { formatDate, formatMoney } from '@/lib/utils/format'
 import { isOperatingExpense } from '@/lib/expenses/recurring'
 import { ownerRevenuePct, expenseOwnerPct } from '@/lib/consignments/split'
+import { buildXeroRows, toXeroCsv, type XeroDateFormat } from '@/lib/accounting/xero-csv'
 
 interface ReportCar {
   id: number
@@ -44,6 +45,7 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
   const [activeTab, setActiveTab] = useState<'finance' | 'fleet'>('finance')
   const [dateFrom, setDateFrom] = useState(daysAgo(30))
   const [dateTo, setDateTo] = useState(today())
+  const [xeroDateFormat, setXeroDateFormat] = useState<XeroDateFormat>('MDY')
 
   const presets = [
     { label: 'Last 7 days', from: daysAgo(7), to: today() },
@@ -234,6 +236,36 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `revenue-report-${dateFrom}_to_${dateTo}.csv`
+    a.click()
+  }
+
+  // Bank-statement CSV for Xero: full booking totals in, full expenses out.
+  function exportXeroCSV() {
+    const carName = (id: number | null | undefined) => {
+      const car = cars.find((c) => c.id === id)
+      return car ? carDisplayName(car) : null
+    }
+    const rows = buildXeroRows(
+      filteredRes.map((r) => ({
+        pickup_date: r.pickup_date,
+        total_amount: r.total_amount,
+        customer_name: r.customer_name,
+        booking_code: r.booking_code,
+        carName: carName(r.car_id),
+      })),
+      filteredExp.map((e) => ({
+        transaction_date: e.transaction_date,
+        amount: e.amount,
+        category: e.category,
+        description: e.description,
+        carName: carName(e.car_id),
+      })),
+      xeroDateFormat,
+    )
+    const blob = new Blob(['\uFEFF' + toXeroCsv(rows)], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `xero-import-${dateFrom}_to_${dateTo}.csv`
     a.click()
   }
 
@@ -445,6 +477,34 @@ export default function ReportsClient({ reservations, expenses, cars, consignmen
               )
             })}
             {byCar.length === 0 && <p className="text-white/20 text-center py-12 text-sm">No revenue data for this selection.</p>}
+          </div>
+        </div>
+      </div>
+
+      {/* Xero export */}
+      <div className="glass border border-white/10 rounded-3xl md:rounded-[2.5rem] p-5 md:p-10">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-xl">
+            <h3 className="text-white font-bold text-base">Export for Xero</h3>
+            <p className="text-white/45 text-xs leading-relaxed">
+              A bank statement file for this date range: completed bookings as money in (full total) and expenses as money out.
+              In Xero, open the bank account, choose Import a Statement, and upload this file. Pick the date format your Xero organisation uses.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <select
+              value={xeroDateFormat}
+              onChange={(e) => setXeroDateFormat(e.target.value as XeroDateFormat)}
+              className="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white"
+              aria-label="Date format"
+            >
+              <option value="MDY" className="bg-[#0d0d0d]">MM/DD/YYYY</option>
+              <option value="DMY" className="bg-[#0d0d0d]">DD/MM/YYYY</option>
+            </select>
+            <button onClick={exportXeroCSV} disabled={filteredRes.length === 0 && filteredExp.length === 0}
+              className="flex items-center gap-2 bg-white/10 text-white hover:bg-white/20 disabled:opacity-30 px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border border-white/10">
+              Download for Xero
+            </button>
           </div>
         </div>
       </div>
