@@ -552,6 +552,51 @@ export function returnReminderCustomerEmail(params: {
   }
 }
 
+export function pickupReminderCustomerEmail(params: {
+  customerName: string
+  brand: TenantBrand
+  carName: string
+  pickupDate: string
+  pickupTime?: string | null
+  pickupLocation?: string | null
+  bookingCode?: string | null
+  lang?: EmailLang
+}): { subject: string; html: string } {
+  const lang = emailLang(params.lang)
+  const es = lang === 'es'
+  const contactLine = [params.brand.phone, params.brand.email].filter(Boolean).join(' · ')
+  return {
+    subject: es
+      ? `Recordatorio: recoges tu vehículo mañana — ${params.brand.name}`
+      : `Reminder: your pickup is tomorrow — ${params.brand.name}`,
+    html: tenantCompactLayout({
+      brand: params.brand,
+      lang,
+      subheadline: es ? 'Recordatorio' : 'Friendly reminder',
+      headline: es ? 'Tu alquiler empieza mañana.' : 'Your rental starts tomorrow.',
+      body: es
+        ? `Hola ${params.customerName}, te recordamos que mañana recoges tu <strong>${params.carName}</strong> con <strong>${params.brand.name}</strong>. Trae tu licencia de conducir y la tarjeta que usaste para reservar.`
+        : `Hi ${params.customerName}, just a heads-up that you pick up your <strong>${params.carName}</strong> from <strong>${params.brand.name}</strong> tomorrow. Please bring your driver's license and the card you booked with.`,
+      details: [
+        ...(params.bookingCode ? [{ label: es ? 'N.º de reserva' : 'Ref #', value: params.bookingCode }] : []),
+        { label: es ? 'Vehículo' : 'Vehicle', value: params.carName },
+        { label: es ? 'Fecha de recogida' : 'Pickup Date', value: emailLongDate(params.pickupDate, lang) },
+        ...(params.pickupTime ? [{ label: es ? 'Hora' : 'Time', value: params.pickupTime }] : []),
+        ...(params.pickupLocation
+          ? [{ label: es ? 'Lugar' : 'Location', value: emailLocation(params.pickupLocation, lang) }]
+          : []),
+      ],
+      note: contactLine
+        ? es
+          ? `¿Necesitas cambiar la hora o tienes preguntas? Contacta a ${params.brand.name}: ${contactLine}`
+          : `Need to change the time or have questions? Contact ${params.brand.name}: ${contactLine}`
+        : es
+          ? `¿Necesitas cambiar algo? Escribe a ${params.brand.name} cuanto antes.`
+          : `Need to change something? Reach out to ${params.brand.name} as soon as possible.`,
+    }),
+  }
+}
+
 export function returnOverdueOperatorEmail(params: {
   tenantName: string
   rentals: Array<{

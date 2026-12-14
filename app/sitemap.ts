@@ -28,6 +28,8 @@ const MARKETING_PAGES: {
   { path: '/es/herramientas', lastModified: '2026-12-12', changeFrequency: 'monthly', priority: 0.6, langs: { en: '/tools', es: '/es/herramientas' } },
   { path: '/compare/hq-rental', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/compare/rentsyst', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/compare/fleetwire', lastModified: '2026-12-14', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/compare/fleetos', lastModified: '2026-12-14', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/guides/start-car-rental-business-florida', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/guides/turo-to-direct-bookings', lastModified: '2026-10-10', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/terms', lastModified: '2026-10-10', changeFrequency: 'yearly', priority: 0.4 },

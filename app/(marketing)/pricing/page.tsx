@@ -170,8 +170,10 @@ export default function PricingPage() {
       <p>
         Most rental software charges a monthly subscription whether or not you have bookings. Published plans
         for HQ Rental Software start around $120 a month, and RentSyst starts around €55 a month for small fleets.
-        See the side-by-side breakdowns: <Link href="/compare/hq-rental">éPure Drive vs HQ Rental</Link> and{' '}
-        <Link href="/compare/rentsyst">éPure Drive vs RentSyst</Link>.
+        See the side-by-side breakdowns: <Link href="/compare/hq-rental">éPure Drive vs HQ Rental</Link>,{' '}
+        <Link href="/compare/rentsyst">éPure Drive vs RentSyst</Link>,{' '}
+        <Link href="/compare/fleetwire">éPure Drive vs Fleetwire</Link> and{' '}
+        <Link href="/compare/fleetos">éPure Drive vs FleetOS</Link>.
       </p>
 
       <h2>Pricing questions</h2>
