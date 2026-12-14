@@ -15,6 +15,8 @@ export interface PriceLine {
 
 export interface PriceLinesInput {
   dailyRate: number
+  weeklyRate?: number | null
+  monthlyRate?: number | null
   days: number
   location: { label: string; fee: number } | null
   extras: readonly DbExtra[]
@@ -33,6 +35,8 @@ export function buildPriceLines(input: PriceLinesInput): { lines: PriceLine[]; t
   const dayWord = t.days
   const quote = computeQuote({
     dailyRate: input.dailyRate,
+    weeklyRate: input.weeklyRate,
+    monthlyRate: input.monthlyRate,
     days: input.days,
     locationFee: input.location?.fee ?? 0,
     extras: input.extras,
@@ -41,9 +45,15 @@ export function buildPriceLines(input: PriceLinesInput): { lines: PriceLine[]; t
     taxes: input.taxes,
   })
 
-  const lines: PriceLine[] = [
-    { label: `${dollars(input.dailyRate)} × ${dayWord(input.days)}`, cents: quote.rentalCents },
-  ]
+  const r = quote.rental
+  const rentalLabel = r.months === 0 && r.weeks === 0
+    ? `${dollars(input.dailyRate)} × ${dayWord(input.days)}`
+    : [
+        r.months > 0 ? t.monthsCount(r.months) : null,
+        r.weeks > 0 ? t.weeksCount(r.weeks) : null,
+        r.days > 0 ? dayWord(r.days) : null,
+      ].filter(Boolean).join(' + ')
+  const lines: PriceLine[] = [{ label: rentalLabel, cents: quote.rentalCents }]
   if (input.location && quote.locationCents > 0) {
     lines.push({ label: input.location.label, cents: quote.locationCents })
   }

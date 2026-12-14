@@ -33,7 +33,8 @@ function signPayload(payload: string, secret: string): string {
 export async function dispatchWebhookEvent(
   tenantId: string,
   event: WebhookEventType,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  options: { endpointId?: number } = {}
 ): Promise<void> {
   const supabase = createAdminClient()
 
@@ -46,9 +47,12 @@ export async function dispatchWebhookEvent(
 
   if (!endpoints?.length) return
 
+  // A test goes to the one endpoint asked for, whatever events it listens to.
   const matchingEndpoints = endpoints.filter(
-    (ep: { events: string[]; url: string }) =>
-      (ep.events.includes(event) || ep.events.includes('*')) && isSafeWebhookUrl(ep.url)
+    (ep: { id: number; events: string[]; url: string }) =>
+      (options.endpointId != null
+        ? ep.id === options.endpointId
+        : ep.events.includes(event) || ep.events.includes('*')) && isSafeWebhookUrl(ep.url)
   )
 
   if (!matchingEndpoints.length) return

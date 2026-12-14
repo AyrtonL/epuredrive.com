@@ -48,7 +48,7 @@ export default function CompareFleetOSPage() {
             </tr>
             <tr>
               <td>Larger fleets</td>
-              <td>Paid plans to be announced; every feature included during the launch period</td>
+              <td>Pro $19 / month (25 vehicles) and Max $39 / month (60 vehicles) after launch; every feature included during the launch period</td>
               <td>Operator $79 (10 cars), Fleet $129 (25 cars), Fleet Pro $249 (unlimited) per month</td>
             </tr>
             <tr>
@@ -93,7 +93,7 @@ export default function CompareFleetOSPage() {
             </tr>
             <tr>
               <td>Turo</td>
-              <td>Turo calendar sync to block double bookings</td>
+              <td>Turo calendar sync to block double bookings, plus import of past trips from Turo’s earnings CSV</td>
               <td>Turo CSV import and Auto-Sync through a Chrome extension</td>
             </tr>
             <tr>

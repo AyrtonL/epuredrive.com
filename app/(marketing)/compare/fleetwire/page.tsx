@@ -47,7 +47,7 @@ export default function CompareFleetwirePage() {
             </tr>
             <tr>
               <td>Larger fleets</td>
-              <td>Paid plans to be announced; every feature included during the launch period</td>
+              <td>Pro $19 / month (25 vehicles) and Max $39 / month (60 vehicles) after launch; every feature included during the launch period</td>
               <td>Standard $69 / month yearly ($89 monthly) for 15 cars; Premium $239 / month yearly ($279 monthly) for 150 cars</td>
             </tr>
             <tr>
@@ -102,7 +102,7 @@ export default function CompareFleetwirePage() {
             </tr>
             <tr>
               <td>Turo</td>
-              <td>Turo calendar sync to block double bookings</td>
+              <td>Turo calendar sync to block double bookings, plus import of past trips from Turo’s earnings CSV</td>
               <td>Turo trips imported to block dates on your storefront</td>
             </tr>
             <tr>

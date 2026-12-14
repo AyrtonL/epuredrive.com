@@ -21,7 +21,7 @@ const STARTER_FEATURES = [
 
 const PAID_PLANS = [
   { name: 'Pro', price: '$19', detail: 'Up to 25 vehicles, your own domain, tax reports, full brand customization.' },
-  { name: 'Max', price: '$39', detail: 'Up to 60 vehicles, API access, priority support.' },
+  { name: 'Max', price: '$39', detail: 'Up to 60 vehicles, API access, priority support and a setup call with our team.' },
 ]
 
 export default function PricingPage() {
@@ -83,8 +83,21 @@ export default function PricingPage() {
                 There is no platform fee on online payments.
               </p>
               <p className="mt-4 text-sm text-white/55 leading-relaxed">
-                Paid plans (Pro, Max and Enterprise) will be announced later. Existing accounts get at least
-                30 days&apos; notice before any change, and the Starter plan stays free.
+                After the launch period, paid plans will cost:
+              </p>
+              <div className="mt-4 space-y-4">
+                {PAID_PLANS.map((p) => (
+                  <div key={p.name}>
+                    <p className="text-white font-semibold">
+                      {p.name} <span className="text-white/40 font-normal">— {p.price} / month</span>
+                    </p>
+                    <p className="text-sm text-white/55 mt-1">{p.detail}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-sm text-white/55 leading-relaxed">
+                Existing accounts get at least 30 days&apos; notice before paid plans start, and the Starter
+                plan stays free.
               </p>
             </>
           ) : (
@@ -106,7 +119,7 @@ export default function PricingPage() {
             </>
           )}
           <p className="mt-6 text-sm text-white/55">
-            Running multiple locations? Enterprise pricing is custom and can include live renter insurance
+            Running multiple locations? Enterprise pricing is custom, includes a setup call, and can include live renter insurance
             verification: renters sign in to their insurance company and we confirm the policy is active and
             covers the whole rental, with no photos to check by hand —{' '}
             <a href="mailto:info@epuredrive.com?subject=Enterprise%20pricing">email us</a>.

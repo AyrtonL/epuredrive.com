@@ -84,6 +84,16 @@ export interface Car {
   model_full: string | null
   year: number | null
   daily_rate: number | null
+  /** Price for 7 days; null = no weekly rate */
+  weekly_rate?: number | null
+  /** Price for 30 days; null = no monthly rate */
+  monthly_rate?: number | null
+  /** Shortest rental in days; null = 1 */
+  min_days?: number | null
+  /** Miles included per rental day; null = unlimited */
+  miles_per_day?: number | null
+  /** Price per mile over the allowance */
+  extra_mile_fee?: number | null
   image_url: string | null
   gallery: string[] | null
   category: string | null
@@ -100,6 +110,8 @@ export interface Car {
   tenant_id: string | null
   status: string | null
   turo_vehicle_id: string | null
+  /** The demo car new accounts start with; hidden from the booking site. */
+  is_sample?: boolean | null
   mileage: number | null
   vin: string | null
   color: string | null

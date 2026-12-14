@@ -2,14 +2,16 @@
 
 import { useState, useCallback } from 'react'
 import type { WebhookEndpoint } from '@/lib/supabase/types'
-import { updateWebhookEndpoint, deleteWebhookEndpoint, rotateWebhookSecret } from './actions'
+import { updateWebhookEndpoint, deleteWebhookEndpoint, rotateWebhookSecret, sendTestWebhook } from './actions'
 import WebhookEndpointModal from './WebhookEndpointModal'
 import { useToast } from '@/components/ui/Toast'
 
 const WEBHOOK_EVENT_OPTIONS = [
+  // Only the events the app actually sends today. vehicle.status_changed,
+  // maintenance.due, team.member_added and customer.created exist in
+  // lib/webhooks/events.ts but nothing dispatches them yet.
   'booking.created', 'booking.updated', 'booking.cancelled',
-  'payment.received', 'vehicle.status_changed', 'maintenance.due',
-  'team.member_added', 'customer.created',
+  'payment.received',
 ] as const
 
 interface WebhookEndpointsListProps {
@@ -30,6 +32,7 @@ export default function WebhookEndpointsList({ initialEndpoints, webhooksEnabled
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
   const [revealedSecret, setRevealedSecret] = useState<{ id: number; secret: string } | null>(null)
   const [togglingId, setTogglingId] = useState<number | null>(null)
+  const [testingId, setTestingId] = useState<number | null>(null)
 
   const openCreate = useCallback(() => {
     setEditingEndpoint(null)
@@ -60,6 +63,14 @@ export default function WebhookEndpointsList({ initialEndpoints, webhooksEnabled
       toast.error(`Could not update endpoint: ${result.error}`)
     }
     setTogglingId(null)
+  }
+
+  async function handleSendTest(id: number) {
+    setTestingId(id)
+    const result = await sendTestWebhook(id)
+    if (result.error) toast.error(result.error)
+    else toast.success('Test event sent. Check the delivery log below.')
+    setTestingId(null)
   }
 
   async function handleDelete(id: number) {
@@ -176,6 +187,13 @@ export default function WebhookEndpointsList({ initialEndpoints, webhooksEnabled
                       className="bg-white/5 border border-white/10 text-white/60 px-4 py-2 rounded-xl text-xs hover:bg-white/10 hover:text-white transition-all disabled:opacity-50"
                     >
                       {ep.active ? 'Disable' : 'Enable'}
+                    </button>
+                    <button
+                      onClick={() => handleSendTest(ep.id)}
+                      disabled={testingId === ep.id || !ep.active}
+                      className="bg-white/5 border border-white/10 text-white/60 px-4 py-2 rounded-xl text-xs hover:bg-white/10 hover:text-white transition-all disabled:opacity-50"
+                    >
+                      {testingId === ep.id ? 'Sending…' : 'Send test'}
                     </button>
                     <button
                       onClick={() => openEdit(ep)}

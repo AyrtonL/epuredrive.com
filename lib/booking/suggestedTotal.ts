@@ -10,6 +10,8 @@ import { computeQuote } from '@/lib/booking/quote'
 export interface SuggestedTotal {
   nights: number
   dailyRate: number
+  /** True when a weekly or monthly rate set the rental price */
+  longRate: boolean
   rental: number
   extras: number
   total: number
@@ -17,6 +19,8 @@ export interface SuggestedTotal {
 
 export function suggestBookingTotal(input: {
   dailyRate: number | null | undefined
+  weeklyRate?: number | null
+  monthlyRate?: number | null
   nights: number | null
   extras: readonly ReservationExtra[]
 }): SuggestedTotal | null {
@@ -25,6 +29,8 @@ export function suggestBookingTotal(input: {
 
   const quote = computeQuote({
     dailyRate,
+    weeklyRate: input.weeklyRate,
+    monthlyRate: input.monthlyRate,
     days: input.nights,
     locationFee: 0,
     extras: input.extras.map((e) => ({ id: e.extra_id, name: e.name, pricing_type: e.pricing_type, price: e.unit_price })),
@@ -34,6 +40,7 @@ export function suggestBookingTotal(input: {
   return {
     nights: input.nights,
     dailyRate,
+    longRate: quote.rental.weeks > 0 || quote.rental.months > 0,
     rental: quote.rentalCents / 100,
     extras: quote.extrasCents / 100,
     total: quote.subtotalCents / 100,

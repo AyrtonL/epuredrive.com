@@ -1,5 +1,5 @@
 // lib/email/templates/rentals.ts
-import { compactLayout, tenantCompactLayout, type TenantBrand } from './_layout'
+import { compactLayout, escapeFields, tenantCompactLayout, type TenantBrand } from './_layout'
 import {
   emailLang,
   emailLocation,
@@ -100,23 +100,24 @@ export function newInquiryEmail(params: {
   message: string
   tenantName: string
 }): { subject: string; html: string } {
+  const e = escapeFields(params)
   return {
     subject: `New Inquiry: ${params.customerName} — ${params.carName}`,
     html: compactLayout({
-      subheadline: params.tenantName,
+      subheadline: e.tenantName,
       headline: 'New customer inquiry.',
-      body: `Someone is interested in renting from ${params.tenantName}.`,
+      body: `Someone is interested in renting from ${e.tenantName}.`,
       details: [
-        { label: 'Name', value: params.customerName },
-        { label: 'Email', value: params.customerEmail },
-        { label: 'Vehicle', value: params.carName },
+        { label: 'Name', value: e.customerName },
+        { label: 'Email', value: e.customerEmail },
+        { label: 'Vehicle', value: e.carName },
       ],
-      ...(params.message
+      ...(e.message
         ? {
-            note: `Message: "${params.message}"`,
+            note: `Message: "${e.message}"`,
           }
         : {}),
-      cta: { label: 'Reply to Customer', href: `mailto:${params.customerEmail}` },
+      cta: { label: 'Reply to Customer', href: `mailto:${e.customerEmail}` },
     }),
   }
 }
