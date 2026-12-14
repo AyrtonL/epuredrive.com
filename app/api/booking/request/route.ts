@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { clientIp } from '@/lib/rate-limit'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { createInAppNotification } from '@/lib/notifications/create'
@@ -11,6 +12,7 @@ import { prepareBooking } from '@/lib/booking/prepare'
 import { isValidPhone } from '@/lib/booking/customer'
 import type { PickupLocation } from '@/lib/supabase/types'
 import { emailLang, emailLocation, emailShownDate, type EmailLang } from '@/lib/email/lang'
+import { escapeHtml } from '@/lib/email/templates/_layout'
 
 const rateLimitStore = new Map<string, number[]>()
 
@@ -24,7 +26,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip') ?? 'unknown'
+  const ip = clientIp(request)
   const now = Date.now()
   const windowMs = 10 * 60 * 1000 // 10 minutes
   const maxRequests = 5
@@ -160,8 +162,10 @@ export async function POST(request: NextRequest) {
   const customerEmail = String(data.customer_email).trim()
   const pickupLocation = pickupLocationRaw ?? 'To be confirmed'
   const total = car.daily_rate ? `$${totalAmount.toLocaleString()}` : 'TBD'
+  const customerPhone = typeof data.customer_phone === 'string' ? data.customer_phone.trim() : ''
+  // Visitor-typed values are escaped before they go into email HTML
   const emailFields = {
-    customerName, vehicleName, tenantName, pickupDate, returnDate,
+    customerName: escapeHtml(customerName), vehicleName, tenantName, pickupDate, returnDate,
     pickupTime: pickupTime ?? '', returnTime: returnTime ?? '', pickupLocation, total, bookingCode: resBookingCode,
   }
 
@@ -178,7 +182,7 @@ export async function POST(request: NextRequest) {
     // Operator: every team member (tenants.owner_email is NULL for all tenants)
     emailTeam(supabase, data.tenant_id, 'new_booking', {
       subject: `New Booking Request — ${vehicleName} from ${customerName}`,
-      html: buildTenantEmail({ ...emailFields, customerEmail, customerPhone: String(data.customer_phone).trim() }),
+      html: buildTenantEmail({ ...emailFields, customerEmail: escapeHtml(customerEmail), customerPhone: escapeHtml(customerPhone) }),
     }),
     createInAppNotification({
       tenantId: data.tenant_id,

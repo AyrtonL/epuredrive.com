@@ -1,6 +1,7 @@
 // app/api/contact/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/email/resend'
+import { clientIp } from '@/lib/rate-limit'
 import {
   enterpriseInquiryAdminEmail,
   enterpriseInquiryConfirmEmail,
@@ -12,10 +13,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const rateLimitStore = new Map<string, number[]>()
 
 export async function POST(request: NextRequest) {
-  const ip =
-    request.headers.get('x-forwarded-for') ??
-    request.headers.get('x-real-ip') ??
-    'unknown'
+  const ip = clientIp(request)
   const now = Date.now()
   const windowMs = 60 * 60 * 1000 // 1 hour
   const timestamps = (rateLimitStore.get(ip) ?? []).filter(t => now - t < windowMs)
@@ -37,7 +35,7 @@ export async function POST(request: NextRequest) {
   const company =
     typeof data.company === 'string' ? data.company.trim().slice(0, 200) : undefined
   const inquiryType =
-    typeof data.inquiryType === 'string' ? data.inquiryType.trim() : 'General Inquiry'
+    typeof data.inquiryType === 'string' ? data.inquiryType.trim().slice(0, 100) : 'General Inquiry'
   const message = typeof data.message === 'string' ? data.message.trim().slice(0, 2000) : ''
 
   if (!name || !email || !EMAIL_REGEX.test(email) || !message) {

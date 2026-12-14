@@ -3,10 +3,10 @@ import TrackedCTA from '@/components/marketing/TrackedCTA'
 type Lang = 'en' | 'es'
 
 // Short plan list for the homepage while the free launch is on. Plans are
-// ordered by how many cars they cover. Paid prices are left out on purpose:
-// during the launch the pricing page says paid plans will be announced later,
-// so this strip must not show them either. When the launch ends the full
-// pricing section on the homepage takes over.
+// ordered by how many cars they cover. Paid plans are free during the launch;
+// the price each one will have afterwards is shown under it, matching the
+// pricing page. When the launch ends the full pricing section on the homepage
+// takes over.
 
 const COPY = {
   en: {
@@ -16,10 +16,11 @@ const COPY = {
     cars: (n: number) => `Up to ${n} cars`,
     free: 'Free forever',
     launch: 'Free during launch',
+    after: (price: string) => `Then ${price} / month`,
     plans: {
       Starter: 'A branded booking site, online payments and booking management.',
       Pro: 'Your own domain, tax reports, license check and deposit hold.',
-      Max: 'For bigger fleets, with API access and priority support.',
+      Max: 'For bigger fleets, with API access, priority support and a setup call.',
     },
     more: 'See plan details',
     moreHref: '/pricing',
@@ -34,10 +35,11 @@ const COPY = {
     cars: (n: number) => `Hasta ${n} autos`,
     free: 'Gratis para siempre',
     launch: 'Gratis durante el lanzamiento',
+    after: (price: string) => `Después ${price} / mes`,
     plans: {
       Starter: 'Sitio de reservas con tu marca, pagos online y gestión de reservas.',
       Pro: 'Tu propio dominio, reportes de impuestos, verificación de licencia y depósito retenido.',
-      Max: 'Para flotas más grandes, con acceso a la API y soporte prioritario.',
+      Max: 'Para flotas más grandes, con acceso a la API, soporte prioritario y una llamada de configuración.',
     },
     more: 'Ver detalles de los planes',
     moreHref: '/pricing',
@@ -48,9 +50,9 @@ const COPY = {
 } as const
 
 const PLANS = [
-  { name: 'Starter', cars: 5, forever: true },
-  { name: 'Pro', cars: 25, forever: false },
-  { name: 'Max', cars: 60, forever: false },
+  { name: 'Starter', cars: 5, forever: true, price: null },
+  { name: 'Pro', cars: 25, forever: false, price: '$19' },
+  { name: 'Max', cars: 60, forever: false, price: '$39' },
 ] as const
 
 export default function PlansStrip({ lang = 'en' }: { lang?: Lang }) {
@@ -77,9 +79,10 @@ export default function PlansStrip({ lang = 'en' }: { lang?: Lang }) {
             >
               <div className="text-[11px] font-bold tracking-[0.2em] uppercase text-silver mb-4">{plan.name}</div>
               <div className="text-3xl font-bold text-white tracking-tight mb-1">{t.cars(plan.cars)}</div>
-              <div className={`text-sm mb-5 ${plan.forever ? 'text-white' : 'text-emerald-400'}`}>
+              <div className={`text-sm ${plan.price ? 'mb-1' : 'mb-5'} ${plan.forever ? 'text-white' : 'text-emerald-400'}`}>
                 {plan.forever ? t.free : t.launch}
               </div>
+              {plan.price && <div className="text-xs text-silver mb-5">{t.after(plan.price)}</div>}
               <p className="text-sm text-silver leading-relaxed flex-1">{t.plans[plan.name]}</p>
             </li>
           ))}
