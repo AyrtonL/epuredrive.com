@@ -5,9 +5,11 @@ import type { WebhookEndpoint } from '@/lib/supabase/types'
 import { createWebhookEndpoint, updateWebhookEndpoint } from './actions'
 
 const WEBHOOK_EVENT_OPTIONS = [
+  // Only the events the app actually sends today. vehicle.status_changed,
+  // maintenance.due, team.member_added and customer.created exist in
+  // lib/webhooks/events.ts but nothing dispatches them yet.
   'booking.created', 'booking.updated', 'booking.cancelled',
-  'payment.received', 'vehicle.status_changed', 'maintenance.due',
-  'team.member_added', 'customer.created',
+  'payment.received',
 ] as const
 
 interface WebhookEndpointModalProps {
