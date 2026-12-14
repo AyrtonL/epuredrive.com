@@ -16,6 +16,9 @@ export interface AgreementCar {
   transmission: string | null
   color: string | null
   plate: string | null
+  /** Miles included per rental day; null = unlimited */
+  miles_per_day?: number | null
+  extra_mile_fee?: number | null
 }
 
 export interface AgreementTenantInfo {
@@ -219,6 +222,15 @@ export default function AgreementDocument({
                   <td className="bg-gray-50 font-bold border border-gray-200 px-3 py-2">Odometer In</td>
                   <td className="border border-gray-200 px-3 py-2">{reservation.odometer_in != null ? reservation.odometer_in.toLocaleString() : '—'}</td>
                 </tr>
+                {car.miles_per_day != null && Number(car.miles_per_day) > 0 && (
+                  <tr>
+                    <td className="bg-gray-50 font-bold border border-gray-200 px-3 py-2">Mileage</td>
+                    <td className="border border-gray-200 px-3 py-2" colSpan={3}>
+                      {Number(car.miles_per_day).toLocaleString()} miles per day included
+                      {Number(car.extra_mile_fee) > 0 && ` · $${Number(car.extra_mile_fee).toFixed(2)} per extra mile`}
+                    </td>
+                  </tr>
+                )}
                 <tr>
                   <td className="bg-gray-50 font-bold border border-gray-200 px-3 py-2">Fuel Out</td>
                   <td className="border border-gray-200 px-3 py-2">{reservation.fuel_out || '—'}</td>

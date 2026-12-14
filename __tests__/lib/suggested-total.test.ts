@@ -18,6 +18,7 @@ describe('suggestBookingTotal', () => {
       dailyRate: 45,
       rental: 450,
       extras: 0,
+      longRate: false,
       total: 450,
     })
   })

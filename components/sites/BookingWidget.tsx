@@ -101,7 +101,9 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
 
   const days = rentalDays(pickDate, retDate)
   const hasDates = days > 0
-  const dateConflict = hasDates && bookedRanges.some((r) => overlaps(pickDate, retDate, r.from, r.to))
+  const minDays = Number(car.min_days) > 1 ? Math.floor(Number(car.min_days)) : null
+  const tooShort = hasDates && minDays != null && days < minDays
+  const dateConflict = hasDates && (tooShort || bookedRanges.some((r) => overlaps(pickDate, retDate, r.from, r.to)))
 
   useEffect(() => { if (hasDates) setNeedDates(false) }, [hasDates])
 
@@ -109,6 +111,8 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
 
   const { lines, totalCents } = useMemo(() => buildPriceLines({
     dailyRate: Number(car.daily_rate) || 0,
+    weeklyRate: car.weekly_rate,
+    monthlyRate: car.monthly_rate,
     days,
     location: selectedLocation ? { label: selectedLocation.label, fee: Number(selectedLocation.fee) || 0 } : null,
     extras: chosenExtras,
@@ -116,8 +120,17 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
     surchargeRate: cardSurchargeRate ?? null,
     taxes: bookingTaxes,
     lang,
-  }), [car.daily_rate, days, selectedLocation, chosenExtras, payByCard, cardSurchargeRate, bookingTaxes, lang])
+  }), [car.daily_rate, car.weekly_rate, car.monthly_rate, days, selectedLocation, chosenExtras, payByCard, cardSurchargeRate, bookingTaxes, lang])
   const total = totalCents / 100
+
+  const money = (n: number) => `$${n.toLocaleString(lang === 'es' ? 'es-US' : 'en-US', { maximumFractionDigits: 2 })}`
+  const rateNotes = [
+    Number(car.weekly_rate) > 0 ? t.weeklyRate(money(Number(car.weekly_rate))) : null,
+    Number(car.monthly_rate) > 0 ? t.monthlyRate(money(Number(car.monthly_rate))) : null,
+    minDays != null ? t.minDays(minDays) : null,
+    Number(car.miles_per_day) > 0 ? t.milesIncluded(Number(car.miles_per_day)) : null,
+    Number(car.miles_per_day) > 0 && Number(car.extra_mile_fee) > 0 ? t.extraMile(money(Number(car.extra_mile_fee))) : null,
+  ].filter((x): x is string => !!x)
 
   const needsAddress = !!selectedLocation?.delivery_to_customer
   const locationLabel = pickupLocationText(selectedLocation, deliveryAddress)
@@ -182,6 +195,7 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
           <span className="text-sm text-white/55">{t.perDay}</span>
         </div>
         {hasDates && <span className="text-sm text-white/65">{shortDate(pickDate)} – {shortDate(retDate)} · {t.days(days)}</span>}
+        {rateNotes.length > 0 && <span className="text-xs text-white/55">{rateNotes.join(' · ')}</span>}
       </div>
 
       <div className="space-y-5">
@@ -219,7 +233,7 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
 
         {dateConflict ? (
           <div role="alert" className="px-4 py-3 bg-red-500/10 border border-red-500/25 rounded-2xl text-red-300 text-sm">
-            {t.dateConflict}
+            {tooShort && minDays != null ? t.tooShort(minDays) : t.dateConflict}
           </div>
         ) : bookedRanges.length > 0 && (
           <p className="text-xs text-white/50 ml-1">
