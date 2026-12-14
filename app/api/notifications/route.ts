@@ -76,18 +76,26 @@ export async function POST(request: NextRequest) {
 
   if (all) {
     // Mark all as read for this tenant + user
-    await supabase
+    const { error } = await supabase
       .from('notifications')
       .update({ read: true })
       .eq('tenant_id', profile.tenant_id)
       .eq('read', false)
       .or(`user_id.is.null,user_id.eq.${user.id}`)
+    if (error) {
+      console.error('[notifications] mark all read failed:', error.message)
+      return NextResponse.json({ error: 'Could not update notifications' }, { status: 500 })
+    }
   } else if (id) {
-    await supabase
+    const { error } = await supabase
       .from('notifications')
       .update({ read: true })
       .eq('id', id)
       .eq('tenant_id', profile.tenant_id)
+    if (error) {
+      console.error('[notifications] mark read failed:', error.message)
+      return NextResponse.json({ error: 'Could not update notification' }, { status: 500 })
+    }
   } else {
     return NextResponse.json({ error: 'Provide id or all:true' }, { status: 400 })
   }
