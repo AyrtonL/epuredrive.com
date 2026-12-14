@@ -6,17 +6,17 @@ const TEXT = {
     title: 'Start with your first car',
     body: 'Make, model and a daily rate are enough to get going. Paste the VIN to fill in the rest, and add photos whenever you like. Your booking site lists the car as soon as you save it.',
     cta: 'Add your first car',
-    turo: 'Rent on Turo too? Add your cars here, then',
-    turoLink: 'connect Turo',
-    turoEnd: 'and your trips will show up on their own.',
+    turo: 'Rent on Turo too?',
+    turoLink: 'Import your Turo trips',
+    turoEnd: 'and your Turo cars come in with them.',
   },
   es: {
     title: 'Empieza por tu primer auto',
     body: 'Con marca, modelo y precio por día alcanza para arrancar. Pega el VIN para completar el resto y agrega fotos cuando quieras. Tu página de reservas muestra el auto apenas lo guardas.',
     cta: 'Agregar mi primer auto',
-    turo: '¿También rentas en Turo? Agrega tus autos aquí y después',
-    turoLink: 'conecta Turo',
-    turoEnd: 'para que tus viajes aparezcan solos.',
+    turo: '¿También rentas en Turo?',
+    turoLink: 'Importa tus viajes de Turo',
+    turoEnd: 'y tus autos de Turo entran con ellos.',
   },
 }
 

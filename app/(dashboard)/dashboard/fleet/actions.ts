@@ -8,17 +8,11 @@ import { sendEmail } from '@/lib/email/resend'
 import { planLimitWarningEmail } from '@/lib/email/templates/platform'
 import type { Car } from '@/lib/supabase/types'
 import { getEffectivePlan } from '@/lib/plan/effective-plan'
+import { PLAN_VEHICLE_LIMITS } from '@/lib/plan/vehicle-limits'
 
 async function getTenantId(): Promise<string> {
   const { tenantId } = await requireTenantId()
   return tenantId
-}
-
-const PLAN_VEHICLE_LIMITS: Record<string, number> = {
-  free: 5,
-  pro: 25,
-  max: 60,
-  enterprise: Infinity,
 }
 
 export async function createCar(
