@@ -9,7 +9,7 @@ import { tenantSiteUrl } from '@/lib/utils/fleet-metadata'
  * rules and a pointer to its own sitemap instead of an HTML "Vehicle" page.
  */
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const tenantSlug = await resolveTenantSlugFromHost(headers().get('host'))
+  const tenantSlug = await resolveTenantSlugFromHost((await headers()).get('host'))
 
   if (tenantSlug) {
     return {

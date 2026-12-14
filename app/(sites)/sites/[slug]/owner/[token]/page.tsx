@@ -21,8 +21,8 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 interface Props {
-  params: { slug: string; token: string }
-  searchParams: { m?: string }
+  params: Promise<{ slug: string; token: string }>
+  searchParams: Promise<{ m?: string }>
 }
 
 const HISTORY_MONTHS = 12
@@ -128,8 +128,10 @@ function Stat({ label, value, tone = 'text-gray-900' }: { label: string; value: 
   )
 }
 
-export default async function OwnerPortalPage({ params, searchParams }: Props) {
-  const lang = getSiteLang()
+export default async function OwnerPortalPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+  const lang = await getSiteLang()
   const t = COPY[lang]
   const data = await loadOwnerPortal(createAdminClient(), params.token, params.slug)
   if (!data.ok) return <Message text={t.invalid} />

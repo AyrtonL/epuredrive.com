@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   const limited = rateLimit(request, 'team-invite', { windowMs: 600_000, max: 10 })
   if (limited) return limited
   // Verify the caller is authenticated and belongs to the supplied tenantId
-  const supabaseUser = createClient()
+  const supabaseUser = await createClient()
   const { data: { user } } = await supabaseUser.auth.getUser()
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

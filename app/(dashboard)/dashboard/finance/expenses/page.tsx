@@ -16,10 +16,11 @@ import { ownerExpensePct } from '@/lib/consignments/split'
 import type { ConsignmentSplitInfo } from './ExpenseModal'
 
 interface Props {
-  searchParams?: { tab?: string }
+  searchParams?: Promise<{ tab?: string }>
 }
 
-export default async function ExpensesPage({ searchParams }: Props) {
+export default async function ExpensesPage(props: Props) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
   const tab = searchParams?.tab === 'recurring' ? 'recurring' : 'all'
   const today = todayISO()

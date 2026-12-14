@@ -19,7 +19,7 @@ export async function updateMemberRole(
   // (The DB trigger guard_profile_privileged_columns also enforces that only a
   // tenant admin can change a teammate's role, and never to 'superuser'.)
   if (!ASSIGNABLE_ROLES.includes(role)) return { error: 'Invalid role' }
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('profiles').update({ role }).eq('id', profileId).eq('tenant_id', tenantId)
   revalidatePath('/dashboard/team')
@@ -27,7 +27,7 @@ export async function updateMemberRole(
 }
 
 export async function removeMember(profileId: string): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   // Remove from tenant by nullifying tenant_id — only if the profile belongs to caller's tenant
   const { error } = await supabase.from('profiles').update({ tenant_id: null }).eq('id', profileId).eq('tenant_id', tenantId)

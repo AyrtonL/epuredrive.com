@@ -10,7 +10,7 @@ async function getTenantId(): Promise<string> {
 }
 
 export async function syncCustomersFromReservations(): Promise<{ created: number; error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   const [{ data: reservations }, { data: existingCustomers }] = await Promise.all([
@@ -51,7 +51,7 @@ export async function syncCustomersFromReservations(): Promise<{ created: number
 }
 
 export async function deleteCustomer(id: number): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('customers').delete().eq('id', id).eq('tenant_id', tenantId)
   revalidatePath('/dashboard/clients/customers')
@@ -60,7 +60,7 @@ export async function deleteCustomer(id: number): Promise<{ error: string | null
 
 export async function bulkDeleteCustomers(ids: number[]): Promise<{ error: string | null }> {
   if (!ids.length) return { error: null }
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('customers').delete().in('id', ids).eq('tenant_id', tenantId)
   revalidatePath('/dashboard/clients/customers')

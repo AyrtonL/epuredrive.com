@@ -54,12 +54,12 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const pathname = headers().get('x-pathname') ?? '/'
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const pathname = (await headers()).get('x-pathname') ?? '/'
   const lang = pathname === '/es' || pathname.startsWith('/es/') ? 'es' : 'en'
   // Tenant booking sites render their own compact consent bar (same storage
   // key) — showing both stacked two banners over the booking form.
-  const isTenantSite = isTenantHostRequest() || pathname.startsWith('/sites/')
+  const isTenantSite = await isTenantHostRequest() || pathname.startsWith('/sites/')
 
   return (
     <html lang={lang}>

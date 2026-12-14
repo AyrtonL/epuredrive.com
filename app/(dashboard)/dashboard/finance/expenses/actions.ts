@@ -18,7 +18,7 @@ async function getTenantId(): Promise<string> {
   return tenantId
 }
 
-type SupabaseServer = ReturnType<typeof createClient>
+type SupabaseServer = Awaited<ReturnType<typeof createClient>>
 
 // A receipt path must live in this tenant's folder of the private bucket.
 function isValidReceiptPath(path: string | null | undefined, tenantId: string): boolean {
@@ -34,7 +34,7 @@ async function removeReceipt(supabase: SupabaseServer, path: string | null | und
 export async function createTransaction(
   data: Omit<Transaction, 'id' | 'tenant_id'>
 ): Promise<{ error: string | null; id?: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   if (!isValidReceiptPath(data.receipt_path, tenantId)) return { error: 'Invalid receipt file.' }
   const { data: created, error } = await supabase
@@ -51,7 +51,7 @@ export async function updateTransaction(
   id: string,
   data: Partial<Omit<Transaction, 'id' | 'tenant_id'>>
 ): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   if (!isValidReceiptPath(data.receipt_path, tenantId)) return { error: 'Invalid receipt file.' }
 
@@ -67,7 +67,7 @@ export async function updateTransaction(
 }
 
 export async function deleteTransaction(id: string): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   // Generated rows would be recreated by the next sync — point to the source instead.
@@ -93,7 +93,7 @@ export async function deleteTransaction(id: string): Promise<{ error: string | n
 export async function bulkCreateTransactions(
   data: Omit<Transaction, 'id' | 'tenant_id'>[]
 ): Promise<{ count: number; error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   
   const payload = data.map(item => ({ ...item, tenant_id: tenantId }))
@@ -107,7 +107,7 @@ export async function bulkCreateTransactions(
 
 /** The next-service reminder saved with an expense, if any. */
 export async function getExpenseReminder(expenseId: string): Promise<ExpenseReminderInput | null> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { data } = await supabase
     .from('car_services')
@@ -127,7 +127,7 @@ export async function saveExpenseReminder(
   expenseId: string,
   reminder: ExpenseReminderInput
 ): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const note = expenseReminderNote(expenseId)
 

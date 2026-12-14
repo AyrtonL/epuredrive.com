@@ -44,7 +44,7 @@ const TEXT = {
 
 export default async function TuroSyncPage() {
   const { supabase, tenantId } = await requireTenantId()
-  const lang = getDashLang()
+  const lang = await getDashLang()
   const t = TEXT[lang]
 
   const turoEnabled = await isFeatureEnabled(tenantId, 'turo_sync')

@@ -32,10 +32,11 @@ function formatDate(iso: string | null): string {
 }
 
 interface Props {
-  searchParams: { error?: string }
+  searchParams: Promise<{ error?: string }>
 }
 
-export default async function BounciePage({ searchParams }: Props) {
+export default async function BounciePage(props: Props) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
   const enabled = await isFeatureEnabled(tenantId, 'bouncie_telematics')
 

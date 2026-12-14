@@ -20,8 +20,9 @@ function getRedirectUri(): string {
 
 export async function GET(request: Request) {
   // Single-use nonce: clear the cookie before doing anything else.
-  const storedState = cookies().get(STATE_COOKIE)?.value ?? null
-  cookies().delete(STATE_COOKIE)
+  const cookieStore = await cookies()
+  const storedState = cookieStore.get(STATE_COOKIE)?.value ?? null
+  cookieStore.delete(STATE_COOKIE)
 
   const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   const DASHBOARD_URL = '/dashboard/integrations/turo?gmail=connected'
   const ERROR_URL = '/dashboard/integrations/turo?gmail=error'
 
-  const sessionClient = createClient()
+  const sessionClient = await createClient()
   const { data: { user } } = await sessionClient.auth.getUser()
   if (!user) return NextResponse.redirect(new URL('/login', request.url))
   const { data: callerProfile } = await sessionClient

@@ -10,7 +10,7 @@ import { isOperatingExpense } from '@/lib/expenses/recurring'
  * Creates Purchase (expense) or SalesReceipt (income) objects in QBO.
  */
 export async function POST(request: NextRequest) {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

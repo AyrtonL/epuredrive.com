@@ -14,18 +14,19 @@ import { SiteLangProvider, SiteLangSwitch } from '@/components/sites/SiteLang'
 
 interface Props {
   children: React.ReactNode
-  params: { slug: string }
+  params: Promise<{ slug: string }>
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const supabase = createClient()
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
+  const supabase = await createClient()
   const { data: tenant } = await supabase
     .from('tenants')
     .select('id, name, brand_name')
     .eq('slug', params.slug)
     .single()
 
-  const t = siteDict(getSiteLang())
+  const t = siteDict(await getSiteLang())
   const displayName = tenant?.brand_name || tenant?.name || t.navFleet
 
   // Only tenants with at least one bookable vehicle are offered to search
@@ -44,15 +45,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     // Tenant sites are white-label: no "| éPure Drive" suffix from the root template.
     title: { absolute: `${displayName} — ${t.navFleet}`, template: '%s' },
-    description: getSiteLang() === 'es'
+    description: await getSiteLang() === 'es'
       ? `Mira los vehículos disponibles de ${displayName} y reserva en línea.`
       : `Browse available vehicles from ${displayName} and book online.`,
     ...(hasActiveFleet ? {} : { robots: { index: false, follow: true } }),
   }
 }
 
-export default async function TenantLayout({ children, params }: Props) {
-  const supabase = createClient()
+export default async function TenantLayout(props: Props) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
+  const supabase = await createClient()
   const { data: tenant } = await supabase
     .from('tenants')
     .select('id, name, slug, logo_url, brand_name, primary_color, accent_color, plan, tagline, site_theme, meta_pixel_id')
@@ -62,9 +69,9 @@ export default async function TenantLayout({ children, params }: Props) {
   if (!tenant) notFound()
 
   const typedTenant = tenant as Tenant
-  const lang = getSiteLang()
+  const lang = await getSiteLang()
   const t = siteDict(lang)
-  const base = getSiteBase(params.slug)
+  const base = await getSiteBase(params.slug)
   const home = base || '/'
   const displayName = typedTenant.brand_name || typedTenant.name
   const tagline = typedTenant.tagline || 'Premium Fleet'

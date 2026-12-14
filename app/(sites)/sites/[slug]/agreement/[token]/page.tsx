@@ -4,10 +4,11 @@ import AgreementSigner from './AgreementSigner'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 
 interface Props {
-  params: { slug: string; token: string }
+  params: Promise<{ slug: string; token: string }>
 }
 
-export default async function AgreementPage({ params }: Props) {
+export default async function AgreementPage(props: Props) {
+  const params = await props.params;
   const supabase = createAdminClient()
 
   // Fetch reservation by token

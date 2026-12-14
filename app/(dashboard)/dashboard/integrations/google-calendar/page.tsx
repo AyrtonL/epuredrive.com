@@ -9,7 +9,7 @@ interface GoogleCalendarConnection {
 }
 
 interface Props {
-  searchParams: { connected?: string; error?: string }
+  searchParams: Promise<{ connected?: string; error?: string }>
 }
 
 function formatDate(iso: string | null): string {
@@ -19,7 +19,8 @@ function formatDate(iso: string | null): string {
   return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-export default async function GoogleCalendarPage({ searchParams }: Props) {
+export default async function GoogleCalendarPage(props: Props) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
 
   const { data: connection } = await supabase

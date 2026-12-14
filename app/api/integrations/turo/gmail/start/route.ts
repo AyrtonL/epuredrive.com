@@ -28,7 +28,7 @@ function getRedirectUri(): string {
 }
 
 export async function GET(request: Request) {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.redirect(new URL('/login', request.url))
 
@@ -49,7 +49,8 @@ export async function GET(request: Request) {
   const redirectUri = getRedirectUri()
 
   const state = crypto.randomBytes(16).toString('hex')
-  cookies().set(STATE_COOKIE, state, {
+  const cookieStore = await cookies()
+  cookieStore.set(STATE_COOKIE, state, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

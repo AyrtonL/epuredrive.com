@@ -7,7 +7,7 @@ import { ensureTenantSubdomain } from '@/lib/netlify/domain-aliases'
 // ── Auth guard ─────────────────────────────────────────────────────────────────
 
 async function requireSuperuserAction() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Not authenticated')
 
@@ -25,7 +25,7 @@ async function requireSuperuserAction() {
 // ── Audit log helper ───────────────────────────────────────────────────────────
 
 async function log(
-  supabase: ReturnType<typeof createClient>,
+  supabase: Awaited<ReturnType<typeof createClient>>,
   level: 'info' | 'warning' | 'error',
   actor: string,
   message: string,

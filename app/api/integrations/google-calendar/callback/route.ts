@@ -32,15 +32,16 @@ export async function GET(request: Request) {
   const genericError = new URL(GENERIC_ERROR_PATH, siteUrl)
 
   // Single-use nonce: clear the cookie before doing anything else.
-  const storedState = cookies().get(STATE_COOKIE)?.value ?? null
-  cookies().delete(STATE_COOKIE)
+  const cookieStore = await cookies()
+  const storedState = cookieStore.get(STATE_COOKIE)?.value ?? null
+  cookieStore.delete(STATE_COOKIE)
 
   const url = new URL(request.url)
   const code = url.searchParams.get('code')
   const state = url.searchParams.get('state')
   const oauthError = url.searchParams.get('error')
 
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) {
     return NextResponse.redirect(new URL('/login', siteUrl))

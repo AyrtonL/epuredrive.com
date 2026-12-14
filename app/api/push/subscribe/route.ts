@@ -12,7 +12,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendPushToTenant } from '@/lib/push/send'
 
 async function getCaller() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
   const { data: profile } = await supabase

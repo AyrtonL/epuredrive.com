@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`)
   }
 
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: sessionData, error: exchangeError } =
     await supabase.auth.exchangeCodeForSession(code)
 

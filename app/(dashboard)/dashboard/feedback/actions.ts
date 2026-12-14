@@ -14,7 +14,7 @@ export async function submitTenantFeedback(params: {
   }
 
   const { tenantId } = await requireTenantId()
-  const supabase = createClient()
+  const supabase = await createClient()
 
   const trimmedComment = params.comment.trim().slice(0, 2000)
   const { error } = await supabase.from('tenant_feedback').insert({

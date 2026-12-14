@@ -20,7 +20,7 @@ async function getTenantId(): Promise<string> {
 }
 
 export async function listWebhookEndpoints(): Promise<WebhookEndpoint[]> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { data } = await supabase
     .from('webhook_endpoints')
@@ -35,7 +35,7 @@ export async function createWebhookEndpoint(input: {
   description?: string
   events: string[]
 }): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   // Enforce limit
@@ -74,7 +74,7 @@ export async function updateWebhookEndpoint(
   id: number,
   input: { url?: string; description?: string; events?: string[]; active?: boolean }
 ): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   if (input.url) {
@@ -105,7 +105,7 @@ export async function updateWebhookEndpoint(
 }
 
 export async function deleteWebhookEndpoint(id: number): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase
     .from('webhook_endpoints')
@@ -119,7 +119,7 @@ export async function deleteWebhookEndpoint(id: number): Promise<{ error: string
 export async function rotateWebhookSecret(
   id: number
 ): Promise<{ secret: string | null; error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const newSecret = generateSecret()
   const { error } = await supabase
@@ -132,7 +132,7 @@ export async function rotateWebhookSecret(
 }
 
 export async function listDeliveries(endpointId?: number): Promise<WebhookDelivery[]> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   let query = supabase
     .from('webhook_deliveries')
@@ -154,7 +154,7 @@ export async function listDeliveries(endpointId?: number): Promise<WebhookDelive
  * Zapier can map its fields. Logged in the delivery log like any other event.
  */
 export async function sendTestWebhook(id: number): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const flags = await getFeatureFlags(tenantId, ['webhooks'])
   if (!flags['webhooks']) return { error: 'Webhooks are not enabled on this plan.' }

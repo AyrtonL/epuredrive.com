@@ -8,9 +8,9 @@ const NAV = {
   es: { features: ['/es/features', 'Funciones'], tour: ['/es#tour', 'Tour'], pricing: ['/pricing', 'Precios'], tools: ['/es/herramientas', 'Herramientas'], signIn: 'Ingresar', start: 'Empezar', switch: ['/?lang=en', 'English'] },
 } as const
 
-export default function MarketingLayout({ children }: { children: React.ReactNode }) {
+export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
   // Middleware forwards the path; the root layout already reads it for <html lang>.
-  const pathname = headers().get('x-pathname') ?? '/'
+  const pathname = (await headers()).get('x-pathname') ?? '/'
   const lang = pathname === '/es' || pathname.startsWith('/es/') ? 'es' : 'en'
   const t = NAV[lang]
   return (

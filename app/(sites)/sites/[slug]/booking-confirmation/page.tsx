@@ -11,20 +11,22 @@ import { getSiteLang } from '@/lib/i18n/site-server'
 import { longSiteDate, siteDict } from '@/lib/i18n/site'
 
 interface Props {
-  params: { slug: string }
+  params: Promise<{ slug: string }>
   /** code: booking code of a pay-at-pickup request. paid=1: back from Stripe/Square. */
-  searchParams: { code?: string; car?: string; paid?: string }
+  searchParams: Promise<{ code?: string; car?: string; paid?: string }>
 }
 
-export function generateMetadata(): Metadata {
-  return { title: getSiteLang() === 'es' ? 'Reserva' : 'Reservation', robots: { index: false } }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await getSiteLang() === 'es' ? 'Reserva' : 'Reservation', robots: { index: false } }
 }
 
 const BOOKING_CODE = /^E-[A-Z0-9]{4,10}$/
 
-export default async function BookingConfirmationPage({ params, searchParams }: Props) {
-  const supabase = createClient()
-  const lang = getSiteLang()
+export default async function BookingConfirmationPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+  const supabase = await createClient()
+  const lang = await getSiteLang()
   const t = siteDict(lang)
 
   const { data: tenant } = await supabase
@@ -35,7 +37,7 @@ export default async function BookingConfirmationPage({ params, searchParams }: 
 
   if (!tenant) notFound()
 
-  const base = getSiteBase(params.slug)
+  const base = await getSiteBase(params.slug)
   const paid = searchParams.paid === '1'
   const tenantName = (tenant.brand_name || tenant.name) as string
   const carName = searchParams.car ? decodeURIComponent(searchParams.car).slice(0, 120) : t.yourVehicle

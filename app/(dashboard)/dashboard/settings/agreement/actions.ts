@@ -10,7 +10,7 @@ export async function saveAgreementSettings(data: {
   agreement_clauses: string | null
 }): Promise<{ error: string | null }> {
   const { tenantId } = await requireTenantId()
-  const supabase = createClient()
+  const supabase = await createClient()
 
   const { error } = await supabase
     .from('tenants')
@@ -25,7 +25,7 @@ export async function uploadAgreementTemplate(
   formData: FormData
 ): Promise<{ url: string | null; error: string | null }> {
   const { tenantId } = await requireTenantId()
-  const supabase = createClient()
+  const supabase = await createClient()
 
   // Check plan
   const { data: tenant } = await supabase

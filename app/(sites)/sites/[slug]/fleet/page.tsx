@@ -17,12 +17,13 @@ import { siteDict, shortSiteDate } from '@/lib/i18n/site'
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 interface Props {
-  params: { slug: string }
-  searchParams: { pickup?: string; return?: string; pickTime?: string; retTime?: string; location?: string }
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ pickup?: string; return?: string; pickTime?: string; retTime?: string; location?: string }>
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const supabase = createClient()
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
+  const supabase = await createClient()
   const { data: tenant } = await supabase
     .from('tenants')
     .select('name, brand_name, slug, logo_url, custom_domain')
@@ -33,8 +34,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return buildFleetListMetadata(tenant as Pick<Tenant, 'name' | 'brand_name' | 'slug' | 'logo_url' | 'custom_domain'>)
 }
 
-export default async function FleetSubPage({ params, searchParams }: Props) {
-  const supabase = createClient()
+export default async function FleetSubPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+  const supabase = await createClient()
 
   const { data: tenant } = await supabase
     .from('tenants')
@@ -86,7 +89,7 @@ export default async function FleetSubPage({ params, searchParams }: Props) {
   const fleet = ((cars ?? []) as unknown as Car[]) // PUBLIC_CAR_COLUMNS only
     .filter((car) => !unavailableIds.has(car.id))
   const displayName = typedTenant.brand_name || typedTenant.name
-  const lang = getSiteLang()
+  const lang = await getSiteLang()
   const t = siteDict(lang)
   const theme = typedTenant.site_theme === 'light' ? 'light' : 'dark'
 
@@ -98,7 +101,7 @@ export default async function FleetSubPage({ params, searchParams }: Props) {
       {/* Header */}
       <div className="max-w-6xl mx-auto px-6 pt-12 pb-6">
         <div data-light-adapt>
-        <BackLink base={getSiteBase(params.slug)} lang={lang} />
+        <BackLink base={await getSiteBase(params.slug)} lang={lang} />
 
         <div className="text-center mb-8">
           <p className="text-[10px] font-black uppercase tracking-[.4em] text-primary/60 mb-3">{t.completeCollection}</p>
@@ -120,7 +123,7 @@ export default async function FleetSubPage({ params, searchParams }: Props) {
         {/* Quick Search Bar */}
         <div className="mb-6">
           <QuickSearchBar
-            base={getSiteBase(params.slug)}
+            base={await getSiteBase(params.slug)}
             locations={typedTenant.pickup_locations}
             inline
             initialPickDate={searchParams.pickup || ''}
@@ -138,7 +141,7 @@ export default async function FleetSubPage({ params, searchParams }: Props) {
       <div data-light-adapt>
       <FleetGrid
         cars={fleet}
-        base={getSiteBase(params.slug)}
+        base={await getSiteBase(params.slug)}
         tenantId={typedTenant.id}
         pickupLocations={typedTenant.pickup_locations}
         whatsappPhone={typedTenant.whatsapp_phone}

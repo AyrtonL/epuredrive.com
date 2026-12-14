@@ -17,17 +17,18 @@ import { carDisplayName } from '@/lib/utils/car-display-name'
 import BookingPaidPixel from '@/components/sites/BookingPaidPixel'
 
 interface Props {
-  params: { slug: string; carId: string }
-  searchParams: { booked?: string; pickup?: string; return?: string; pickTime?: string; retTime?: string; location?: string }
+  params: Promise<{ slug: string; carId: string }>
+  searchParams: Promise<{ booked?: string; pickup?: string; return?: string; pickTime?: string; retTime?: string; location?: string }>
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   // Unknown paths on a tenant host (e.g. /anything) land here. Resolve them to
   // a real 404 in metadata, which runs before the loading.tsx shell streams —
   // otherwise the response is already a 200 by the time the page calls notFound().
   if (!/^\d+$/.test(params.carId)) notFound()
 
-  const supabase = createClient()
+  const supabase = await createClient()
 
   const { data: tenant } = await supabase
     .from('tenants')
@@ -53,11 +54,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   )
 }
 
-export default async function CarDetailPage({ params, searchParams }: Props) {
+export default async function CarDetailPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   if (!/^\d+$/.test(params.carId)) notFound()
-  const supabase = createClient()
-  const base = getSiteBase(params.slug)
-  const lang = getSiteLang()
+  const supabase = await createClient()
+  const base = await getSiteBase(params.slug)
+  const lang = await getSiteLang()
   const t = siteDict(lang)
 
   const { data: tenant } = await supabase

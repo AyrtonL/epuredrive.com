@@ -23,10 +23,10 @@ const PILLAR_ICONS = [
   </svg>,
 ]
 
-export default function ExperienceSection({ cars, tenant }: Props) {
+export default async function ExperienceSection({ cars, tenant }: Props) {
   const displayName = tenant.brand_name || tenant.name
   const isLight = tenant.site_theme === 'light'
-  const lang = getSiteLang()
+  const lang = await getSiteLang()
   const h = homeDict(lang)
 
   const pillars = (

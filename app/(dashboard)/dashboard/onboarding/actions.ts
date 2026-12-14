@@ -7,7 +7,7 @@ export async function completeOnboarding(
   firstName: string,
   lastName: string
 ): Promise<{ error: string } | never> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/login')

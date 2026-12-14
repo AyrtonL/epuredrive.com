@@ -6,7 +6,7 @@ import { createClient } from './server'
  * Returns the supabase client and the superuser's profile id.
  */
 export async function requireSuperuser() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/login')

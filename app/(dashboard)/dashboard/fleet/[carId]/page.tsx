@@ -13,7 +13,7 @@ import { carStatus, rentedDaysByCar } from '@/lib/fleet/car-status'
 import { expiryStatus } from '@/lib/fleet/document-expiry'
 
 interface Props {
-  params: { carId: string }
+  params: Promise<{ carId: string }>
 }
 
 const WINDOW_DAYS = 30
@@ -29,7 +29,8 @@ const toSummary = (r: Reservation): SummaryBooking => ({
   total: r.total_amount != null ? Number(r.total_amount) : null,
 })
 
-export default async function CarEditPage({ params }: Props) {
+export default async function CarEditPage(props: Props) {
+  const params = await props.params;
   const { supabase, tenantId } = await requireTenantId()
 
   const carId = Number(params.carId)

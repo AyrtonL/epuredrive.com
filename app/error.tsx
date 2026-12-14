@@ -23,6 +23,8 @@ export default function ErrorPage({ reset }: ErrorProps) {
           >
             Try again
           </button>
+          {/* A full page load on purpose: it clears whatever state broke the app. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
             href="/"
             className="text-white/50 hover:text-white text-sm transition-colors"

@@ -62,7 +62,7 @@ async function getTenantId(): Promise<string> {
   return tenantId
 }
 
-async function getOperatorEmails(supabase: ReturnType<typeof createClient>, tenantId: string): Promise<string[]> {
+async function getOperatorEmails(supabase: Awaited<ReturnType<typeof createClient>>, tenantId: string): Promise<string[]> {
   const { data: profiles } = await supabase
     .from('profiles')
     .select('id')
@@ -114,7 +114,7 @@ export async function searchCustomersForBooking(
   const safe = trimmed.replace(/[,()]/g, '')
   if (!safe) return { results: [], error: null }
 
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   const { data, error } = await supabase
@@ -138,7 +138,7 @@ export async function searchCustomersForBooking(
  * it off, but a failure never fails the booking itself.
  */
 async function syncCustomerProfile(
-  supabase: ReturnType<typeof createClient>,
+  supabase: Awaited<ReturnType<typeof createClient>>,
   tenantId: string,
   data: Partial<CustomerProfileInput>
 ): Promise<void> {
@@ -154,19 +154,19 @@ async function syncCustomerProfile(
   }
 }
 
-async function getCarName(supabase: ReturnType<typeof createClient>, carId: number | null): Promise<string> {
+async function getCarName(supabase: Awaited<ReturnType<typeof createClient>>, carId: number | null): Promise<string> {
   if (!carId) return 'Unknown Vehicle'
   const { data } = await supabase.from('cars').select('make, model, model_full').eq('id', carId).single()
   if (!data) return `Car #${carId}`
   return `${carDisplayName(data)}`
 }
 
-async function getTenantName(supabase: ReturnType<typeof createClient>, tenantId: string): Promise<string> {
+async function getTenantName(supabase: Awaited<ReturnType<typeof createClient>>, tenantId: string): Promise<string> {
   const { data } = await supabase.from('tenants').select('brand_name, name').eq('id', tenantId).single()
   return data?.brand_name || data?.name || 'Your Fleet'
 }
 
-async function getTenantBrand(supabase: ReturnType<typeof createClient>, tenantId: string): Promise<TenantBrand> {
+async function getTenantBrand(supabase: Awaited<ReturnType<typeof createClient>>, tenantId: string): Promise<TenantBrand> {
   const { data } = await supabase.from('tenants').select(TENANT_BRAND_COLUMNS).eq('id', tenantId).single()
   return rowToBrand(data as TenantBrandRow | null)
 }
@@ -198,7 +198,7 @@ interface ReservationForNotify {
  * that would just clutter the operator's calendar with two events per trip.
  */
 function notifyAndSyncConfirmedReservation(
-  supabase: ReturnType<typeof createClient>,
+  supabase: Awaited<ReturnType<typeof createClient>>,
   tenantId: string,
   reservation: ReservationForNotify
 ): void {
@@ -301,7 +301,7 @@ function notifyAndSyncConfirmedReservation(
  * caller explicitly allows overlap. Returns null when there is no conflict.
  */
 async function overbookingConflict(
-  supabase: ReturnType<typeof createClient>,
+  supabase: Awaited<ReturnType<typeof createClient>>,
   tenantId: string,
   candidate: OverlapCandidate
 ): Promise<string | null> {
@@ -320,7 +320,7 @@ export async function createReservation(
   data: Omit<Reservation, 'id' | 'tenant_id' | 'created_at' | 'booking_code'>,
   options?: { allowOverlap?: boolean }
 ): Promise<{ error: string | null; conflict?: string }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   const contactError = directContactError({
@@ -414,7 +414,7 @@ export async function updateReservation(
   data: Partial<Omit<Reservation, 'id' | 'tenant_id'>>,
   options?: { allowOverlap?: boolean }
 ): Promise<{ error: string | null; conflict?: string }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   // Overbooking guard — only when the car or dates are changing, and only if
@@ -664,7 +664,7 @@ export async function sendAgreement(
   reservationId: string,
   extraCc?: string
 ): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   const { data: reservation } = await supabase
@@ -747,7 +747,7 @@ export async function sendAgreement(
 export async function getAgreementViewUrl(
   reservationId: string
 ): Promise<{ url: string | null; error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   const { data: reservation } = await supabase
@@ -791,7 +791,7 @@ const EMAIL_ISSUE_LABELS: Record<string, string> = {
 export async function getAgreementEmailIssue(
   reservationId: string
 ): Promise<{ label: string | null; occurredAt: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
 
   const { data } = await supabase
     .from('email_events')
@@ -820,7 +820,7 @@ export async function getAgreementEmailIssue(
  */
 export async function getLatestOdometer(carId: number): Promise<number | null> {
   if (!carId || Number.isNaN(carId)) return null
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { data } = await supabase
     .from('cars')
@@ -833,7 +833,7 @@ export async function getLatestOdometer(carId: number): Promise<number | null> {
 }
 
 export async function deleteReservation(id: string): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase
     .from('reservations')
@@ -849,7 +849,7 @@ export async function bulkUpdateReservations(
   data: Partial<Omit<Reservation, 'id' | 'tenant_id'>>
 ): Promise<{ error: string | null }> {
   if (!ids.length) return { error: null }
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase
     .from('reservations')

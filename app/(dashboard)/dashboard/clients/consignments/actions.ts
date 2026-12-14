@@ -40,7 +40,7 @@ async function tenant(): Promise<string> {
 }
 
 export async function createOwner(data: OwnerInput): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await tenant()
   const { error } = await supabase.from('consignment_owners').insert({ ...data, tenant_id: tenantId })
   revalidatePath(PATH)
@@ -48,7 +48,7 @@ export async function createOwner(data: OwnerInput): Promise<{ error: string | n
 }
 
 export async function updateOwner(id: string, data: Partial<OwnerInput>): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await tenant()
   const { error } = await supabase.from('consignment_owners').update(data).eq('id', id).eq('tenant_id', tenantId)
   revalidatePath(PATH)
@@ -56,7 +56,7 @@ export async function updateOwner(id: string, data: Partial<OwnerInput>): Promis
 }
 
 export async function deleteOwner(id: string): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await tenant()
   const { count, error: countError } = await supabase
     .from('consignments')
@@ -76,7 +76,7 @@ export async function deleteOwner(id: string): Promise<{ error: string | null }>
 }
 
 export async function createConsignment(data: ConsignmentInput): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await tenant()
   const { error } = await supabase.from('consignments').insert({ ...data, tenant_id: tenantId })
   revalidatePath(PATH)
@@ -84,7 +84,7 @@ export async function createConsignment(data: ConsignmentInput): Promise<{ error
 }
 
 export async function updateConsignment(id: string, data: Partial<ConsignmentInput>): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await tenant()
   const { error } = await supabase.from('consignments').update(data).eq('id', id).eq('tenant_id', tenantId)
   revalidatePath(PATH)
@@ -92,7 +92,7 @@ export async function updateConsignment(id: string, data: Partial<ConsignmentInp
 }
 
 export async function deleteConsignment(id: string): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await tenant()
   const { error } = await supabase.from('consignments').delete().eq('id', id).eq('tenant_id', tenantId)
   revalidatePath(PATH)
@@ -107,7 +107,7 @@ type PortalResult = { error: string | null; link?: string | null }
 
 /** The signed-in tenant and one of its owners, when the plan includes the portal. */
 async function portalContext(ownerId: string) {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await tenant()
   const [{ data: t }, { data: owner }] = await Promise.all([
     supabase.from('tenants').select(PORTAL_TENANT_COLUMNS).eq('id', tenantId).single(),
@@ -203,7 +203,7 @@ export async function recordOwnerPayout(
 ): Promise<{ error: string | null }> {
   const checked = validateOwnerPayout(raw)
   if (!checked.ok) return { error: checked.error }
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await tenant()
   // The owner must belong to this tenant.
   const { data: owner } = await supabase
@@ -220,7 +220,7 @@ export async function recordOwnerPayout(
 
 /** Remove a payout recorded by mistake. */
 export async function deleteOwnerPayout(id: string): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await tenant()
   const { error } = await supabase.from('owner_payouts').delete().eq('id', id).eq('tenant_id', tenantId)
   revalidatePath(PATH)

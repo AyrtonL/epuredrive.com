@@ -43,12 +43,12 @@ interface ReservationRaw {
 }
 
 interface Props {
-  searchParams: {
+  searchParams: Promise<{
     from?: string
     to?: string
     car_ids?: string
     min_distance?: string
-  }
+  }>
 }
 
 const DEFAULT_WINDOW_DAYS = 7
@@ -77,7 +77,8 @@ function parseCarIds(raw: string | undefined): number[] {
 
 export const dynamic = 'force-dynamic'
 
-export default async function TelematicsTripsPage({ searchParams }: Props) {
+export default async function TelematicsTripsPage(props: Props) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
 
   const now = new Date()

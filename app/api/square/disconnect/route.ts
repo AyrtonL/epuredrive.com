@@ -3,7 +3,7 @@ import { requireTenantId } from '@/lib/supabase/dashboard-auth'
 import { createClient } from '@/lib/supabase/server'
 
 export async function POST(request: NextRequest) {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { tenantId } = await requireTenantId()
 
   await supabase.from('tenants').update({

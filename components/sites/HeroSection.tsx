@@ -12,11 +12,11 @@ interface Props {
   locations: PickupLocation[]
 }
 
-export default function HeroSection({ tenant, carCount, slug, locations }: Props) {
+export default async function HeroSection({ tenant, carCount, slug, locations }: Props) {
   // "Delivery to your address" isn't a place you can pick a car up from.
   const spots = locations.filter((l) => !l.delivery_to_customer)
   const displayName = tenant.brand_name || tenant.name
-  const h = homeDict(getSiteLang())
+  const h = homeDict(await getSiteLang())
   const tagline = tenant.tagline || h.taglineFallback
   const description = tenant.description || h.descriptionFallback(carCount, displayName)
 
@@ -92,7 +92,7 @@ export default function HeroSection({ tenant, carCount, slug, locations }: Props
 
         {/* Search bar — primary CTA; relative z-10 ensures this stacking context beats the animated buttons sibling below */}
         <div className="animate-fade-in animation-delay-400 mb-8 relative z-10">
-          <QuickSearchBar base={getSiteBase(slug)} locations={locations} inline theme={isLight ? 'light' : 'dark'} />
+          <QuickSearchBar base={await getSiteBase(slug)} locations={locations} inline theme={isLight ? 'light' : 'dark'} />
         </div>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-in animation-delay-500">

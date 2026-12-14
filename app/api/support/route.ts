@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (limited) return limited
 
   // Must be an authenticated operator
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user?.email) {

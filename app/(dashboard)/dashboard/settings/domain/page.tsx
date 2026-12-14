@@ -21,7 +21,7 @@ export default async function DomainPage() {
   const effectivePlan = getEffectivePlan(tenant)
   const customDomainsEnabled = flagEnabled && isPlanAtLeast(effectivePlan, CUSTOM_DOMAIN_MIN_PLAN)
 
-  const lang = getDashLang()
+  const lang = await getDashLang()
 
   return (
     <div className="max-w-4xl mx-auto space-y-10 animate-fade-in pb-32">
