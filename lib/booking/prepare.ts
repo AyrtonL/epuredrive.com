@@ -12,6 +12,7 @@ import { computeQuote, resolveLocationFee, type Quote } from '@/lib/booking/quot
 import { loadActiveExtras, requestedExtraIds } from '@/lib/booking/extras'
 import { loadBookingTaxes } from '@/lib/booking/taxes'
 import { isCarAvailable } from '@/lib/booking/availability'
+import { minDaysError } from '@/lib/booking/rates'
 
 export const UNAVAILABLE_ERROR = 'This vehicle is not available for the selected dates. Please choose different dates.'
 
@@ -19,6 +20,10 @@ export interface PrepareInput {
   tenantId: string
   carId: number
   dailyRate: number
+  weeklyRate?: number | null
+  monthlyRate?: number | null
+  /** Shortest rental the car allows (cars.min_days) */
+  minDays?: number | null
   pickupLocations: PickupLocation[] | null
   surchargeRate: number | null
   card: boolean
@@ -45,6 +50,8 @@ export type PrepareResult =
 export async function prepareBooking(supabase: SupabaseClient, input: PrepareInput): Promise<PrepareResult> {
   const window = validateBookingWindow(input.pickupDate, input.returnDate, todayISO())
   if (!window.ok) return { ok: false, status: 400, error: window.error }
+  const tooShort = minDaysError(window.days, input.minDays)
+  if (tooShort) return { ok: false, status: 400, error: tooShort }
 
   const pickupLocation = typeof input.pickupLocation === 'string' ? input.pickupLocation.trim().slice(0, 200) : null
   const location = resolveLocationFee(input.pickupLocations, pickupLocation)
@@ -67,6 +74,8 @@ export async function prepareBooking(supabase: SupabaseClient, input: PrepareInp
     const taxes = await loadBookingTaxes(supabase, input.tenantId)
     const quote = computeQuote({
       dailyRate: input.dailyRate,
+      weeklyRate: input.weeklyRate,
+      monthlyRate: input.monthlyRate,
       days: window.days,
       locationFee: location.fee,
       extras,

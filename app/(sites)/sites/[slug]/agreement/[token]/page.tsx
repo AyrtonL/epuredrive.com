@@ -31,7 +31,7 @@ export default async function AgreementPage({ params }: Props) {
   // Fetch car info
   const { data: car } = await supabase
     .from('cars')
-    .select('make, model, model_full, year, vin, transmission, color, plate')
+    .select('make, model, model_full, year, vin, transmission, color, plate, miles_per_day, extra_mile_fee')
     .eq('id', reservation.car_id)
     .maybeSingle()
 

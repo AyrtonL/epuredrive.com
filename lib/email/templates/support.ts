@@ -1,5 +1,5 @@
 // lib/email/templates/support.ts
-import { compactLayout } from './_layout'
+import { compactLayout, escapeFields } from './_layout'
 
 export function enterpriseInquiryAdminEmail(params: {
   name: string
@@ -8,20 +8,21 @@ export function enterpriseInquiryAdminEmail(params: {
   inquiryType: string
   message: string
 }): { subject: string; html: string } {
+  const e = escapeFields(params)
   return {
     subject: `[Contact] ${params.inquiryType} — ${params.name}`,
     html: compactLayout({
       subheadline: 'New Contact',
-      headline: `${params.inquiryType} inquiry.`,
+      headline: `${e.inquiryType} inquiry.`,
       body: `New contact form submission from the marketing site.`,
       details: [
-        { label: 'Name', value: params.name },
-        { label: 'Email', value: params.email },
-        ...(params.company ? [{ label: 'Company', value: params.company }] : []),
-        { label: 'Type', value: params.inquiryType },
+        { label: 'Name', value: e.name },
+        { label: 'Email', value: e.email },
+        ...(e.company ? [{ label: 'Company', value: e.company }] : []),
+        { label: 'Type', value: e.inquiryType },
       ],
-      note: `Message: "${params.message}"`,
-      cta: { label: 'Reply', href: `mailto:${params.email}` },
+      note: `Message: "${e.message}"`,
+      cta: { label: 'Reply', href: `mailto:${e.email}` },
     }),
   }
 }
@@ -29,11 +30,12 @@ export function enterpriseInquiryAdminEmail(params: {
 export function enterpriseInquiryConfirmEmail(params: {
   name: string
 }): { subject: string; html: string } {
+  const e = escapeFields(params)
   return {
     subject: `We received your message — éPure Drive`,
     html: compactLayout({
       subheadline: 'éPure Drive',
-      headline: `Thanks, ${params.name}.`,
+      headline: `Thanks, ${e.name}.`,
       body: `We received your message and will be in touch within 1–2 business days. If your request is urgent, you can reach us directly at <a href="mailto:info@epuredrive.com" style="color:#000;font-weight:700;">info@epuredrive.com</a>.`,
     }),
   }
@@ -49,22 +51,23 @@ export function dashboardSupportAdminEmail(params: {
   subject: string
   message: string
 }): { subject: string; html: string } {
+  const e = escapeFields(params)
   return {
     subject: `[${params.ticketNumber}] ${params.subject} — ${params.tenantName}`,
     html: compactLayout({
-      subheadline: `Support Request · ${params.ticketNumber}`,
+      subheadline: `Support Request · ${e.ticketNumber}`,
       headline: 'Dashboard support request.',
       details: [
-        { label: 'Ticket', value: params.ticketNumber },
-        { label: 'From', value: params.operatorName },
-        { label: 'Email', value: params.operatorEmail },
-        { label: 'Company', value: params.tenantName },
-        { label: 'Plan', value: params.plan },
-        { label: 'Tenant ID', value: params.tenantId },
-        { label: 'Subject', value: params.subject },
+        { label: 'Ticket', value: e.ticketNumber },
+        { label: 'From', value: e.operatorName },
+        { label: 'Email', value: e.operatorEmail },
+        { label: 'Company', value: e.tenantName },
+        { label: 'Plan', value: e.plan },
+        { label: 'Tenant ID', value: e.tenantId },
+        { label: 'Subject', value: e.subject },
       ],
-      note: `Message: "${params.message}"`,
-      cta: { label: 'Reply', href: `mailto:${params.operatorEmail}` },
+      note: `Message: "${e.message}"`,
+      cta: { label: 'Reply', href: `mailto:${e.operatorEmail}` },
     }),
   }
 }

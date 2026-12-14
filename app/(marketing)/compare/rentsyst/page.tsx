@@ -47,7 +47,7 @@ export default function CompareRentSystPage() {
             </tr>
             <tr>
               <td>Larger fleets</td>
-              <td>Paid plans to be announced; every feature included during the launch period</td>
+              <td>Pro $19 / month (25 vehicles) and Max $39 / month (60 vehicles) after launch; every feature included during the launch period</td>
               <td>Basic €3.00, Standard €2.70, Professional €2.50, Expert €2.00 per unit per month</td>
             </tr>
             <tr>

@@ -30,6 +30,7 @@ export async function GET(request: NextRequest) {
     .select('id')
     .eq('id', carId)
     .eq('tenant_id', tenantId)
+    .eq('is_sample', false)
     .maybeSingle()
 
   if (!carCheck) {

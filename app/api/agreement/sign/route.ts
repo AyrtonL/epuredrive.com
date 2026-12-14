@@ -3,7 +3,7 @@ import { createHash } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { agreementSignedCustomerEmail, agreementSignedOperatorEmail } from '@/lib/email/templates'
-import { rateLimit } from '@/lib/rate-limit'
+import { clientIp, rateLimit } from '@/lib/rate-limit'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { emailLang } from '@/lib/email/lang'
 
@@ -114,10 +114,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Get client IP
-    const ip =
-      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      req.headers.get('x-real-ip') ||
-      'unknown'
+    const ip = clientIp(req)
 
     const signedAt = new Date().toISOString()
 
