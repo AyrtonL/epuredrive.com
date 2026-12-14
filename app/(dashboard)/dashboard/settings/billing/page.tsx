@@ -70,7 +70,7 @@ export default async function BillingPage({
           <div>
             <div className="font-bold text-emerald-200">Free during launch — all features unlocked.</div>
             <div className="text-emerald-300/80 text-xs mt-1">
-              Every account has full access to telematics, integrations, team management, custom agreements and priority support. After the launch, Pro will be $19/month and Max $39/month, with at least 30 days' notice.
+              Every account has full access to telematics, integrations, team management, custom agreements and priority support. After the launch, Pro will be $19/month and Max $39/month, with at least 30 days&apos; notice.
             </div>
           </div>
         </div>
