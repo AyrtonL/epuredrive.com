@@ -1,6 +1,6 @@
 // Dashboard usage tracking. The client pings /api/activity at most once per
 // ACTIVITY_PING_GAP_MS; the database throttles again per tenant (see
-// supabase/migrations/20261214140000_tenant_activity.sql).
+// supabase/migrations/20261214152230_tenant_activity.sql).
 
 export const ACTIVITY_PING_GAP_MS = 10 * 60 * 1000
 
