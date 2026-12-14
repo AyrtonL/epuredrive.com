@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { createTenant, updateTenantPlan, deleteTenant, setTenantSuspended } from '../actions'
 import type { Tenant } from '@/lib/supabase/types'
+import { lastActiveLabel, countActiveSince, type TenantActivitySummary } from '@/lib/tenant/activity'
 
 interface Props {
   tenants: Tenant[]
@@ -10,6 +11,7 @@ interface Props {
   carCounts: Record<string, number>
   bookingCounts: Record<string, number>
   owners: Record<string, { name: string; email: string }>
+  activity: Record<string, TenantActivitySummary>
 }
 
 const PLAN_STYLES: Record<string, string> = {
@@ -18,7 +20,7 @@ const PLAN_STYLES: Record<string, string> = {
   free: 'text-white/40 bg-white/5 border-white/10',
 }
 
-export default function TenantsManager({ tenants, memberCounts, carCounts, bookingCounts, owners }: Props) {
+export default function TenantsManager({ tenants, memberCounts, carCounts, bookingCounts, owners, activity }: Props) {
   const [isPending, startTransition] = useTransition()
   const [msg, setMsg] = useState('')
   const [showCreate, setShowCreate] = useState(false)
@@ -27,6 +29,7 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
   const [newPlan, setNewPlan] = useState('free')
   const [editingPlan, setEditingPlan] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [sortBy, setSortBy] = useState<'name' | 'active'>('name')
 
   function handleCreate() {
     setMsg('')
@@ -84,6 +87,17 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
   const paidPlan = tenants.filter(t => !isInactive(t) && !!t.plan && t.plan !== 'free').length
   const activeCount = tenants.filter(t => !isInactive(t)).length
   const suspendedCount = tenants.filter(isInactive).length
+  const activeLast7 = countActiveSince(tenants.map(t => t.last_seen_at), 7)
+
+  // Most recently active first; never-seen companies last, then by name.
+  const sortedTenants = sortBy === 'name'
+    ? tenants
+    : [...tenants].sort((a, b) => {
+        const ta = a.last_seen_at ? new Date(a.last_seen_at).getTime() : 0
+        const tb = b.last_seen_at ? new Date(b.last_seen_at).getTime() : 0
+        if (tb !== ta) return tb - ta
+        return (a.brand_name || a.name || '').localeCompare(b.brand_name || b.name || '')
+      })
 
   return (
     <div className="space-y-6">
@@ -95,9 +109,10 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {[
           { label: 'Total Tenants', value: tenants.length },
+          { label: 'Used app · last 7 days', value: activeLast7 },
           { label: suspendedCount > 0 ? `Active · ${suspendedCount} inactive` : 'Active', value: activeCount },
           { label: 'Free Plan', value: freePlan },
           { label: 'Paid Plans', value: paidPlan },
@@ -109,8 +124,19 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
         ))}
       </div>
 
-      {/* Create Tenant */}
-      <div className="flex justify-end">
+      {/* Sort + Create Tenant */}
+      <div className="flex items-center justify-between gap-4">
+        <label className="flex items-center gap-2 text-[11px] font-bold text-white/40 uppercase tracking-widest">
+          Sort
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'name' | 'active')}
+            className="bg-white/5 border border-white/10 rounded-lg py-1.5 px-2 text-xs text-white normal-case tracking-normal font-medium outline-none"
+          >
+            <option value="name">Name</option>
+            <option value="active">Last active</option>
+          </select>
+        </label>
         <button
           onClick={() => setShowCreate(!showCreate)}
           className="bg-amber-400 text-black px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-amber-300 transition-all hover:scale-[1.02] active:scale-[0.98]"
@@ -179,11 +205,12 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
               <th className="px-6 py-4">Members</th>
               <th className="px-6 py-4">Cars</th>
               <th className="px-6 py-4">Bookings</th>
+              <th className="px-6 py-4">Last active</th>
               <th className="px-6 py-4">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
-            {tenants.map((t) => (
+            {sortedTenants.map((t) => (
               <tr key={t.id} className="hover:bg-white/[0.03] transition-colors">
                 <td data-primary className="px-6 py-4">
                   <div className="flex items-center gap-3">
@@ -237,6 +264,19 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
                 <td data-label="Members" className="px-6 py-4 text-white/50">{memberCounts[t.id] ?? 0}</td>
                 <td data-label="Cars" className="px-6 py-4 text-white/50">{carCounts[t.id] ?? 0}</td>
                 <td data-label="Bookings" className="px-6 py-4 text-white/50">{bookingCounts[t.id] ?? 0}</td>
+                <td data-label="Last active" className="px-6 py-4">
+                  <div
+                    className={`text-xs font-medium ${t.last_seen_at ? 'text-white/70' : 'text-white/20 italic'}`}
+                    title={t.last_seen_at ? new Date(t.last_seen_at).toLocaleString() : undefined}
+                  >
+                    {lastActiveLabel(t.last_seen_at)}
+                  </div>
+                  {activity[t.id] && (
+                    <div className="text-white/30 text-[11px]" title={`${activity[t.id].sessions_30} sessions in the last 30 days`}>
+                      {activity[t.id].active_days_7}/7 · {activity[t.id].active_days_30}/30 days
+                    </div>
+                  )}
+                </td>
                 <td data-actions className="px-6 py-4">
                   {confirmDelete === t.id ? (
                     <div className="flex items-center gap-2">

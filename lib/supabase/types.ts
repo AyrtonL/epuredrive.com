@@ -73,6 +73,8 @@ export interface Tenant {
   // "Add your first car" email tracking
   activation_email_sent_at?: string | null
   activation_reminder_sent_at?: string | null
+  /** Last dashboard visit by a team member (superuser visits excluded); throttled to 10 min */
+  last_seen_at?: string | null
 }
 
 export interface Car {
