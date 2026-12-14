@@ -6,7 +6,7 @@
 // document dates are private to the operator.
 
 export const PUBLIC_CAR_COLUMNS =
-  'id, tenant_id, make, model, model_full, year, daily_rate, color, car_color, image_url, gallery, category, badge, seats, transmission, hp, top_speed, features, description, status'
+  'id, tenant_id, make, model, model_full, year, daily_rate, weekly_rate, monthly_rate, min_days, miles_per_day, extra_mile_fee, color, car_color, image_url, gallery, category, badge, seats, transmission, hp, top_speed, features, description, status'
 
 // Same rule for `tenants` (migration 20261013190000). Never expose payment
 // tokens (square_access_token / square_refresh_token), Stripe customer or

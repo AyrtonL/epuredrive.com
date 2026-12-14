@@ -9,6 +9,7 @@
 import type { PickupLocation, ReservationExtra } from '@/lib/supabase/types'
 import { calculateCardSurcharge } from '@/lib/pricing/cardSurcharge'
 import { computeTaxes, type BookingTax, type TaxLine } from '@/lib/pricing/taxes'
+import { rentalPrice, type RentalBreakdown } from '@/lib/booking/rates'
 
 export interface DbExtra {
   id: string
@@ -19,6 +20,9 @@ export interface DbExtra {
 
 export interface QuoteInput {
   dailyRate: number
+  /** Optional 7-day and 30-day prices (cars.weekly_rate / monthly_rate) */
+  weeklyRate?: number | null
+  monthlyRate?: number | null
   days: number
   locationFee: number
   extras: readonly DbExtra[]
@@ -30,6 +34,8 @@ export interface QuoteInput {
 
 export interface Quote {
   rentalCents: number
+  /** How the rental was priced: months, weeks and days */
+  rental: RentalBreakdown
   locationCents: number
   extrasCents: number
   subtotalCents: number
@@ -59,7 +65,8 @@ export function resolveLocationFee(
 }
 
 export function computeQuote(input: QuoteInput): Quote {
-  const rentalCents = Math.round(input.dailyRate * input.days * 100)
+  const rental = rentalPrice(input.days, { dailyRate: input.dailyRate, weeklyRate: input.weeklyRate, monthlyRate: input.monthlyRate })
+  const rentalCents = rental.cents
   const locationCents = Math.round(input.locationFee * 100)
   const extras: ReservationExtra[] = input.extras.map((e) => {
     const perDay = e.pricing_type === 'per_day'
@@ -83,6 +90,7 @@ export function computeQuote(input: QuoteInput): Quote {
   const surchargeCents = input.card ? calculateCardSurcharge(subtotalCents + tax.totalCents, input.surchargeRate) : 0
   return {
     rentalCents,
+    rental,
     locationCents,
     extrasCents,
     subtotalCents,

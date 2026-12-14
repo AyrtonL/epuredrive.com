@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
 
   const { data: car, error: carErr } = await supabase
     .from('cars')
-    .select('id, make, model, model_full, daily_rate')
+    .select('id, make, model, model_full, daily_rate, weekly_rate, monthly_rate, min_days')
     .eq('id', data.car_id)
     .eq('tenant_id', data.tenant_id)
     .single()
@@ -96,6 +96,9 @@ export async function POST(request: NextRequest) {
     tenantId: data.tenant_id,
     carId: data.car_id,
     dailyRate: Number(car.daily_rate) || 0,
+    weeklyRate: car.weekly_rate,
+    monthlyRate: car.monthly_rate,
+    minDays: car.min_days,
     pickupLocations: tenant.pickup_locations as PickupLocation[] | null,
     surchargeRate: null,
     card: false,

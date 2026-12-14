@@ -20,6 +20,18 @@ interface DecodedFields {
   transmission?: string
 }
 
+
+/** Empty or non-positive form value → null (the optional rate fields). */
+function positiveOrNull(v: FormDataEntryValue | null): number | null {
+  const n = Number(v)
+  return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null
+}
+
+function wholeOrNull(v: FormDataEntryValue | null): number | null {
+  const n = positiveOrNull(v)
+  return n == null ? null : Math.max(1, Math.round(n))
+}
+
 export default function CarEditForm({ car }: Props) {
   // Hidden until the cars.tire_size column exists in the database.
   const tireSizeSupported = 'tire_size' in car
@@ -92,6 +104,11 @@ export default function CarEditForm({ car }: Props) {
       model_full: (fd.get('model_full') as string) || null,
       year: fd.get('year') ? Number(fd.get('year')) : (decoded.year ?? null),
       daily_rate: fd.get('daily_rate') ? Number(fd.get('daily_rate')) : null,
+      weekly_rate: positiveOrNull(fd.get('weekly_rate')),
+      monthly_rate: positiveOrNull(fd.get('monthly_rate')),
+      min_days: wholeOrNull(fd.get('min_days')),
+      miles_per_day: wholeOrNull(fd.get('miles_per_day')),
+      extra_mile_fee: positiveOrNull(fd.get('extra_mile_fee')),
       category: (fd.get('category') as string) || null,
       seats: fd.get('seats') ? Number(fd.get('seats')) : (decoded.seats ?? null),
       transmission: (fd.get('transmission') as string) || decoded.transmission || null,
@@ -153,6 +170,34 @@ export default function CarEditForm({ car }: Props) {
               key={`${field.name}-${String(field.defaultValue)}`}
               name={field.name}
               type={field.type ?? 'text'}
+              defaultValue={String(field.defaultValue)}
+              className="w-full bg-white/5 border border-white/10 text-white rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-white/30"
+            />
+          </div>
+        ))}
+
+        <div className="col-span-2 border-t border-white/10 pt-4">
+          <p className="text-sm font-semibold text-white">Longer rentals and mileage</p>
+          <p className="text-xs text-white/50 mt-1">
+            Optional. Renters automatically get the cheapest mix of monthly, weekly and daily prices. Leave miles per
+            day empty for unlimited miles.
+          </p>
+        </div>
+        {[
+          { name: 'weekly_rate', label: 'Weekly rate ($ for 7 days)', step: '0.01', defaultValue: car.weekly_rate ?? '' },
+          { name: 'monthly_rate', label: 'Monthly rate ($ for 30 days)', step: '0.01', defaultValue: car.monthly_rate ?? '' },
+          { name: 'min_days', label: 'Minimum rental (days)', step: '1', defaultValue: car.min_days ?? '' },
+          { name: 'miles_per_day', label: 'Miles included per day', step: '1', defaultValue: car.miles_per_day ?? '' },
+          { name: 'extra_mile_fee', label: 'Price per extra mile ($)', step: '0.01', defaultValue: car.extra_mile_fee ?? '' },
+        ].map((field) => (
+          <div key={field.name}>
+            <label className="block text-sm text-white/60 mb-1">{field.label}</label>
+            <input
+              key={`${field.name}-${String(field.defaultValue)}`}
+              name={field.name}
+              type="number"
+              min="0"
+              step={field.step}
               defaultValue={String(field.defaultValue)}
               className="w-full bg-white/5 border border-white/10 text-white rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-white/30"
             />
