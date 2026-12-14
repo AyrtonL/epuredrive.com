@@ -53,6 +53,7 @@ export default async function TenantLandingPage({ params }: Props) {
     .select(PUBLIC_CAR_COLUMNS)
     .eq('tenant_id', typedTenant.id)
     .in('status', ['available', 'active'])
+    .eq('is_sample', false)
     .order('daily_rate', { ascending: true })
 
   const fleet = (cars ?? []) as unknown as Car[] // PUBLIC_CAR_COLUMNS only

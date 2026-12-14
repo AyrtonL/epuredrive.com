@@ -110,6 +110,8 @@ export interface Car {
   tenant_id: string | null
   status: string | null
   turo_vehicle_id: string | null
+  /** The demo car new accounts start with; hidden from the booking site. */
+  is_sample?: boolean | null
   mileage: number | null
   vin: string | null
   color: string | null

@@ -41,6 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .from('cars')
     .select('id, make, model, model_full, description, image_url, gallery')
     .eq('id', Number(params.carId))
+    .eq('is_sample', false)
     .eq('tenant_id', (tenant as Tenant).id)
     .single()
 
@@ -71,6 +72,7 @@ export default async function CarDetailPage({ params, searchParams }: Props) {
     .from('cars')
     .select(PUBLIC_CAR_COLUMNS)
     .eq('id', Number(params.carId))
+    .eq('is_sample', false)
     .eq('tenant_id', tenant.id)
     .single()
 

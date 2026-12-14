@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
     .select('id, make, model, daily_rate, weekly_rate, monthly_rate, min_days, tenant_id, image_url')
     .eq('id', carId)
     .eq('tenant_id', tenantId)
+    .eq('is_sample', false)
     .single()
 
   if (!car || !car.daily_rate) {
