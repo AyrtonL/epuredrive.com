@@ -47,7 +47,7 @@ export default function CompareHqRentalPage() {
             </tr>
             <tr>
               <td>Higher plans</td>
-              <td>Paid plans to be announced; every feature included during the launch period</td>
+              <td>Pro $19 / month (25 vehicles) and Max $39 / month (60 vehicles) after launch; every feature included during the launch period</td>
               <td>Standard $175 / month, Professional $250 / month, Enterprise custom</td>
             </tr>
             <tr>

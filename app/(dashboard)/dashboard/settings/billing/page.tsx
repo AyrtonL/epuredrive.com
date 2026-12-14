@@ -7,6 +7,10 @@ import CancelSubscriptionButton from './CancelSubscriptionButton'
 import SubscribeTracker from './SubscribeTracker'
 import InvoiceHistory from './InvoiceHistory'
 
+
+/** Setup call booking page, offered only to Max and Enterprise accounts. */
+const SETUP_CALL_URL = 'https://calendly.com/ayrtonn-lg/30min'
+
 export default async function BillingPage({
   searchParams,
 }: {
@@ -49,7 +53,7 @@ export default async function BillingPage({
       name: 'Max',
       price: '$39',
       period: '/month',
-      features: ['Up to 60 vehicles', 'Unlimited team members', 'API access & webhooks', 'White-label branding', 'Priority help & assistance', 'Dedicated account manager'],
+      features: ['Up to 60 vehicles', 'Unlimited team members', 'API access & webhooks', 'White-label branding', 'Priority help & assistance', 'Setup call with our team', 'Dedicated account manager'],
       current: plan === 'max',
     },
   ]
@@ -66,7 +70,7 @@ export default async function BillingPage({
           <div>
             <div className="font-bold text-emerald-200">Free during launch — all features unlocked.</div>
             <div className="text-emerald-300/80 text-xs mt-1">
-              Every account has full access to telematics, integrations, team management, custom agreements and priority support. Paid plans coming soon.
+              Every account has full access to telematics, integrations, team management, custom agreements and priority support. After the launch, Pro will be $19/month and Max $39/month, with at least 30 days' notice.
             </div>
           </div>
         </div>
@@ -123,6 +127,21 @@ export default async function BillingPage({
             Active
           </div>
         </div>
+        {(plan === 'max' || plan === 'enterprise') && (
+          <div className="mt-6 pt-6 border-t border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="text-sm text-white/60">
+              Your plan includes a 30-minute setup call. Pick a time and we&apos;ll set up your account with you.
+            </div>
+            <a
+              href={SETUP_CALL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 px-4 py-2 rounded-xl bg-white text-black text-sm font-semibold hover:bg-white/90"
+            >
+              Book setup call
+            </a>
+          </div>
+        )}
         {/* Only a real Stripe subscription can be cancelled — not the free
             launch, nor a plan set manually (e.g. Enterprise). */}
         {plan !== 'free' && !freeLaunch && tenant?.stripe_subscription_id && (
