@@ -13,6 +13,14 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-14',
+    title: { en: 'Pickup and return photos', es: 'Fotos de entrega y devolución' },
+    body: {
+      en: 'Take photos of the car at handoff and when it comes back, right from the booking. They stay with the booking in case of a damage question.',
+      es: 'Saca fotos del auto en la entrega y en la devolución, desde la misma reserva. Quedan guardadas con la reserva por si hay un reclamo de daños.',
+    },
+  },
+  {
     date: '2026-12-11',
     title: { en: 'Daily jobs for your team', es: 'Tareas del día para tu equipo' },
     body: {
