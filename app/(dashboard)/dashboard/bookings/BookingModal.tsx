@@ -21,6 +21,7 @@ import TenantCloseOut from './TenantCloseOut'
 import DatePicker from '@/components/ui/DatePicker'
 import TimePicker from '@/components/ui/TimePicker'
 import LicensePhotoUploader from './LicensePhotoUploader'
+import RentalPhotos from './RentalPhotos'
 import RenterProtectionPanel from './RenterProtectionPanel'
 import { calculateCardSurcharge } from '@/lib/pricing/cardSurcharge'
 import { todayISO } from '@/lib/finance/revenue'
@@ -1309,6 +1310,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                         marks={formData.damage_diagram_checkin || []}
                         onChange={(marks) => setFormData({ ...formData, damage_diagram_checkin: marks })}
                       />
+                      <RentalPhotos reservationId={reservation?.id ?? null} kind="pickup" />
                     </div>
                     <div className="space-y-3">
                       <label className={LABEL_CLASS}>Check-Out</label>
@@ -1323,6 +1325,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                         marks={formData.damage_diagram_checkout || []}
                         onChange={(marks) => setFormData({ ...formData, damage_diagram_checkout: marks })}
                       />
+                      <RentalPhotos reservationId={reservation?.id ?? null} kind="return" />
                     </div>
                   </div>
                 </div>
