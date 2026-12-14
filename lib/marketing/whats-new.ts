@@ -13,6 +13,14 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-14',
+    title: { en: 'Pickup reminder for your renters', es: 'Recordatorio de recogida para tus clientes' },
+    body: {
+      en: 'The day before a confirmed booking starts, your renter gets an email with the car, time and place, and a reminder to bring their license.',
+      es: 'Un día antes de que empiece una reserva confirmada, tu cliente recibe un correo con el auto, la hora y el lugar, y un recordatorio de traer su licencia.',
+    },
+  },
+  {
     date: '2026-12-11',
     title: { en: 'Daily jobs for your team', es: 'Tareas del día para tu equipo' },
     body: {

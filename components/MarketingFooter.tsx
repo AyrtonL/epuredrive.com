@@ -67,6 +67,8 @@ export default function MarketingFooter({ languageSwitch }: Props = {}) {
                 { href: '/guides/turo-to-direct-bookings', label: 'Turo to direct bookings' },
                 { href: '/compare/hq-rental', label: 'vs HQ Rental' },
                 { href: '/compare/rentsyst', label: 'vs RentSyst' },
+                { href: '/compare/fleetwire', label: 'vs Fleetwire' },
+                { href: '/compare/fleetos', label: 'vs FleetOS' },
               ].map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="text-sm text-charcoal hover:text-white transition-colors">

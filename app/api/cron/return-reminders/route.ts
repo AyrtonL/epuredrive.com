@@ -4,6 +4,8 @@
  * Sends two kinds of notifications, once per day:
  *  - Customer-facing D-1 reminder ("your return is tomorrow") for active rentals
  *    whose return_date == tomorrow.
+ *  - Customer-facing D-1 pickup reminder ("your rental starts tomorrow") for
+ *    confirmed bookings whose pickup_date == tomorrow (Turo trips skipped).
  *  - Operator-facing summary listing rentals that are still active past their
  *    return_date (overdue), grouped per tenant.
  *
@@ -19,6 +21,7 @@ import {
 } from '@/lib/email/templates/rentals'
 import { createInAppNotification } from '@/lib/notifications/create'
 import { notifyExpiringDocuments } from '@/lib/notifications/expiring-documents'
+import { sendPickupReminders } from '@/lib/notifications/pickup-reminders'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { emailLang } from '@/lib/email/lang'
 
@@ -97,6 +100,7 @@ export async function POST(request: NextRequest) {
   // Runs before the return-reminder query (which returns early when nothing
   // is due). Date-matched so each booking alerts once without stored state.
   const documentAlerts = await notifyExpiringDocuments(supabase, todayStr, tomorrowStr)
+  const pickupRemindersSent = await sendPickupReminders(supabase, tomorrowStr)
 
   // ── Pull active rentals due tomorrow OR already overdue ──────────────
   const { data: reservations, error: reservationsError } = await supabase
@@ -112,7 +116,7 @@ export async function POST(request: NextRequest) {
 
   const rows = (reservations as ReservationRow[]) ?? []
   if (!rows.length) {
-    return NextResponse.json({ remindersSent: 0, overdueDigestsSent: 0, documentAlerts })
+    return NextResponse.json({ remindersSent: 0, overdueDigestsSent: 0, documentAlerts, pickupRemindersSent })
   }
 
   // ── Resolve cars + tenants ────────────────────────────────────────────
@@ -260,6 +264,7 @@ export async function POST(request: NextRequest) {
     remindersSent,
     overdueDigestsSent,
     documentAlerts,
+    pickupRemindersSent,
     overdueRentalCount: Array.from(overdueByTenant.values()).reduce((s, list) => s + list.length, 0),
   })
 }
