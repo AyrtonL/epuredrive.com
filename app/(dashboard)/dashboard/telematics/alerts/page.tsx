@@ -39,14 +39,14 @@ interface CarRaw {
 }
 
 interface Props {
-  searchParams: {
+  searchParams: Promise<{
     status?: string
     severity?: string
     type?: string
     car_id?: string
     from?: string
     to?: string
-  }
+  }>
 }
 
 const DEFAULT_WINDOW_DAYS = 14
@@ -108,7 +108,8 @@ function carLabel(car: CarRaw | undefined, fallback: number | null): string {
 
 export const dynamic = 'force-dynamic'
 
-export default async function TelematicsAlertsPage({ searchParams }: Props) {
+export default async function TelematicsAlertsPage(props: Props) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
 
   const status = parseStatus(searchParams?.status)

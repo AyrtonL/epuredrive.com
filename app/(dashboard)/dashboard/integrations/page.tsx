@@ -39,7 +39,7 @@ const TEXT = {
 
 export default async function IntegrationsPage() {
   const { tenantId } = await requireTenantId()
-  const lang = getDashLang()
+  const lang = await getDashLang()
   const t = TEXT[lang]
   const flags = await getFeatureFlags(tenantId, ['turo_sync', 'quickbooks_sync', 'bouncie_telematics'])
   const locked = new Set(flagHiddenLabels(flags))

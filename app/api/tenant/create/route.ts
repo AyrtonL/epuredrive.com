@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   if (limited) return limited
 
   // Authenticate: derive userId from session, never trust the request body
-  const sessionClient = createClient()
+  const sessionClient = await createClient()
   const { data: { user } } = await sessionClient.auth.getUser()
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

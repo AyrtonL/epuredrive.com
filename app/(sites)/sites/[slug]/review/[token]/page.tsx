@@ -3,7 +3,7 @@ import ReviewForm from './ReviewForm'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 
 interface Props {
-  params: { slug: string; token: string }
+  params: Promise<{ slug: string; token: string }>
 }
 
 function InvalidLink({ message }: { message: string }) {
@@ -16,7 +16,8 @@ function InvalidLink({ message }: { message: string }) {
   )
 }
 
-export default async function ReviewPage({ params }: Props) {
+export default async function ReviewPage(props: Props) {
+  const params = await props.params;
   const supabase = createAdminClient()
 
   const { data: reservation } = await supabase

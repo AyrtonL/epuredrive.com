@@ -28,7 +28,7 @@ function getSiteUrl(req: Request): string {
 
 export async function GET(request: Request) {
   const siteUrl = getSiteUrl(request)
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) {
@@ -52,7 +52,8 @@ export async function GET(request: Request) {
   }
 
   const state = crypto.randomBytes(16).toString('hex')
-  cookies().set(STATE_COOKIE, state, {
+  const cookieStore = await cookies()
+  cookieStore.set(STATE_COOKIE, state, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

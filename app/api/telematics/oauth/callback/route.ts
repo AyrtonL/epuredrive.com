@@ -35,15 +35,16 @@ export async function GET(request: Request) {
   // Audit finding #5: always clear the state cookie at the very top so the
   // nonce is single-use, independent of whether the rest of the flow
   // succeeds.
-  const storedState = cookies().get(STATE_COOKIE)?.value ?? null
-  cookies().delete(STATE_COOKIE)
+  const cookieStore = await cookies()
+  const storedState = cookieStore.get(STATE_COOKIE)?.value ?? null
+  cookieStore.delete(STATE_COOKIE)
 
   const url = new URL(request.url)
   const code = url.searchParams.get('code')
   const state = url.searchParams.get('state')
 
   // Auth check
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) {
     return NextResponse.redirect(new URL('/login', siteUrl))

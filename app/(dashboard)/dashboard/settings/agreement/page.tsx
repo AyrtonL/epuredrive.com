@@ -6,7 +6,7 @@ import { getDashLang } from '@/lib/i18n/dashboard-server'
 
 export default async function AgreementSettingsPage() {
   const { tenantId } = await requireTenantId()
-  const supabase = createClient()
+  const supabase = await createClient()
 
   const { data: tenant } = await supabase
     .from('tenants')
@@ -20,7 +20,7 @@ export default async function AgreementSettingsPage() {
     ? { ...tenant, plan: getEffectivePlan(tenant) }
     : null
 
-  const lang = getDashLang()
+  const lang = await getDashLang()
 
   return (
     <div className="space-y-6">

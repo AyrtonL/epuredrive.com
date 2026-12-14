@@ -32,7 +32,8 @@ function fmt(n: number | null | undefined): string {
 const fmtPct = (n: number | null) => (n == null ? '—' : `${Math.round(n * 100)}%`)
 const tone = (n: number) => (n >= 0 ? 'text-emerald-400' : 'text-red-400')
 
-export default async function PnlPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function PnlPage(props: { searchParams: Promise<SearchParams> }) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
   const periodKey = (PERIODS.some((p) => p.key === searchParams.period) ? searchParams.period : DEFAULT_PERIOD) as PeriodKey
   const period = PERIODS.find((p) => p.key === periodKey)!

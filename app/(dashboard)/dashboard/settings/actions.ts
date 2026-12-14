@@ -81,7 +81,7 @@ export async function updateTenantBranding(data: {
   how_it_works?: HowItWorksStep[] | null
   site_theme?: 'dark' | 'light'
 }): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   // Validate experience_pillars before writing
@@ -167,7 +167,7 @@ export async function updateTenantBranding(data: {
 export async function uploadLogo(
   formData: FormData
 ): Promise<{ url: string | null; error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   const file = formData.get('file') as File | null
@@ -200,7 +200,7 @@ export async function uploadLogo(
 export async function uploadHeroImage(
   formData: FormData
 ): Promise<{ url: string | null; error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   const file = formData.get('file') as File | null
@@ -238,7 +238,7 @@ export async function getTenantBranding(): Promise<{
   plan: string | null
   slug: string | null
 } | null> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { data } = await supabase.from('tenants')
     .select('name, plan, slug, brand_name, primary_color, accent_color')
@@ -311,7 +311,7 @@ async function removeNetlifyCustomDomain(domain: string): Promise<void> {
 export async function saveCustomDomain(
   data: { domain: string | null }
 ): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   if (data.domain !== null) {
@@ -371,7 +371,7 @@ export async function updateRentalFees(data: {
       return { error: 'Fuel charge must be a non-negative number.' }
     }
   }
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('tenants').update(data).eq('id', tenantId)
   revalidatePath('/dashboard/settings/payments')
@@ -387,7 +387,7 @@ export async function updateRenterProtection(data: {
       return { error: 'Deposit must be between $0 and $10,000.' }
     }
   }
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { data: tenant } = await supabase
     .from('tenants')

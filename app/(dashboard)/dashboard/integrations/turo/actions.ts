@@ -16,7 +16,7 @@ export async function createFeed(data: {
   ical_url: string
   source_name: string
 }): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('turo_feeds').insert({ ...data, tenant_id: tenantId })
   revalidatePath('/dashboard/integrations/turo')
@@ -24,14 +24,14 @@ export async function createFeed(data: {
 }
 
 export async function deleteFeed(id: number): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { error } = await supabase.from('turo_feeds').delete().eq('id', id)
   revalidatePath('/dashboard/integrations/turo')
   return { error: error?.message ?? null }
 }
 
 export async function syncAllFeeds(): Promise<{ imported: number; errors: number; message: string }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   const { data: feeds } = await supabase.from('turo_feeds').select('*').eq('tenant_id', tenantId)

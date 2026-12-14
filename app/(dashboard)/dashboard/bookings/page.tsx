@@ -10,7 +10,8 @@ import { findRenewalsDue } from '@/lib/booking/renewal'
 import { todayISO } from '@/lib/finance/revenue'
 import { loadBookingTaxes } from '@/lib/booking/taxes'
 
-export default async function BookingsPage({ searchParams }: { searchParams?: { q?: string; new?: string } }) {
+export default async function BookingsPage(props: { searchParams?: Promise<{ q?: string; new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
 
   const [{ data: reservations }, { data: cars }, { data: tenant }, { data: extras }, consignedIds] = await Promise.all([

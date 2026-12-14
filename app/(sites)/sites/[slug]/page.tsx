@@ -14,11 +14,12 @@ import { getSiteBase } from '@/lib/utils/site-base'
 import { PUBLIC_CAR_COLUMNS, PUBLIC_TENANT_COLUMNS } from '@/lib/sites/public-car'
 
 interface Props {
-  params: { slug: string }
+  params: Promise<{ slug: string }>
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const supabase = createClient()
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
+  const supabase = await createClient()
   const { data: tenant } = await supabase
     .from('tenants')
     .select('name, brand_name, slug, logo_url, custom_domain')
@@ -32,8 +33,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { ...meta, title: { absolute: meta.title as string } }
 }
 
-export default async function TenantLandingPage({ params }: Props) {
-  const supabase = createClient()
+export default async function TenantLandingPage(props: Props) {
+  const params = await props.params;
+  const supabase = await createClient()
 
   const { data: tenant } = await supabase
     .from('tenants')
@@ -90,7 +92,7 @@ export default async function TenantLandingPage({ params }: Props) {
         locations={typedTenant.pickup_locations}
       />
 
-      <FleetPreview cars={fleet} base={getSiteBase(params.slug)} theme={typedTenant.site_theme || 'dark'} />
+      <FleetPreview cars={fleet} base={await getSiteBase(params.slug)} theme={typedTenant.site_theme || 'dark'} />
 
       <HowItWorksSection tenant={typedTenant} />
 

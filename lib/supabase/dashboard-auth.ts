@@ -8,8 +8,8 @@ import { createClient, getAuthUser } from './server'
  *   user_metadata), auto-creates the profile and returns the tenant_id.
  * - Redirects to /dashboard/settings if profile is still incomplete after that.
  */
-export async function requireTenantId(): Promise<{ supabase: ReturnType<typeof createClient>; tenantId: string }> {
-  const supabase = createClient()
+export async function requireTenantId(): Promise<{ supabase: Awaited<ReturnType<typeof createClient>>; tenantId: string }> {
+  const supabase = await createClient()
   const user = await getAuthUser()
 
   if (!user) redirect('/login')

@@ -16,7 +16,7 @@ import { expenseIdFromNote } from '@/lib/maintenance/expense-reminder'
 
 export default async function MaintenancePage() {
   const { supabase, tenantId } = await requireTenantId()
-  const lang = getDashLang()
+  const lang = await getDashLang()
   const t = MAINTENANCE_TEXT[lang]
 
   const [{ data: services }, { data: cars }, consignedIds, { data: expenseRows }] = await Promise.all([

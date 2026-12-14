@@ -32,7 +32,7 @@ async function resolveUserAndTenant(): Promise<
 > {
   const { tenantId } = await requireTenantId()
 
-  const supabase = createClient()
+  const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()

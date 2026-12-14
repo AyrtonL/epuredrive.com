@@ -47,7 +47,7 @@ function isTelematicsGatedPath(pathname: string): boolean {
 }
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = createClient()
+  const supabase = await createClient()
   const user = await getAuthUser()
 
   if (!user) redirect('/login')
@@ -126,14 +126,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
     // Gate telematics + Bouncie integration routes behind feature flag.
     // Middleware already forwards the request path via x-pathname so we
     // can branch server-side without touching edge auth.
-    const hdrs = headers()
+    const hdrs = await headers()
     const pathname = hdrs.get('x-pathname') ?? ''
     if (isTelematicsGatedPath(pathname) && !featureFlags['bouncie_telematics']) {
       redirect('/dashboard/settings/billing?upgrade=telematics')
     }
   }
 
-  const lang = getDashLang()
+  const lang = await getDashLang()
 
   return (
     <DashboardProvider value={{ lang, role: profile?.role ?? null, featureFlags }}>

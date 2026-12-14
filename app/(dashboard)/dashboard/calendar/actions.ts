@@ -15,7 +15,7 @@ export async function createBlockedDate(data: {
   end_date: string
   reason?: string
 }): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('blocked_dates').insert({ ...data, tenant_id: tenantId })
   revalidatePath('/dashboard/calendar')
@@ -27,7 +27,7 @@ export async function createBlockedDateForAllCars(data: {
   end_date: string
   reason?: string
 }): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { data: cars } = await supabase.from('cars').select('id').eq('tenant_id', tenantId)
   if (!cars?.length) return { error: 'No cars found' }
@@ -38,7 +38,7 @@ export async function createBlockedDateForAllCars(data: {
 }
 
 export async function deleteBlockedDate(id: string): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('blocked_dates').delete().eq('id', id).eq('tenant_id', tenantId)
   revalidatePath('/dashboard/calendar')

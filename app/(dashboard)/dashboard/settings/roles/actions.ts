@@ -25,7 +25,7 @@ export async function inviteTeamMember(
   const { tenantId } = await requireTenantId()
   const adminClient = createAdminClient()
 
-  const userClient = createClient()
+  const userClient = await createClient()
   const { data: { user: inviter } } = await userClient.auth.getUser()
   const invitedByUserId = inviter?.id ?? null
 

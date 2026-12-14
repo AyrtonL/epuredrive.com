@@ -12,7 +12,7 @@ import { revalidatePath } from 'next/cache'
 
 export async function getTelematicsPrefs(): Promise<{ warningEmail: boolean }> {
   const { tenantId } = await requireTenantId()
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data } = await supabase
     .from('tenant_notification_prefs')
     .select('telematics_warning_email')
@@ -25,7 +25,7 @@ export async function setTelematicsWarningEmail(
   warningEmail: boolean,
 ): Promise<{ error: string | null }> {
   const { tenantId } = await requireTenantId()
-  const supabase = createClient()
+  const supabase = await createClient()
   const { error } = await supabase
     .from('tenant_notification_prefs')
     .upsert(

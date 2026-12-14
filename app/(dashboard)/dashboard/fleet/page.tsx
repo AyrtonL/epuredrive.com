@@ -21,7 +21,8 @@ function documentWarning(c: Car, today: string): string | null {
   return `${worst.name} ${worst.s.label.charAt(0).toLowerCase()}${worst.s.label.slice(1)}`
 }
 
-export default async function FleetPage({ searchParams }: { searchParams?: { new?: string } }) {
+export default async function FleetPage(props: { searchParams?: Promise<{ new?: string }> }) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
 
   const { data: cars } = await supabase

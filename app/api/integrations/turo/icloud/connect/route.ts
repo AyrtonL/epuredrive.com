@@ -13,7 +13,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export async function POST(request: Request) {
   // Verify caller is authenticated and get their tenant_id
-  const supabaseUser = createClient()
+  const supabaseUser = await createClient()
   const { data: { user }, error: authError } = await supabaseUser.auth.getUser()
   if (authError || !user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

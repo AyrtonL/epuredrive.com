@@ -1,7 +1,7 @@
 import type { createClient } from '@/lib/supabase/server'
 import { escapeIlike, phoneDigits, pickCustomerMatch, type CustomerCandidate } from './match'
 
-type Supabase = ReturnType<typeof createClient>
+type Supabase = Awaited<ReturnType<typeof createClient>>
 
 export interface CustomerProfileInput {
   customer_name: string | null

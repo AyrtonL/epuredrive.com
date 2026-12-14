@@ -27,7 +27,7 @@ const STATE_TTL_SECONDS = 600
 
 export async function GET(req: Request) {
   const siteUrl = getSiteUrl(req)
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) {
@@ -58,7 +58,8 @@ export async function GET(req: Request) {
 
   const state = crypto.randomBytes(16).toString('hex')
 
-  cookies().set(STATE_COOKIE, state, {
+  const cookieStore = await cookies()
+  cookieStore.set(STATE_COOKIE, state, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

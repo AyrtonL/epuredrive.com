@@ -25,11 +25,12 @@ const ERROR_MESSAGES: Record<string, string> = {
     'Your account was created but we could not set up your workspace. Please sign in again and contact support if this persists.',
 }
 
-export default function LoginPage({
-  searchParams,
-}: {
-  searchParams: { error?: string }
-}) {
+export default async function LoginPage(
+  props: {
+    searchParams: Promise<{ error?: string }>
+  }
+) {
+  const searchParams = await props.searchParams;
   const errorMessage = searchParams.error
     ? ERROR_MESSAGES[searchParams.error] ?? null
     : null

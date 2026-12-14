@@ -7,7 +7,7 @@ import type { TaxSetting } from '@/lib/supabase/types'
 
 export default async function TaxSettingsPage() {
   const { supabase, tenantId } = await requireTenantId()
-  const lang = pickDashLang(cookies().get(DASH_LANG_COOKIE)?.value, headers().get('accept-language'))
+  const lang = pickDashLang((await cookies()).get(DASH_LANG_COOKIE)?.value, (await headers()).get('accept-language'))
 
   const { data } = await supabase
     .from('tax_settings')

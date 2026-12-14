@@ -8,15 +8,16 @@ import { getSiteLang } from '@/lib/i18n/site-server'
 import { siteDict } from '@/lib/i18n/site'
 
 interface Props {
-  params: { slug: string }
+  params: Promise<{ slug: string }>
 }
 
-export function generateMetadata(): Metadata {
-  return { title: siteDict(getSiteLang()).navMyBooking, robots: { index: false } }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: siteDict(await getSiteLang()).navMyBooking, robots: { index: false } }
 }
 
-export default async function MyBookingPage({ params }: Props) {
-  const supabase = createClient()
+export default async function MyBookingPage(props: Props) {
+  const params = await props.params;
+  const supabase = await createClient()
 
   const { data: tenant } = await supabase
     .from('tenants')
@@ -25,14 +26,14 @@ export default async function MyBookingPage({ params }: Props) {
     .single()
 
   if (!tenant) notFound()
-  const lang = getSiteLang()
+  const lang = await getSiteLang()
   const t = siteDict(lang)
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-6 py-24" data-light-adapt>
       <div className="w-full max-w-lg">
         <div className="mb-10">
-          <FleetBackLink base={getSiteBase(params.slug)} lang={lang} />
+          <FleetBackLink base={await getSiteBase(params.slug)} lang={lang} />
         </div>
 
         <div className="glass border border-white/10 rounded-[2.5rem] p-10 shadow-2xl">

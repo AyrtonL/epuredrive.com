@@ -7,8 +7,8 @@ interface Props {
   tenant: Tenant
 }
 
-export default function HowItWorksSection({ tenant }: Props) {
-  const lang = getSiteLang()
+export default async function HowItWorksSection({ tenant }: Props) {
+  const lang = await getSiteLang()
   const h = homeDict(lang)
   const steps = (
     Array.isArray(tenant.how_it_works) && tenant.how_it_works.length > 0

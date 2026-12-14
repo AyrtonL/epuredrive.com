@@ -6,7 +6,7 @@ import { getDashLang } from '@/lib/i18n/dashboard-server'
 import { GENERAL_TEXT } from '@/lib/i18n/settings-general'
 
 export default async function SettingsPage() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
@@ -48,7 +48,7 @@ export default async function SettingsPage() {
     )
   }
 
-  const lang = getDashLang()
+  const lang = await getDashLang()
   const t = GENERAL_TEXT[lang]
 
   return (

@@ -11,13 +11,13 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 interface Props {
-  params: { slug: string; token: string }
-  searchParams: { lang?: string }
+  params: Promise<{ slug: string; token: string }>
+  searchParams: Promise<{ lang?: string }>
 }
 
-function pickLang(param?: string): InsuranceLang {
+async function pickLang(param?: string): Promise<InsuranceLang> {
   if (param === 'es' || param === 'en') return param
-  const first = (headers().get('accept-language') ?? '').split(',')[0]?.trim().toLowerCase() ?? ''
+  const first = ((await headers()).get('accept-language') ?? '').split(',')[0]?.trim().toLowerCase() ?? ''
   return first.startsWith('es') ? 'es' : 'en'
 }
 
@@ -31,8 +31,10 @@ function Message({ text }: { text: string }) {
   )
 }
 
-export default async function InsurancePage({ params, searchParams }: Props) {
-  const lang = pickLang(searchParams.lang)
+export default async function InsurancePage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+  const lang = await pickLang(searchParams.lang)
   const supabase = createAdminClient()
   const { reservation, open } = await loadInsuranceReservation(supabase, params.token)
 

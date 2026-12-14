@@ -152,7 +152,7 @@ const money = (n: number): string => `$${n.toLocaleString('en-US', { maximumFrac
 
 export default async function DashboardPage() {
   const { supabase, tenantId } = await requireTenantId()
-  const lang = getDashLang()
+  const lang = await getDashLang()
   const t = TEXT[lang]
 
   const today = todayISO()

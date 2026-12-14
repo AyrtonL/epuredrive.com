@@ -9,7 +9,7 @@ import { carDisplayName } from '@/lib/utils/car-display-name'
 
 export async function disconnectGoogleCalendar(): Promise<{ error: string | null }> {
   const { tenantId } = await requireTenantId()
-  const supabase = createClient()
+  const supabase = await createClient()
 
   const { error } = await supabase
     .from('google_calendar_connections')
@@ -20,7 +20,7 @@ export async function disconnectGoogleCalendar(): Promise<{ error: string | null
   return { error: error?.message ?? null }
 }
 
-async function getCarName(supabase: ReturnType<typeof createClient>, carId: number | null): Promise<string> {
+async function getCarName(supabase: Awaited<ReturnType<typeof createClient>>, carId: number | null): Promise<string> {
   if (!carId) return 'Unknown Vehicle'
   const { data } = await supabase.from('cars').select('make, model, model_full').eq('id', carId).single()
   if (!data) return `Car #${carId}`
@@ -38,7 +38,7 @@ async function getCarName(supabase: ReturnType<typeof createClient>, carId: numb
  */
 export async function syncExistingBookings(): Promise<{ synced: number; errors: number; message: string }> {
   const { tenantId } = await requireTenantId()
-  const supabase = createClient()
+  const supabase = await createClient()
 
   const { data: reservations } = await supabase
     .from('reservations')

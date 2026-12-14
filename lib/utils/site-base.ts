@@ -4,8 +4,8 @@ import { TENANT_HOST_HEADER } from './site-base-header'
 export { TENANT_HOST_HEADER }
 
 /** True when the current request came in on a tenant subdomain or custom domain. */
-export function isTenantHostRequest(): boolean {
-  return headers().get(TENANT_HOST_HEADER) === '1'
+export async function isTenantHostRequest(): Promise<boolean> {
+  return (await headers()).get(TENANT_HOST_HEADER) === '1'
 }
 
 /**
@@ -15,6 +15,6 @@ export function isTenantHostRequest(): boolean {
  * - On slug.epuredrive.com or a custom domain the site lives at "/" → ''
  * - On epuredrive.com/sites/[slug] (direct path) → '/sites/[slug]'
  */
-export function getSiteBase(slug: string): string {
-  return isTenantHostRequest() ? '' : `/sites/${slug}`
+export async function getSiteBase(slug: string): Promise<string> {
+  return (await isTenantHostRequest()) ? '' : `/sites/${slug}`
 }

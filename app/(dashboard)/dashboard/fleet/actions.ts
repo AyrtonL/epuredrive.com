@@ -15,7 +15,7 @@ async function getTenantId(): Promise<string> {
   return tenantId
 }
 
-async function removeUnusedSampleCars(supabase: ReturnType<typeof createClient>, tenantId: string) {
+async function removeUnusedSampleCars(supabase: Awaited<ReturnType<typeof createClient>>, tenantId: string) {
   const { data: samples } = await supabase.from('cars').select('id').eq('tenant_id', tenantId).eq('is_sample', true)
   for (const { id } of samples ?? []) {
     const { count } = await supabase.from('reservations').select('id', { count: 'exact', head: true }).eq('car_id', id)
@@ -26,7 +26,7 @@ async function removeUnusedSampleCars(supabase: ReturnType<typeof createClient>,
 export async function createCar(
   data: Omit<Car, 'id' | 'tenant_id'>
 ): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   // Enforce vehicle limit based on plan
@@ -129,7 +129,7 @@ export async function updateCar(
   id: number,
   data: Partial<Omit<Car, 'id' | 'tenant_id'>>
 ): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
   const { error } = await supabase.from('cars').update(data).eq('id', id).eq('tenant_id', tenantId)
   revalidatePath('/dashboard/fleet')
@@ -144,7 +144,7 @@ export async function updateCar(
  * the data needed for lifetime P&L and financial reports.
  */
 export async function deleteCar(id: number): Promise<{ error: string | null }> {
-  const supabase = createClient()
+  const supabase = await createClient()
   const tenantId = await getTenantId()
 
   const { data: car } = await supabase

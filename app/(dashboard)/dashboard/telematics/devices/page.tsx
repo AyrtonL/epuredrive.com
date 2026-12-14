@@ -35,7 +35,7 @@ interface CarRaw {
 }
 
 interface Props {
-  searchParams: { filter?: string }
+  searchParams: Promise<{ filter?: string }>
 }
 
 function parseFilter(raw: string | undefined): DeviceFilter {
@@ -50,7 +50,8 @@ function carLabel(car: CarRaw): string {
 
 export const dynamic = 'force-dynamic'
 
-export default async function TelematicsDevicesPage({ searchParams }: Props) {
+export default async function TelematicsDevicesPage(props: Props) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
   const filter = parseFilter(searchParams?.filter)
 

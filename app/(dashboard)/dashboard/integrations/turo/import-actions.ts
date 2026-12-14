@@ -30,7 +30,7 @@ export interface TuroImportResult {
   withoutCar: number
 }
 
-type Supabase = ReturnType<typeof createClient>
+type Supabase = Awaited<ReturnType<typeof createClient>>
 
 const EMPTY: Omit<TuroImportResult, 'error'> = {
   imported: 0,

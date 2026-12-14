@@ -93,7 +93,7 @@ async function tenantSitemap(slug: string): Promise<MetadataRoute.Sitemap> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const tenantSlug = await resolveTenantSlugFromHost(headers().get('host'))
+  const tenantSlug = await resolveTenantSlugFromHost((await headers()).get('host'))
   if (tenantSlug) return tenantSitemap(tenantSlug)
   return marketingSitemap()
 }

@@ -11,16 +11,17 @@ import JobsBoard, { type TeamMember } from './JobsBoard'
 export const dynamic = 'force-dynamic'
 
 interface Props {
-  searchParams?: { d?: string }
+  searchParams?: Promise<{ d?: string }>
 }
 
 const RES_COLUMNS =
   'id, car_id, booking_code, customer_name, customer_phone, pickup_date, pickup_time, return_date, return_time, pickup_location, return_location, delivery_fee, status'
 
-export default async function JobsPage({ searchParams }: Props) {
+export default async function JobsPage(props: Props) {
+  const searchParams = await props.searchParams;
   const { supabase, tenantId } = await requireTenantId()
   const user = await getAuthUser()
-  const lang = getDashLang()
+  const lang = await getDashLang()
   const t = jobsText(lang)
   const today = todayISO()
   const date = isJobDate(searchParams?.d) ? searchParams!.d! : today

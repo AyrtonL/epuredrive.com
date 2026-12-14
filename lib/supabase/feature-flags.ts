@@ -6,7 +6,7 @@ import { hasFullAccess, isPlanGatedFlag } from '@/lib/plan/effective-plan'
  * True when the tenant gets every paid feature for free right now (free
  * launch, complimentary pre-launch account, or an active free trial).
  */
-async function tenantHasFullAccess(supabase: ReturnType<typeof createClient>, tenantId: string): Promise<boolean> {
+async function tenantHasFullAccess(supabase: Awaited<ReturnType<typeof createClient>>, tenantId: string): Promise<boolean> {
   if (hasFullAccess(null)) return true // free-launch mode, no lookup needed
   const { data: tenant } = await supabase
     .from('tenants')
@@ -29,7 +29,7 @@ export async function isFeatureEnabled(
   tenantId: string,
   flagKey: string
 ): Promise<boolean> {
-  const supabase = createClient()
+  const supabase = await createClient()
 
   if (isPlanGatedFlag(flagKey) && (await tenantHasFullAccess(supabase, tenantId))) return true
 
@@ -61,7 +61,7 @@ export async function getFeatureFlags(
   tenantId: string,
   flagKeys: string[]
 ): Promise<Record<string, boolean>> {
-  const supabase = createClient()
+  const supabase = await createClient()
 
   const [{ data: globals }, { data: tenantOverrides }] = await Promise.all([
     supabase

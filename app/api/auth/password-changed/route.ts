@@ -10,7 +10,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { passwordChangedEmail } from '@/lib/email/templates/platform'
 
 export async function POST() {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user?.email) {

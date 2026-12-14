@@ -8,8 +8,8 @@ import * as React from 'react'
 const cache: <T extends (...args: never[]) => unknown>(fn: T) => T =
   (React as { cache?: <T>(fn: T) => T }).cache ?? ((fn) => fn)
 
-export function createClient() {
-  const cookieStore = cookies()
+export async function createClient() {
+  const cookieStore = await cookies()
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -37,7 +37,7 @@ export function createClient() {
  * Outside a React render (actions, route handlers) cache() is a passthrough.
  */
 export const getAuthUser = cache(async () => {
-  const supabase = createClient()
+  const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   return user
 })
