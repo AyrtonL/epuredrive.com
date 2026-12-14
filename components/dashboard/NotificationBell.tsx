@@ -114,6 +114,10 @@ const DEFAULT_EVENT = {
   color: 'text-white/50 bg-white/10',
 }
 
+const PANEL_WIDTH = 360
+const PANEL_MAX_HEIGHT = 480
+const VIEWPORT_MARGIN = 8
+
 function timeAgo(dateStr: string): string {
   const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000)
   if (seconds < 60) return 'just now'
@@ -133,7 +137,26 @@ export default function NotificationBell() {
   const [loading, setLoading] = useState(true)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 })
+  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: PANEL_WIDTH, maxHeight: PANEL_MAX_HEIGHT })
+
+  // Keep the whole panel inside the window. It opens under the bell, lined up
+  // with the bell's right edge when there isn't room to the right (the bell
+  // sits near the right side of the header on desktop), and never wider or
+  // taller than the window allows, so the header ("Mark all read") and the
+  // footer always stay visible.
+  const placeDropdown = useCallback(() => {
+    if (!buttonRef.current) return
+    const rect = buttonRef.current.getBoundingClientRect()
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const width = Math.min(PANEL_WIDTH, vw - VIEWPORT_MARGIN * 2)
+    let left = rect.left
+    if (left + width > vw - VIEWPORT_MARGIN) left = rect.right - width
+    left = Math.max(VIEWPORT_MARGIN, Math.min(left, vw - width - VIEWPORT_MARGIN))
+    const top = rect.bottom + 12
+    const maxHeight = Math.max(200, Math.min(PANEL_MAX_HEIGHT, vh - top - VIEWPORT_MARGIN))
+    setDropdownPos({ top, left, width, maxHeight })
+  }, [])
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -195,6 +218,17 @@ export default function NotificationBell() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [open])
 
+  // Follow the bell if the window is resized or the page scrolls while open
+  useEffect(() => {
+    if (!open) return
+    window.addEventListener('resize', placeDropdown)
+    window.addEventListener('scroll', placeDropdown, true)
+    return () => {
+      window.removeEventListener('resize', placeDropdown)
+      window.removeEventListener('scroll', placeDropdown, true)
+    }
+  }, [open, placeDropdown])
+
   // Close on Escape
   useEffect(() => {
     function handleEsc(e: KeyboardEvent) {
@@ -219,12 +253,17 @@ export default function NotificationBell() {
   const markAllRead = useCallback(async () => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })))
     setUnreadCount(0)
-    await fetch('/api/notifications', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ all: true }),
-    })
-  }, [])
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ all: true }),
+      })
+      if (!res.ok) fetchNotifications()
+    } catch {
+      fetchNotifications()
+    }
+  }, [fetchNotifications])
 
   const router = useRouter()
 
@@ -272,10 +311,7 @@ export default function NotificationBell() {
       <button
         ref={buttonRef}
         onClick={() => {
-          if (!open && buttonRef.current) {
-            const rect = buttonRef.current.getBoundingClientRect()
-            setDropdownPos({ top: rect.bottom + 12, left: rect.left })
-          }
+          if (!open) placeDropdown()
           setOpen(prev => !prev)
         }}
         className={`relative w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 ${
@@ -296,11 +332,11 @@ export default function NotificationBell() {
       {open && (
         <div
           ref={dropdownRef}
-          style={{ top: dropdownPos.top, left: dropdownPos.left }}
-          className="fixed w-[360px] max-h-[480px] bg-[#141416] border border-white/[0.08] rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)] z-[100] flex flex-col overflow-hidden"
+          style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width, maxHeight: dropdownPos.maxHeight }}
+          className="fixed bg-[#141416] border border-white/[0.08] rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.04)] z-[100] flex flex-col overflow-hidden"
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4">
+          <div className="flex items-center justify-between gap-3 px-5 py-4 shrink-0">
             <div className="flex items-center gap-2.5">
               <h3 className="text-white text-[15px] font-semibold tracking-tight">Notifications</h3>
               {unreadCount > 0 && (
@@ -312,7 +348,7 @@ export default function NotificationBell() {
             {unreadCount > 0 && (
               <button
                 onClick={markAllRead}
-                className="text-[11px] font-medium text-white/40 hover:text-white transition-colors"
+                className="shrink-0 text-[11px] font-medium text-white/40 hover:text-white transition-colors"
               >
                 Mark all read
               </button>
@@ -322,7 +358,7 @@ export default function NotificationBell() {
           <div className="h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
 
           {/* List */}
-          <div className="flex-1 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
             {loading ? (
               <div className="flex items-center justify-center py-16">
                 <div className="w-5 h-5 border-2 border-white/10 border-t-white/40 rounded-full animate-spin" />
@@ -383,7 +419,7 @@ export default function NotificationBell() {
 
           {/* Footer */}
           <div className="h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
-          <div className="px-5 py-3 flex items-center justify-center">
+          <div className="px-5 py-3 flex items-center justify-center shrink-0">
             <a
               href="/dashboard/settings/notifications"
               className="text-[11px] font-medium text-white/30 hover:text-white/60 transition-colors flex items-center gap-1.5"
