@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       .select('id', { count: 'exact', head: true })
       .eq('tenant_id', tenant.id)
       .in('status', ['available', 'active'])
+    .eq('is_sample', false)
     hasActiveFleet = (count ?? 0) > 0
   }
 

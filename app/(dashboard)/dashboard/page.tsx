@@ -179,7 +179,7 @@ export default async function DashboardPage() {
     consignedIds,
   ] = await Promise.all([
     supabase.from('tenants').select('slug').eq('id', tenantId).single(),
-    supabase.from('cars').select('id, make, model, model_full, status, mileage').eq('tenant_id', tenantId),
+    supabase.from('cars').select('id, make, model, model_full, status, mileage, is_sample').eq('tenant_id', tenantId),
     // Completed + active rentals touching the history window → revenue, utilization, sparklines
     supabase.from('reservations').select('id, car_id, pickup_date, return_date, status, total_amount').eq('tenant_id', tenantId).in('status', ['completed', 'active']).lte('pickup_date', today).or(`return_date.is.null,return_date.gte.${historyStart}`),
     supabase.from('car_services').select('id, car_id, service_type, service_date, created_at, cost, next_service_date, next_service_mileage').eq('tenant_id', tenantId),
@@ -204,6 +204,9 @@ export default async function DashboardPage() {
     .single()
 
   const carRows = (cars ?? []) as Car[]
+  // The sample car new accounts start with doesn't count as having added a car.
+  const ownCarCount = carRows.filter((c) => !c.is_sample).length
+  const hasSampleCar = carRows.some((c) => c.is_sample)
   const svcRows = (services ?? []) as CarService[]
   const historyRows = (historyRes ?? []) as Reservation[]
   const recentRows = (recentReservations ?? []) as Reservation[]
@@ -303,8 +306,8 @@ export default async function DashboardPage() {
     {
       label: t.steps[0][0],
       hint: t.steps[0][1],
-      href: carRows.length > 0 ? '/dashboard/fleet' : '/dashboard/fleet?new=1',
-      done: carRows.length > 0,
+      href: ownCarCount > 0 ? '/dashboard/fleet' : '/dashboard/fleet?new=1',
+      done: ownCarCount > 0,
     },
     {
       label: t.steps[1][0],
@@ -368,7 +371,7 @@ export default async function DashboardPage() {
 
       {/* Setup checklist (hidden once every step is done; skipped if the setup query failed) */}
       {/* No cars yet: one clear first step, ahead of the checklist */}
-      {cars && carRows.length === 0 && <FirstCarPrompt lang={lang} />}
+      {cars && ownCarCount === 0 && <FirstCarPrompt lang={lang} hasSampleCar={hasSampleCar} />}
 
       {setup && !isEstablished && <GettingStarted steps={setupSteps} lang={lang} />}
 

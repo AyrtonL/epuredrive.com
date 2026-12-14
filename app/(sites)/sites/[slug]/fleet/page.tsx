@@ -78,6 +78,7 @@ export default async function FleetSubPage({ params, searchParams }: Props) {
     .select(PUBLIC_CAR_COLUMNS)
     .eq('tenant_id', typedTenant.id)
     .in('status', ['available', 'active'])
+    .eq('is_sample', false)
     .order('daily_rate', { ascending: true })
 
   const { data: cars } = await carsQuery
