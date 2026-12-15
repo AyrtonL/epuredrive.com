@@ -6,6 +6,7 @@ import type { Car } from '@/lib/supabase/types'
 import { updateCar } from '../actions'
 import ImageUploader from '../ImageUploader'
 import { COMMON_CAR_COLORS } from '@/lib/constants/car-colors'
+import ExternalCarFields, { type ExternalCarValue } from '../ExternalCarFields'
 
 interface Props {
   car: Car
@@ -46,6 +47,12 @@ export default function CarEditForm({ car }: Props) {
     !!car.color && !COMMON_CAR_COLORS.includes(car.color)
   )
   const [decoded, setDecoded] = useState<DecodedFields>({})
+  const [external, setExternal] = useState<ExternalCarValue>({
+    is_external: car.is_external ?? false,
+    external_daily_cost: car.external_daily_cost ?? null,
+    external_source: car.external_source ?? null,
+    hide_from_site: car.hide_from_site ?? false,
+  })
   const [images, setImages] = useState<string[]>([
     ...(car.image_url ? [car.image_url] : []),
     ...(car.gallery || []),
@@ -97,6 +104,10 @@ export default function CarEditForm({ car }: Props) {
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (external.is_external && !(Number(external.external_daily_cost) > 0)) {
+      setError('Enter what you pay per day for this rented-in car.')
+      return
+    }
     const fd = new FormData(e.currentTarget)
     const data = {
       make: (fd.get('make') as string) || decoded.make || car.make,
@@ -119,6 +130,10 @@ export default function CarEditForm({ car }: Props) {
       vin: vin || null,
       color: color || null,
       plate: (fd.get('plate') as string) || null,
+      is_external: !!external.is_external,
+      external_daily_cost: external.is_external ? Number(external.external_daily_cost) : null,
+      external_source: external.is_external ? external.external_source?.trim().slice(0, 120) || null : null,
+      hide_from_site: !!external.hide_from_site,
       ...(tireSizeSupported
         ? {
             tire_size: ((fd.get('tire_size') as string) || '').trim() || null,
@@ -216,6 +231,10 @@ export default function CarEditForm({ car }: Props) {
             <option value="retired">Retired</option>
           </select>
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <ExternalCarFields value={external} onChange={(patch) => setExternal((prev) => ({ ...prev, ...patch }))} />
       </div>
 
       {/* Color & Plate */}

@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
     .eq('id', carId)
     .eq('tenant_id', tenantId)
     .eq('is_sample', false)
+    .eq('hide_from_site', false)
     .maybeSingle()
 
   if (!carCheck) {

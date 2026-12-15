@@ -22,7 +22,7 @@ export default async function BookingsPage(props: { searchParams?: Promise<{ q?:
       .order('pickup_date', { ascending: false }),
     supabase
       .from('cars')
-      .select('id, make, model, model_full, daily_rate, weekly_rate, monthly_rate, miles_per_day, extra_mile_fee')
+      .select('id, make, model, model_full, daily_rate, weekly_rate, monthly_rate, miles_per_day, extra_mile_fee, is_external, external_daily_cost')
       .eq('tenant_id', tenantId),
     supabase
       .from('tenants')

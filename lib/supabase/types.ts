@@ -112,6 +112,14 @@ export interface Car {
   turo_vehicle_id: string | null
   /** The demo car new accounts start with; hidden from the booking site. */
   is_sample?: boolean | null
+  /** Rented in from someone else (not owned, not consigned) to cover bookings */
+  is_external?: boolean | null
+  /** What the operator pays per day for an external car; each booking adds days × this as an expense */
+  external_daily_cost?: number | null
+  /** Who the external car is rented from (internal note) */
+  external_source?: string | null
+  /** Never shown or bookable on the public booking site */
+  hide_from_site?: boolean | null
   mileage: number | null
   vin: string | null
   color: string | null

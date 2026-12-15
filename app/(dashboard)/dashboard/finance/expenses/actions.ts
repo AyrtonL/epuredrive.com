@@ -78,6 +78,9 @@ export async function deleteTransaction(id: string): Promise<{ error: string | n
   if (row?.source_key?.startsWith('rec:')) {
     return { error: 'This was created by a recurring expense. Edit or stop it under Expenses → Recurring.' }
   }
+  if (row?.source_key?.startsWith('external-car:')) {
+    return { error: 'This is the cost of a booking on a rented-in car. Change the car’s daily cost on its vehicle page, or cancel the booking.' }
+  }
 
   const { error } = await supabase.from('transactions').delete().eq('id', id).eq('tenant_id', tenantId)
   if (!error) {

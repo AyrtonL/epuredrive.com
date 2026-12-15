@@ -13,6 +13,14 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-15',
+    title: { en: 'Cars you rent from someone else', es: 'Autos que alquilas a otros' },
+    body: {
+      en: 'Add a car you rent in to cover a booking, with what you pay per day. Each booking on it adds that cost to Expenses, so you see the real profit, and the car stays off your booking site unless you show it.',
+      es: 'Agrega un auto que alquilas a otro para cubrir una reserva, con lo que pagas por día. Cada reserva en ese auto suma ese costo a Gastos, así ves la ganancia real, y el auto no aparece en tu sitio de reservas salvo que lo muestres.',
+    },
+  },
+  {
     date: '2026-12-14',
     title: { en: 'Pickup reminder for your renters', es: 'Recordatorio de recogida para tus clientes' },
     body: {

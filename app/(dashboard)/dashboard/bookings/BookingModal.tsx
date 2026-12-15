@@ -193,6 +193,17 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
     return c ? `${carDisplayName(c)}` : null
   }, [cars, formData.car_id])
   const nights = calcNights(formData.pickup_date, formData.return_date)
+  // Rented-in car: what this booking costs the operator (the DB adds it as an
+  // expense once the booking is confirmed), and what's left after it.
+  const externalCost = useMemo(() => {
+    const car = cars.find((c) => c.id === Number(formData.car_id))
+    const rate = Number(car?.external_daily_cost)
+    if (!car?.is_external || !(rate > 0) || nights == null) return null
+    const days = Math.max(1, nights)
+    const cost = Math.round(days * rate * 100) / 100
+    const total = Number(formData.total_amount)
+    return { days, rate, cost, profit: Number.isFinite(total) && formData.total_amount != null ? Math.round((total - cost) * 100) / 100 : null }
+  }, [cars, formData.car_id, formData.total_amount, nights])
   const suggestedTotal = useMemo(() => {
     const car = cars.find((c) => c.id === Number(formData.car_id))
     return suggestBookingTotal({
@@ -885,6 +896,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                       {cars.map((c) => (
                         <option key={c.id} value={c.id} className="bg-[#0d0d0d]">
                           {carDisplayName(c)}
+                          {c.is_external ? ' (rented in)' : ''}
                         </option>
                       ))}
                     </select>
@@ -1030,6 +1042,21 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                           Auto-calculate
                         </button>
                       </div>
+                    )}
+                    {externalCost && (
+                      <p className="text-xs text-amber-300/90 pt-1">
+                        Rented-in car: you pay ${externalCost.cost.toFixed(2)} ({externalCost.days}{' '}
+                        {externalCost.days === 1 ? 'day' : 'days'} × ${externalCost.rate.toFixed(2)}), added to Expenses
+                        once the booking is confirmed.
+                        {externalCost.profit != null && (
+                          <>
+                            {' '}
+                            <span className={externalCost.profit < 0 ? 'text-red-300' : 'text-emerald-300'}>
+                              Profit ${externalCost.profit.toFixed(2)}
+                            </span>
+                          </>
+                        )}
+                      </p>
                     )}
                   </div>
                   <div className="space-y-1">
