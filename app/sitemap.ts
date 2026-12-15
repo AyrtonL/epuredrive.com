@@ -78,6 +78,7 @@ async function tenantSitemap(slug: string): Promise<MetadataRoute.Sitemap> {
     .eq('tenant_id', tenant.id)
     .in('status', ['available', 'active'])
     .eq('is_sample', false)
+    .eq('hide_from_site', false)
   if (!cars || cars.length === 0) return []
 
   const base = tenantSiteUrl(slug)

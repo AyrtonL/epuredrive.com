@@ -82,6 +82,7 @@ export default async function FleetSubPage(props: Props) {
     .eq('tenant_id', typedTenant.id)
     .in('status', ['available', 'active'])
     .eq('is_sample', false)
+    .eq('hide_from_site', false)
     .order('daily_rate', { ascending: true })
 
   const { data: cars } = await carsQuery

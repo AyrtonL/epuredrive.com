@@ -7,6 +7,7 @@ import { createCar, updateCar } from './actions'
 import ModalPortal from '@/components/ui/ModalPortal'
 import ImageUploader from './ImageUploader'
 import { COMMON_CAR_COLORS } from '@/lib/constants/car-colors'
+import ExternalCarFields from './ExternalCarFields'
 
 interface Props {
   isOpen: boolean
@@ -102,6 +103,10 @@ export default function CarModal({ isOpen, onClose, car, tireSizeSupported = fal
       setErrorStr('Make and Model are required.')
       return
     }
+    if (formData.is_external && !(Number(formData.external_daily_cost) > 0)) {
+      setErrorStr('Enter what you pay per day for this rented-in car.')
+      return
+    }
 
     // Parse a numeric field to a number, preserving a legitimate 0 (a promo
     // rate or a brand-new 0-mile car). Only empty/invalid input becomes null.
@@ -139,6 +144,10 @@ export default function CarModal({ isOpen, onClose, car, tireSizeSupported = fal
       vin: formData.vin || null,
       color: formData.color || null,
       plate: formData.plate || null,
+      is_external: !!formData.is_external,
+      external_daily_cost: formData.is_external ? numOrNull(formData.external_daily_cost) : null,
+      external_source: formData.is_external ? formData.external_source?.trim().slice(0, 120) || null : null,
+      hide_from_site: !!formData.hide_from_site,
       ...(tireSizeSupported
         ? { tire_size: formData.tire_size?.trim() || null, tire_size_rear: formData.tire_size_rear?.trim() || null }
         : {}),
@@ -366,6 +375,8 @@ export default function CarModal({ isOpen, onClose, car, tireSizeSupported = fal
             </div>
             </>
             )}
+
+            <ExternalCarFields value={formData} onChange={(patch) => setFormData(prev => ({ ...prev, ...patch }))} />
 
             {/* Shown on the public car page. These used to be settable only via
                 VIN decode, so most cars had them empty. */}

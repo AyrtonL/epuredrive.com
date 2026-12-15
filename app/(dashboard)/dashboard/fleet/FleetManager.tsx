@@ -173,10 +173,14 @@ export default function FleetManager({ initialCars, consignedCarIds = [], insigh
                 )}
                 {/* Badges: consignment on the left, live status (on rent / overdue / available / …) on the right.
                     One row that wraps, so two long labels never cover each other on narrow cards. */}
-                {(insights[c.id] || consignedIds.has(c.id)) && (
+                {(insights[c.id] || consignedIds.has(c.id) || c.is_external) && (
                   <div className="absolute top-3 inset-x-3 flex flex-wrap items-start justify-between gap-2">
                     {consignedIds.has(c.id) ? (
                       <span className={`${BADGE_BASE} bg-purple-600 text-white border-purple-400/60`}>Consignment</span>
+                    ) : c.is_external ? (
+                      <span className={`${BADGE_BASE} bg-amber-600 text-white border-amber-400/60`}>
+                        Rented in{c.external_daily_cost ? ` · $${Number(c.external_daily_cost).toFixed(0)}/day` : ''}
+                      </span>
                     ) : <span />}
                     {insights[c.id] && (
                       <span className={`${BADGE_BASE} ${STATUS_BADGE[insights[c.id].status.kind]}`}>

@@ -39,6 +39,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       .eq('tenant_id', tenant.id)
       .in('status', ['available', 'active'])
     .eq('is_sample', false)
+    .eq('hide_from_site', false)
     hasActiveFleet = (count ?? 0) > 0
   }
 

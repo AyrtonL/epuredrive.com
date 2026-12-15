@@ -212,6 +212,7 @@ export default function ExpenseModal({ isOpen, onClose, expense, cars, consignme
                     <option value="registration" className="bg-[#0d0d0d]">📋 Registration / Tags</option>
                     <option value="toll" className="bg-[#0d0d0d]">🛣️ Toll / Sunpass</option>
                     <option value="repair" className="bg-[#0d0d0d]">👨‍🔧 Repair</option>
+                    <option value="car_rental" className="bg-[#0d0d0d]">🚙 Car rented from others</option>
                   </optgroup>
                   <optgroup label="Company" className="bg-[#0d0d0d]">
                     <option value="software" className="bg-[#0d0d0d]">💻 Software / Subscriptions</option>

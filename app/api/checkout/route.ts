@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
     .eq('id', carId)
     .eq('tenant_id', tenantId)
     .eq('is_sample', false)
+    .eq('hide_from_site', false)
     .single()
 
   if (!car || !car.daily_rate) {

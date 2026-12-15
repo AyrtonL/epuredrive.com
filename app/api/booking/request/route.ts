@@ -89,6 +89,7 @@ export async function POST(request: NextRequest) {
     .eq('id', data.car_id)
     .eq('tenant_id', data.tenant_id)
     .eq('is_sample', false)
+    .eq('hide_from_site', false)
     .single()
 
   if (carErr || !car) {
