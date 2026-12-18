@@ -181,6 +181,7 @@ export async function POST(request: Request) {
         notes: `Paid online — ${days} day${days !== 1 ? 's' : ''} via Stripe Checkout`,
         extras,
         payment_method: metadata.payment_method || 'card',
+        ...(metadata.bonzah === '1' ? { bonzah_requested: true } : {}),
         lang: emailLang(metadata.lang),
       })
       .select('id, booking_code')

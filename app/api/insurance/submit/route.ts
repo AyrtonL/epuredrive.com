@@ -3,6 +3,10 @@
  * Saves the renter's insurance on the booking (and the customer profile) once
  * the card photo is uploaded. Refuses a policy that ends before the car is due
  * back, so the operator never gets a card that won't cover the rental.
+ *
+ * POST { token, bonzahPolicyNumber } instead records a Bonzah policy the
+ * renter bought on Bonzah's site (companies that offer Bonzah only). No card
+ * photo: the operator checks the policy in Bonzah's partner portal.
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -10,6 +14,7 @@ import { rateLimit } from '@/lib/rate-limit'
 import { loadInsuranceReservation } from '@/lib/insurance/load'
 import { INSURANCE_BUCKET, coversRental, insuranceCardPath, isIsoDate } from '@/lib/insurance/renter-insurance'
 import { upsertCustomerFromBooking } from '@/lib/customers/syncFromBooking'
+import { loadBonzahSettings } from '@/lib/insurance/bonzah'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +26,9 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => null)
   const token = clean(body?.token, 200)
+
+  const bonzahPolicyNumber = clean(body?.bonzahPolicyNumber, 80)
+  if (bonzahPolicyNumber) return saveBonzahPolicy(token, bonzahPolicyNumber)
   const provider = clean(body?.provider, 120)
   const policyNumber = clean(body?.policyNumber, 80)
   const expirationDate = clean(body?.expirationDate, 10)
@@ -76,5 +84,25 @@ export async function POST(request: NextRequest) {
     console.error('[insurance/submit] customer sync', err instanceof Error ? err.message : err)
   }
 
+  return NextResponse.json({ ok: true })
+}
+
+async function saveBonzahPolicy(token: string, policyNumber: string) {
+  const supabase = createAdminClient()
+  const { reservation, open } = await loadInsuranceReservation(supabase, token)
+  if (!reservation) return NextResponse.json({ error: 'invalid_link' }, { status: 404 })
+  if (!open) return NextResponse.json({ error: 'closed' }, { status: 409 })
+
+  if (!(await loadBonzahSettings(supabase, reservation.tenant_id)).enabled) return NextResponse.json({ error: 'generic' }, { status: 400 })
+
+  const { error } = await supabase
+    .from('reservations')
+    .update({ bonzah_policy_number: policyNumber, bonzah_requested: true })
+    .eq('id', reservation.id)
+    .eq('tenant_id', reservation.tenant_id)
+  if (error) {
+    console.error('[insurance/submit] bonzah', error.message)
+    return NextResponse.json({ error: 'save_failed' }, { status: 500 })
+  }
   return NextResponse.json({ ok: true })
 }

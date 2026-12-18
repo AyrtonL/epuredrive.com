@@ -12,6 +12,7 @@ import {
   sendInsuranceLink,
   copyInsuranceLink,
   getInsuranceCardUrl,
+  saveBonzahPolicyNumber,
 } from './renter-protection-actions'
 import { insuranceState } from '@/lib/insurance/shared'
 
@@ -60,6 +61,8 @@ export default function RenterProtectionPanel({ reservation }: { reservation: Re
   const [msg, setMsg] = useState<{ text: string; error: boolean } | null>(null)
   const [link, setLink] = useState<string | null>(null)
   const [chargeAmount, setChargeAmount] = useState('')
+  const [bonzahPolicy, setBonzahPolicy] = useState(reservation.bonzah_policy_number ?? '')
+  const showBonzah = !!reservation.bonzah_requested || !!reservation.bonzah_policy_number
 
   const identityStatus = reservation.identity_status ?? null
   const depositStatus = reservation.deposit_hold_status ?? null
@@ -175,6 +178,46 @@ export default function RenterProtectionPanel({ reservation }: { reservation: Re
           </button>
         </div>
       </div>
+
+      {/* Bonzah coverage (referral): the renter buys it on Bonzah's site */}
+      {showBonzah && (
+        <div className="bg-white/5 rounded-2xl p-4 space-y-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold text-white">Bonzah coverage</span>
+              <span
+                className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-widest ${
+                  reservation.bonzah_policy_number ? 'bg-emerald-500/15 text-emerald-300' : 'bg-yellow-500/15 text-yellow-300'
+                }`}
+              >
+                {reservation.bonzah_policy_number ? 'Policy received' : 'Renter asked for it'}
+              </span>
+            </div>
+            <p className="text-[11px] text-white/40">
+              {reservation.bonzah_policy_number
+                ? 'Check this policy in your Bonzah partner portal before you hand over the car.'
+                : 'The renter ticked Bonzah coverage when booking. They buy it on Bonzah\u2019s site and send the policy number with the insurance link, or you can type it here.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              value={bonzahPolicy}
+              onChange={(e) => setBonzahPolicy(e.target.value)}
+              maxLength={80}
+              placeholder="Bonzah policy number"
+              className="flex-1 bg-white/5 border-none rounded-lg py-1.5 px-3 text-sm focus:ring-2 focus:ring-white/20 text-white"
+            />
+            <button
+              type="button"
+              disabled={isPending || bonzahPolicy.trim() === (reservation.bonzah_policy_number ?? '')}
+              onClick={() => run(() => saveBonzahPolicyNumber(reservation.id, bonzahPolicy))}
+              className={`${BUTTON} bg-white/10 text-white hover:bg-white/20 shrink-0`}
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Deposit hold */}
       <div className="bg-white/5 rounded-2xl p-4 space-y-3">
