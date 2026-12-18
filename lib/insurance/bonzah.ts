@@ -143,6 +143,16 @@ export const BONZAH_COPY = {
   },
 } as const
 
+/**
+ * Companies that can use Bonzah while it's being tested. Everyone else sees
+ * no Bonzah setting and no Bonzah offer, whatever their row says.
+ */
+export const BONZAH_PILOT_TENANTS: readonly string[] = ['8be5b928-ca59-4b29-a34b-75b18c9273db']
+
+export function bonzahAvailable(tenantId: string | null | undefined): boolean {
+  return !!tenantId && BONZAH_PILOT_TENANTS.includes(tenantId)
+}
+
 export interface BonzahSettings {
   enabled: boolean
   url: string
@@ -157,6 +167,7 @@ export async function loadBonzahSettings(
   supabase: { from: (table: string) => any },
   tenantId: string,
 ): Promise<BonzahSettings> {
+  if (!bonzahAvailable(tenantId)) return { enabled: false, url: BONZAH_DEFAULT_URL }
   try {
     const { data, error } = await supabase.from('tenants').select('bonzah_enabled, bonzah_url').eq('id', tenantId).maybeSingle()
     if (error || !data) return { enabled: false, url: BONZAH_DEFAULT_URL }

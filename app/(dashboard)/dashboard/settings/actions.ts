@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { requireTenantId } from '@/lib/supabase/dashboard-auth'
 import { isFeatureEnabled } from '@/lib/supabase/feature-flags'
 import { getEffectivePlan, isPlanAtLeast } from '@/lib/plan/effective-plan'
-import { isBonzahUrl } from '@/lib/insurance/bonzah'
+import { bonzahAvailable, isBonzahUrl } from '@/lib/insurance/bonzah'
 import type { ExperiencePillar, HowItWorksStep } from '@/lib/supabase/types'
 
 /** Minimum plan required for a tenant to configure a custom domain. Keep in sync with
@@ -419,6 +419,9 @@ export async function updateBonzah(data: {
   }
   const supabase = await createClient()
   const tenantId = await getTenantId()
+  if (!bonzahAvailable(tenantId)) {
+    return { error: 'Bonzah coverage is not available for this account yet.' }
+  }
   const { error } = await supabase
     .from('tenants')
     .update({ bonzah_enabled: data.bonzah_enabled === true, bonzah_url: data.bonzah_url })

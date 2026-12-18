@@ -9,7 +9,7 @@ import PaymentProcessorToggle from './PaymentProcessorToggle'
 import RentalFeesForm from './RentalFeesForm'
 import RenterProtectionForm from './RenterProtectionForm'
 import BonzahForm from './BonzahForm'
-import { BONZAH_DEFAULT_URL, loadBonzahSettings } from '@/lib/insurance/bonzah'
+import { BONZAH_DEFAULT_URL, bonzahAvailable, loadBonzahSettings } from '@/lib/insurance/bonzah'
 import { canUseRenterProtection } from '@/lib/stripe/renter-protection'
 import RecentPayments from './RecentPayments'
 
@@ -253,7 +253,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         />
       </div>
 
-      {/* Bonzah coverage (referral) */}
+      {/* Bonzah coverage (referral), only for pilot companies while it's tested */}
+      {bonzahAvailable(tenantId) && (
       <div className="glass border border-white/10 rounded-3xl p-8 lg:p-10">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-2.5 rounded-xl bg-sky-500/10 text-sky-400">
@@ -268,6 +269,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         </div>
         <BonzahForm enabled={bonzah.enabled} url={bonzah.url === BONZAH_DEFAULT_URL ? null : bonzah.url} />
       </div>
+      )}
     </div>
   )
 }
