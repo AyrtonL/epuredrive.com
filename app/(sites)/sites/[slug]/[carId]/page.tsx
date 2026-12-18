@@ -15,6 +15,7 @@ import CarDetailView from '@/components/sites/CarDetailView'
 import { PUBLIC_CAR_COLUMNS } from '@/lib/sites/public-car'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import BookingPaidPixel from '@/components/sites/BookingPaidPixel'
+import { loadBonzahSettings } from '@/lib/insurance/bonzah'
 
 interface Props {
   params: Promise<{ slug: string; carId: string }>
@@ -99,6 +100,7 @@ export default async function CarDetailPage(props: Props) {
   // Taxes the operator charges on bookings, so the price shown matches the charge.
   // tax_settings has no public read policy; read with the server-only admin client.
   const bookingTaxes = await loadBookingTaxes(createAdminClient(), tenant.id).catch(() => [])
+  const bonzah = await loadBonzahSettings(supabase, tenant.id)
 
   // Public row: only PUBLIC_CAR_COLUMNS are present (no VIN/plate/GPS).
   const typedCar = car as unknown as Car
@@ -158,6 +160,7 @@ export default async function CarDetailPage(props: Props) {
         pickupLocations={pickupLocations}
         rentalExtras={(rentalExtras as RentalExtra[]) ?? []}
         bookingTaxes={bookingTaxes}
+        bonzahEnabled={bonzah.enabled}
       />
     </div>
   )

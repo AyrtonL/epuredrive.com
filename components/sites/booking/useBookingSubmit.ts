@@ -19,6 +19,8 @@ export interface BookingPayload {
   extras: ReservationExtra[]
   payByCard: boolean
   paymentProcessor?: string
+  /** Renter ticked Bonzah coverage (they buy it on Bonzah's site) */
+  bonzah?: boolean
 }
 
 /**
@@ -33,12 +35,12 @@ async function readError(res: Response, fallback: string, lang: SiteLang): Promi
   return body.error || fallback
 }
 
-function confirmationUrl(bookingCode: string | undefined, car: Car): string {
+function confirmationUrl(bookingCode: string | undefined, car: Car, bonzah: boolean): string {
   const parts = window.location.pathname.split('/')
   const siteIdx = parts.indexOf('sites')
   const basePath = window.location.pathname.startsWith('/sites/') && siteIdx >= 0 ? `/sites/${parts[siteIdx + 1]}` : ''
   const carName = encodeURIComponent(`${car.make} ${car.model_full || car.model}`)
-  return `${basePath}/booking-confirmation?code=${encodeURIComponent(bookingCode ?? '')}&car=${carName}`
+  return `${basePath}/booking-confirmation?code=${encodeURIComponent(bookingCode ?? '')}&car=${carName}${bonzah ? '&bonzah=1' : ''}`
 }
 
 /** Card → hosted checkout (Stripe/Square); otherwise a reservation request. Prices are recomputed server-side. */
@@ -70,6 +72,7 @@ export function useBookingSubmit(lang: SiteLang = 'en') {
             pickup_location: p.locationLabel || undefined,
             total_amount: p.total,
             extras: p.extras.length > 0 ? p.extras : undefined,
+            bonzah: p.bonzah ? true : undefined,
             lang,
           }),
         })
@@ -98,13 +101,14 @@ export function useBookingSubmit(lang: SiteLang = 'en') {
           total_amount: p.total,
           notes: p.extras.map((e) => `${e.name} ($${e.subtotal})`).join(', ') || null,
           extras: p.extras.length > 0 ? p.extras : undefined,
+          bonzah: p.bonzah ? true : undefined,
           lang,
         }),
       })
       if (!res.ok) { setError(await readError(res, t.errGeneric, lang)); return }
       const result = (await res.json().catch(() => ({}))) as { bookingCode?: string }
       trackBookingSubmit({ ...analytics, payment_method: 'request' })
-      window.location.href = confirmationUrl(result.bookingCode, p.car)
+      window.location.href = confirmationUrl(result.bookingCode, p.car, !!p.bonzah)
     } catch {
       setError(t.errNetwork)
     } finally {

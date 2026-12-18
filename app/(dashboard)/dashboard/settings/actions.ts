@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { requireTenantId } from '@/lib/supabase/dashboard-auth'
 import { isFeatureEnabled } from '@/lib/supabase/feature-flags'
 import { getEffectivePlan, isPlanAtLeast } from '@/lib/plan/effective-plan'
+import { isBonzahUrl } from '@/lib/insurance/bonzah'
 import type { ExperiencePillar, HowItWorksStep } from '@/lib/supabase/types'
 
 /** Minimum plan required for a tenant to configure a custom domain. Keep in sync with
@@ -404,6 +405,23 @@ export async function updateRenterProtection(data: {
       require_id_verification: data.require_id_verification,
       deposit_hold_amount: data.deposit_hold_amount && data.deposit_hold_amount > 0 ? data.deposit_hold_amount : null,
     })
+    .eq('id', tenantId)
+  revalidatePath('/dashboard/settings/payments')
+  return { error: error?.message ?? null }
+}
+
+export async function updateBonzah(data: {
+  bonzah_enabled: boolean
+  bonzah_url: string | null
+}): Promise<{ error: string | null }> {
+  if (data.bonzah_url !== null && !isBonzahUrl(data.bonzah_url)) {
+    return { error: 'The Bonzah link must start with https:// and be on bonzah.com.' }
+  }
+  const supabase = await createClient()
+  const tenantId = await getTenantId()
+  const { error } = await supabase
+    .from('tenants')
+    .update({ bonzah_enabled: data.bonzah_enabled === true, bonzah_url: data.bonzah_url })
     .eq('id', tenantId)
   revalidatePath('/dashboard/settings/payments')
   return { error: error?.message ?? null }
