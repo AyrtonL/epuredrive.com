@@ -202,3 +202,30 @@ describe('middleware — language switch', () => {
     expect(res.headers.get('location')).toBeNull()
   })
 })
+
+describe('middleware — old tenant subdomains', () => {
+  it('permanently redirects an old subdomain to the current one', async () => {
+    const res = await middleware(makeRequest('epurecarent.epuredrive.com', '/'))
+    expect(res.status).toBe(301)
+    expect(res.headers.get('location')).toBe('https://epurerental.epuredrive.com/')
+    expect(createEdgeClient).not.toHaveBeenCalled()
+  })
+
+  it('keeps the path and query, without a doubled /sites prefix', async () => {
+    const res = await middleware(makeRequest('epurecarent.epuredrive.com', '/sites/epurecarent/fleet?lang=es'))
+    expect(res.status).toBe(301)
+    expect(res.headers.get('location')).toBe('https://epurerental.epuredrive.com/fleet?lang=es')
+  })
+
+  it('redirects the old slug under /sites on the main domain', async () => {
+    const res = await middleware(makeRequest('epuredrive.com', '/sites/epurecarent'))
+    expect(res.status).toBe(301)
+    expect(res.headers.get('location')).toBe('https://epurerental.epuredrive.com/')
+  })
+
+  it('leaves other tenants alone', async () => {
+    const res = await middleware(makeRequest('epurerental.epuredrive.com', '/'))
+    expect(res.status).toBe(200)
+    expect(new URL(res.headers.get('x-middleware-rewrite')!).pathname).toBe('/sites/epurerental')
+  })
+})
