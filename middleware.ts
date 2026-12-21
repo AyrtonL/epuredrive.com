@@ -45,6 +45,24 @@ async function tenantPathExists(slug: string, rest: string): Promise<boolean> {
   }
 }
 
+/**
+ * Old tenant subdomains that Google or shared links still point to, mapped to
+ * the slug that replaced them. They answer a permanent redirect instead of a
+ * 404, so the address keeps working and Search Console drops the error.
+ */
+const TENANT_SLUG_ALIASES: Record<string, string> = {
+  // éPure's own booking site lives at epurerental; epurecarent never existed
+  // as a tenant but was crawled (Search Console 404, Dec 2026).
+  epurecarent: 'epurerental',
+}
+
+function aliasRedirect(request: NextRequest, newSlug: string, rest: string): NextResponse {
+  const url = new URL(`https://${newSlug}.epuredrive.com`)
+  url.pathname = rest
+  url.search = request.nextUrl.search
+  return NextResponse.redirect(url, 301)
+}
+
 /** Rewrite target for paths that don't exist: Next serves app/not-found.tsx with a 404. */
 const NOT_FOUND_PATH = '/__not-found'
 
@@ -79,6 +97,9 @@ export async function middleware(request: NextRequest) {
 
   // Path 1: epuredrive.com subdomain → slug-based rewrite (no DB call)
   const slug = getTenantSlug(host)
+  if (slug && TENANT_SLUG_ALIASES[slug]) {
+    return aliasRedirect(request, TENANT_SLUG_ALIASES[slug], stripTenantBase(slug, pathname))
+  }
   if (slug) {
     requestHeaders.set(TENANT_HOST_HEADER, '1')
     // Don't rewrite API routes, robots.txt / sitemap.xml (host-aware app
@@ -92,6 +113,12 @@ export async function middleware(request: NextRequest) {
       ? `/sites/${slug}${rest === '/' ? '' : rest}`
       : NOT_FOUND_PATH
     return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
+  }
+
+  // Old slugs under /sites/ on the main domain go to the new tenant site too.
+  const aliasMatch = pathname.match(/^\/sites\/([^/]+)(\/.*)?$/)
+  if (aliasMatch && TENANT_SLUG_ALIASES[aliasMatch[1]]) {
+    return aliasRedirect(request, TENANT_SLUG_ALIASES[aliasMatch[1]], aliasMatch[2] ?? '/')
   }
 
   // Direct /sites/[slug]/[segment] paths on the main domain get the same check.
