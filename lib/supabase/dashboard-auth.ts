@@ -1,5 +1,23 @@
+import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient, getAuthUser } from './server'
+
+export const DASHBOARD_PROFILE_FIELDS = 'role, tenant_id, full_name, invited_by_user_id, invite_accepted_notified_at'
+
+/**
+ * One profiles read per request, shared by the dashboard layout and
+ * requireTenantId(). The layout and the page render at the same time, so
+ * without this every dashboard load ran the same profile query twice in
+ * parallel against the database.
+ */
+export const getDashboardProfile = cache(async (userId: string) => {
+  const supabase = await createClient()
+  return supabase
+    .from('profiles')
+    .select(DASHBOARD_PROFILE_FIELDS)
+    .eq('id', userId)
+    .maybeSingle()
+})
 
 /**
  * Fetches the authenticated user's tenant_id for dashboard pages.
@@ -14,11 +32,13 @@ export async function requireTenantId(): Promise<{ supabase: Awaited<ReturnType<
 
   if (!user) redirect('/login')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('tenant_id, full_name')
-    .eq('id', user.id)
-    .single()
+  let { data: profile, error: profileError } = await getDashboardProfile(user.id)
+  // The shared read failed (not "no row"): read again rather than treat the
+  // user as having no profile, same as before the read was shared.
+  if (profileError) {
+    const retry = await supabase.from('profiles').select(DASHBOARD_PROFILE_FIELDS).eq('id', user.id).maybeSingle()
+    profile = retry.data
+  }
 
   if (profile?.tenant_id) {
     // Force name collection for invited users who haven't completed onboarding
