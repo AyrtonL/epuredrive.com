@@ -1,7 +1,7 @@
 // components/dashboard/Sidebar.tsx
 'use client'
 
-import Link from 'next/link'
+import IntentLink from './IntentLink'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
@@ -169,13 +169,13 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
       {/* ── Quick action ──────────────────────────────────────────────── */}
       {canBook && (
         <div className="px-3 pt-4 shrink-0">
-          <Link
+          <IntentLink
             href="/dashboard/bookings?new=1"
             className="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl bg-white text-black text-[13px] font-bold hover:bg-white/90 transition-colors"
           >
             <IconPlus className="w-4 h-4" />
             {t.newBooking}
-          </Link>
+          </IntentLink>
         </div>
       )}
 
@@ -214,7 +214,7 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
                             {entry.children.map((child) => {
                               const active = isActive(pathname, child.href)
                               return (
-                                <Link
+                                <IntentLink
                                   key={child.href}
                                   href={child.href}
                                   tabIndex={isOpen ? undefined : -1}
@@ -224,7 +224,7 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
                                   }`}
                                 >
                                   {isAdmin ? child.label : navLabel(child.label, lang)}
-                                </Link>
+                                </IntentLink>
                               )
                             })}
                           </div>
@@ -235,7 +235,7 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
 
                   const active = isActive(pathname, entry.href)
                   return (
-                    <Link
+                    <IntentLink
                       key={entry.href}
                       href={entry.href}
                       aria-current={active ? 'page' : undefined}
@@ -247,7 +247,7 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
                     >
                       <NavIcon label={entry.label} className={`w-4 h-4 shrink-0 ${active ? 'opacity-100' : 'opacity-60'}`} />
                       <span>{navLabel(entry.label, lang)}</span>
-                    </Link>
+                    </IntentLink>
                   )
                 })}
               </div>
@@ -269,13 +269,13 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
               <IconGlobe className="w-4 h-4" />
               {t.switchLanguage}
             </button>
-            <Link
+            <IntentLink
               href="/dashboard/feedback"
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors text-[13px]"
             >
               <NavIcon label="Feedback" className="w-4 h-4" />
               {t.sendFeedback}
-            </Link>
+            </IntentLink>
             <button
               type="button"
               onClick={handleLogout}
@@ -325,13 +325,13 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
         </button>
         <span className="text-sm font-bold text-white tracking-wide truncate flex-1">{displayBrand}</span>
         {canBook && (
-          <Link
+          <IntentLink
             href="/dashboard/bookings?new=1"
             aria-label={t.newBooking}
             className="w-10 h-10 -mr-1 rounded-xl flex items-center justify-center bg-white text-black active:bg-white/80"
           >
             <IconPlus className="w-5 h-5" />
-          </Link>
+          </IntentLink>
         )}
       </header>
 
@@ -350,7 +350,7 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
             const active = isActive(pathname, tab.href)
             return (
               <li key={tab.href}>
-                <Link
+                <IntentLink
                   href={tab.href}
                   aria-current={active ? 'page' : undefined}
                   className={`flex flex-col items-center justify-center gap-1 h-16 text-[11px] font-medium transition-colors ${
@@ -359,7 +359,7 @@ export default function Sidebar({ email, role, name, tenantName, tenantLogoUrl, 
                 >
                   <NavIcon label={tab.label} className="w-5 h-5" />
                   {navLabel(tab.label, lang)}
-                </Link>
+                </IntentLink>
               </li>
             )
           })}

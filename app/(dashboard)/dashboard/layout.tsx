@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { headers } from 'next/headers'
 import { createClient, getAuthUser } from '@/lib/supabase/server'
+import { DASHBOARD_PROFILE_FIELDS, getDashboardProfile } from '@/lib/supabase/dashboard-auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getFeatureFlags } from '@/lib/supabase/feature-flags'
 import { getEffectivePlan, type PlanAccess } from '@/lib/plan/effective-plan'
@@ -52,12 +53,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (!user) redirect('/login')
 
-  const PROFILE_FIELDS = 'role, tenant_id, full_name, invited_by_user_id, invite_accepted_notified_at'
-  let { data: initialProfile, error: profileError } = await supabase
-    .from('profiles')
-    .select(PROFILE_FIELDS)
-    .eq('id', user.id)
-    .maybeSingle()
+  const PROFILE_FIELDS = DASHBOARD_PROFILE_FIELDS
+  let { data: initialProfile, error: profileError } = await getDashboardProfile(user.id)
 
   // A failed read (e.g. mid token refresh) is NOT "this user has no tenant".
   // Re-read server-side instead of falling into the self-heal below, which on
