@@ -5,6 +5,7 @@ import { getTenantSlug } from '@/lib/utils/routing'
 import { createEdgeClient } from '@/lib/supabase/edge'
 import { refreshSession } from '@/lib/supabase/middleware'
 import { TENANT_HOST_HEADER } from '@/lib/utils/site-base-header'
+import { TENANT_SLUG_ALIASES } from '@/lib/utils/tenant-slug-aliases'
 
 /**
  * Root-level files that must not be rewritten into a tenant site: the
@@ -43,17 +44,6 @@ async function tenantPathExists(slug: string, rest: string): Promise<boolean> {
   } catch {
     return true
   }
-}
-
-/**
- * Old tenant subdomains that Google or shared links still point to, mapped to
- * the slug that replaced them. They answer a permanent redirect instead of a
- * 404, so the address keeps working and Search Console drops the error.
- */
-const TENANT_SLUG_ALIASES: Record<string, string> = {
-  // éPure's own booking site lives at epurerental; epurecarent never existed
-  // as a tenant but was crawled (Search Console 404, Dec 2026).
-  epurecarent: 'epurerental',
 }
 
 function aliasRedirect(request: NextRequest, newSlug: string, rest: string): NextResponse {
