@@ -9,11 +9,12 @@ import BookingPaidPixel from '@/components/sites/BookingPaidPixel'
 import { getSiteBase } from '@/lib/utils/site-base'
 import { getSiteLang } from '@/lib/i18n/site-server'
 import { longSiteDate, siteDict } from '@/lib/i18n/site'
+import { BONZAH_COPY, loadBonzahSettings } from '@/lib/insurance/bonzah'
 
 interface Props {
   params: Promise<{ slug: string }>
   /** code: booking code of a pay-at-pickup request. paid=1: back from Stripe/Square. */
-  searchParams: Promise<{ code?: string; car?: string; paid?: string }>
+  searchParams: Promise<{ code?: string; car?: string; paid?: string; bonzah?: string }>
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,6 +40,10 @@ export default async function BookingConfirmationPage(props: Props) {
 
   const base = await getSiteBase(params.slug)
   const paid = searchParams.paid === '1'
+  // The renter ticked Bonzah coverage: send them to Bonzah's site to buy it.
+  const bonzah = searchParams.bonzah === '1' ? await loadBonzahSettings(supabase, tenant.id) : null
+  const showBonzah = !!bonzah?.enabled
+  const bz = BONZAH_COPY[lang === 'es' ? 'es' : 'en']
   const tenantName = (tenant.brand_name || tenant.name) as string
   const carName = searchParams.car ? decodeURIComponent(searchParams.car).slice(0, 120) : t.yourVehicle
   const code = (searchParams.code ?? '').trim().toUpperCase()
@@ -130,6 +135,21 @@ export default async function BookingConfirmationPage(props: Props) {
                   }
                 />
               </div>
+            </div>
+          )}
+
+          {showBonzah && (
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-6 mb-8 space-y-3 relative z-10">
+              <p className="text-sm font-bold text-white">{bz.confirmTitle}</p>
+              <p className="text-white/60 text-xs leading-relaxed">{bz.confirmBody}</p>
+              <a
+                href={bonzah?.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center w-full py-3.5 rounded-2xl bg-white text-black text-[10px] font-black uppercase tracking-widest hover:bg-white/90 transition-all"
+              >
+                {bz.confirmButton}
+              </a>
             </div>
           )}
 

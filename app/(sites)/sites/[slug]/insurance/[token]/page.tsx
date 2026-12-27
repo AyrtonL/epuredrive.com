@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { loadInsuranceReservation } from '@/lib/insurance/load'
+import { loadBonzahSettings } from '@/lib/insurance/bonzah'
 import InsuranceForm, { type InsuranceLang } from './InsuranceForm'
 
 export const dynamic = 'force-dynamic'
@@ -65,6 +66,23 @@ export default async function InsurancePage(props: Props) {
     )
   }
 
+  // Bonzah (referral) only for companies that offer it; read apart so the page
+  // still works if those columns are missing.
+  const bonzahSettings = await loadBonzahSettings(supabase, reservation.tenant_id)
+  let bonzah: { url: string; policyNumber: string; requested: boolean } | null = null
+  if (bonzahSettings.enabled) {
+    const { data: bz } = await supabase
+      .from('reservations')
+      .select('bonzah_requested, bonzah_policy_number')
+      .eq('id', reservation.id)
+      .maybeSingle()
+    bonzah = {
+      url: bonzahSettings.url,
+      policyNumber: (bz?.bonzah_policy_number as string | null) || '',
+      requested: bz?.bonzah_requested === true,
+    }
+  }
+
   return (
     <InsuranceForm
       lang={lang}
@@ -82,6 +100,7 @@ export default async function InsurancePage(props: Props) {
         expirationDate: reservation.insurance_expiration_date || '',
       }}
       alreadySent={!!reservation.insurance_provider && !!reservation.insurance_policy_number}
+      bonzah={bonzah}
     />
   )
 }

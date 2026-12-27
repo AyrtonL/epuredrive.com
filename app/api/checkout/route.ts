@@ -10,6 +10,7 @@ import { prepareBooking } from '@/lib/booking/prepare'
 import { taxLineLabel } from '@/lib/pricing/taxes'
 import type { PickupLocation } from '@/lib/supabase/types'
 import { canUseRenterProtection, depositHoldCents } from '@/lib/stripe/renter-protection'
+import { loadBonzahSettings } from '@/lib/insurance/bonzah'
 
 export async function POST(request: NextRequest) {
   const limited = rateLimit(request, 'checkout', { windowMs: 60_000, max: 10 })
@@ -131,6 +132,8 @@ export async function POST(request: NextRequest) {
       : []),
   ]
   const totalCents = quote.totalCents
+  // Renter ticked Bonzah coverage (bought later on Bonzah's site, not charged here).
+  const wantsBonzah = data.bonzah === true && (await loadBonzahSettings(supabase, tenant.id)).enabled
 
   // No platform fee on online payments. Kept as a guard so a non-zero
   // rate would still be passed to Stripe if one is ever reintroduced.
@@ -177,11 +180,12 @@ export async function POST(request: NextRequest) {
           tax_lines: quote.taxLines.length > 0 ? JSON.stringify(quote.taxLines).slice(0, 500) : '',
           payment_method: 'card',
           deposit_hold: saveCardForDeposit ? String(depositHoldCents(tenant)) : '',
+          bonzah: wantsBonzah ? '1' : '',
           lang,
         },
         // Stripe's page in the renter's language; back to the confirmation page once paid.
         locale: lang === 'es' ? 'es' : 'auto',
-        success_url: `${origin}/sites/${tenant.slug}/booking-confirmation?paid=1&car=${encodeURIComponent(carName)}`,
+        success_url: `${origin}/sites/${tenant.slug}/booking-confirmation?paid=1&car=${encodeURIComponent(carName)}${wantsBonzah ? '&bonzah=1' : ''}`,
         cancel_url: `${origin}/sites/${tenant.slug}/${carId}`,
       },
       {

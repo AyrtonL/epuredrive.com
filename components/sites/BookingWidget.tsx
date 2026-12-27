@@ -14,6 +14,7 @@ import PriceSummary from './booking/PriceSummary'
 import ExtrasPicker from './booking/ExtrasPicker'
 import CustomerDetailsForm from './booking/CustomerDetailsForm'
 import MobileBookingBar from './booking/MobileBookingBar'
+import BonzahOffer from './booking/BonzahOffer'
 import { useBookingSubmit } from './booking/useBookingSubmit'
 import { CHOICE, FIELD, FIELD_ERROR, LABEL, PRIMARY_BTN } from './booking/styles'
 import { useSiteLang } from './SiteLang'
@@ -30,6 +31,8 @@ interface Props {
   cardSurchargeRate?: number | null
   rentalExtras?: RentalExtra[]
   bookingTaxes?: BookingTax[]
+  /** Offer optional Bonzah coverage (referral) on this booking */
+  bonzahEnabled?: boolean
 }
 
 const TIME_OPTIONS = [
@@ -43,7 +46,7 @@ const overlaps = (a1: string, a2: string, b1: string, b2: string): boolean => a1
 
 const EMPTY_CUSTOMER: CustomerInput = { name: '', email: '', phone: '' }
 
-export default function BookingWidget({ car, tenantId, pickupLocations = [], whatsappPhone, paymentsEnabled, paymentProcessor, cardSurchargeRate, rentalExtras = [], bookingTaxes = [] }: Props) {
+export default function BookingWidget({ car, tenantId, pickupLocations = [], whatsappPhone, paymentsEnabled, paymentProcessor, cardSurchargeRate, rentalExtras = [], bookingTaxes = [], bonzahEnabled = false }: Props) {
   const { lang, theme, t } = useSiteLang()
   const shortDate = (d: string): string => shortSiteDate(d, lang)
   const [pickDate, setPickDate] = useState('')
@@ -57,6 +60,7 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
   const [bookedRanges, setBookedRanges] = useState<BookedRange[]>([])
   const [selectedExtras, setSelectedExtras] = useState<Record<string, boolean>>({})
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'cash'>('card')
+  const [wantsBonzah, setWantsBonzah] = useState(false)
   const [step, setStep] = useState<'trip' | 'details'>('trip')
   const [customer, setCustomer] = useState<CustomerInput>(EMPTY_CUSTOMER)
   const [openCalendarSignal, setOpenCalendarSignal] = useState(0)
@@ -177,7 +181,7 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
       const perDay = e.pricing_type === 'per_day'
       return { extra_id: e.id, name: e.name, pricing_type: e.pricing_type, unit_price: e.price, quantity: perDay ? days : 1, subtotal: perDay ? days * e.price : e.price }
     })
-    void submit({ tenantId, car, customer, pickDate, retDate, pickTime, retTime, locationLabel, total, extras, payByCard, paymentProcessor })
+    void submit({ tenantId, car, customer, pickDate, retDate, pickTime, retTime, locationLabel, total, extras, payByCard, paymentProcessor, bonzah: bonzahEnabled && wantsBonzah })
   }
 
   const barAction = !hasDates ? t.chooseDates : step === 'details' ? t.barFinish : t.barReserve
@@ -284,6 +288,9 @@ export default function BookingWidget({ car, tenantId, pickupLocations = [], wha
           selected={selectedExtras}
           onToggle={(id) => setSelectedExtras((prev) => ({ ...prev, [id]: !prev[id] }))}
         />
+
+        {/* Optional Bonzah coverage: unticked, not part of the price */}
+        {bonzahEnabled && <BonzahOffer checked={wantsBonzah} onChange={setWantsBonzah} />}
 
         {/* 4. Payment */}
         {paymentsEnabled && (

@@ -194,3 +194,17 @@ export async function getInsuranceCardUrl(reservationId: string): Promise<{ url:
   const { data } = await supabase.storage.from(INSURANCE_BUCKET).createSignedUrl(path, 60 * 10)
   return { url: data?.signedUrl ?? null }
 }
+
+/** Save (or clear) the Bonzah policy number on a booking, typed by the operator. */
+export async function saveBonzahPolicyNumber(reservationId: string, policyNumber: string): Promise<Result> {
+  const { supabase, tenantId } = await requireTenantId()
+  const value = policyNumber.trim().slice(0, 80) || null
+  const { error } = await supabase
+    .from('reservations')
+    .update({ bonzah_policy_number: value })
+    .eq('id', reservationId)
+    .eq('tenant_id', tenantId)
+  if (error) return { error: error.message }
+  revalidatePath('/dashboard/bookings')
+  return { error: null, message: value ? 'Bonzah policy saved. Check it in your Bonzah partner portal before pickup.' : 'Bonzah policy removed.' }
+}

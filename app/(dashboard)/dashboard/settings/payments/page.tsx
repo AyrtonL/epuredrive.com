@@ -8,6 +8,8 @@ import SquareConnectButton from './SquareConnectButton'
 import PaymentProcessorToggle from './PaymentProcessorToggle'
 import RentalFeesForm from './RentalFeesForm'
 import RenterProtectionForm from './RenterProtectionForm'
+import BonzahForm from './BonzahForm'
+import { BONZAH_DEFAULT_URL, bonzahAvailable, loadBonzahSettings } from '@/lib/insurance/bonzah'
 import { canUseRenterProtection } from '@/lib/stripe/renter-protection'
 import RecentPayments from './RecentPayments'
 
@@ -18,6 +20,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     .select('fuel_charge_per_level, plan, complimentary_access, trial_started_at, square_merchant_id, square_location_id, payment_processor, stripe_account_id, require_id_verification, deposit_hold_amount')
     .eq('id', tenantId)
     .single()
+  const bonzah = await loadBonzahSettings(supabase, tenantId)
 
   const params = await searchParams
   const status = await getConnectAccountStatus()
@@ -249,6 +252,24 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
           stripeConnected={status.chargesEnabled}
         />
       </div>
+
+      {/* Bonzah coverage (referral), only for pilot companies while it's tested */}
+      {bonzahAvailable(tenantId) && (
+      <div className="glass border border-white/10 rounded-3xl p-8 lg:p-10">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="p-2.5 rounded-xl bg-sky-500/10 text-sky-400">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3l7 4v5c0 4.418-2.985 8.165-7 9-4.015-.835-7-4.582-7-9V7l7-4z" />
+            </svg>
+          </div>
+          <div>
+            <h3 className="text-white font-bold text-base">Bonzah Coverage</h3>
+            <p className="text-[10px] text-white/30 uppercase tracking-widest font-bold">Optional rental insurance for renters</p>
+          </div>
+        </div>
+        <BonzahForm enabled={bonzah.enabled} url={bonzah.url === BONZAH_DEFAULT_URL ? null : bonzah.url} />
+      </div>
+      )}
     </div>
   )
 }

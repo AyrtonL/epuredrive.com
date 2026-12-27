@@ -13,6 +13,7 @@ import { isValidPhone } from '@/lib/booking/customer'
 import type { PickupLocation } from '@/lib/supabase/types'
 import { emailLang, emailLocation, emailShownDate, type EmailLang } from '@/lib/email/lang'
 import { escapeHtml } from '@/lib/email/templates/_layout'
+import { loadBonzahSettings } from '@/lib/insurance/bonzah'
 
 const rateLimitStore = new Map<string, number[]>()
 
@@ -148,6 +149,8 @@ export async function POST(request: NextRequest) {
       extras: quote.extras.length > 0 ? quote.extras : null,
       booking_code: bookingCode,
       payment_method: 'cash',
+      // Renter ticked Bonzah coverage (bought on Bonzah's site, not charged here)
+      ...(data.bonzah === true && (await loadBonzahSettings(supabase, tenant.id)).enabled ? { bonzah_requested: true } : {}),
       lang,
     })
     .select('id, booking_code')

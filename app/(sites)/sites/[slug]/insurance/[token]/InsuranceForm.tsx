@@ -41,6 +41,14 @@ const COPY = {
       generic: 'Something went wrong. Please try again.',
     } as Record<string, string>,
     dates: (from: string, to: string) => `${from} to ${to}`,
+    modeOwn: 'My own auto insurance',
+    modeBonzah: 'Coverage from Bonzah',
+    bonzahIntro: 'No auto insurance? You can buy rental coverage from Bonzah, an independent insurance company, on its site at its prices. Then enter the policy number here.',
+    bonzahBuy: 'Buy coverage on Bonzah',
+    bonzahPolicy: 'Bonzah policy number',
+    bonzahSubmit: 'Send my Bonzah policy',
+    bonzahMissing: 'Enter your Bonzah policy number.',
+    bonzahDoneBody: (company: string) => `${company} will check your Bonzah policy before pickup.`,
   },
   es: {
     title: 'Tu seguro de auto',
@@ -71,6 +79,14 @@ const COPY = {
       generic: 'Algo salió mal. Intenta de nuevo.',
     } as Record<string, string>,
     dates: (from: string, to: string) => `${from} al ${to}`,
+    modeOwn: 'Mi propio seguro de auto',
+    modeBonzah: 'Cobertura de Bonzah',
+    bonzahIntro: '¿No tienes seguro de auto? Puedes comprar cobertura de renta con Bonzah, una compañía de seguros independiente, en su sitio y con sus precios. Luego escribe aquí el número de póliza.',
+    bonzahBuy: 'Comprar cobertura en Bonzah',
+    bonzahPolicy: 'Número de póliza de Bonzah',
+    bonzahSubmit: 'Enviar mi póliza de Bonzah',
+    bonzahMissing: 'Escribe el número de póliza de Bonzah.',
+    bonzahDoneBody: (company: string) => `${company} va a revisar tu póliza de Bonzah antes de la entrega.`,
   },
 }
 
@@ -86,6 +102,8 @@ interface Props {
   returnDate: string | null
   initial: { provider: string; policyNumber: string; expirationDate: string }
   alreadySent: boolean
+  /** Set when the company offers Bonzah coverage (referral). */
+  bonzah: { url: string; policyNumber: string; requested: boolean } | null
 }
 
 function formatDate(iso: string | null, lang: InsuranceLang): string {
@@ -112,6 +130,33 @@ export default function InsuranceForm(props: Props) {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const bonzah = props.bonzah
+  const [mode, setMode] = useState<'own' | 'bonzah'>(
+    bonzah && (bonzah.policyNumber || (bonzah.requested && !props.alreadySent)) ? 'bonzah' : 'own',
+  )
+  const [bonzahPolicy, setBonzahPolicy] = useState(bonzah?.policyNumber ?? '')
+
+  async function handleBonzahSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (!bonzahPolicy.trim()) return setError(t.bonzahMissing)
+    setSubmitting(true)
+    try {
+      const res = await fetch('/api/insurance/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, bonzahPolicyNumber: bonzahPolicy }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'generic')
+      setDone(true)
+    } catch (err: unknown) {
+      const code = err instanceof Error ? err.message : 'generic'
+      setError(t.errors[code] ?? t.errors.generic)
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   const otherLang: InsuranceLang = lang === 'es' ? 'en' : 'es'
 
@@ -168,7 +213,7 @@ export default function InsuranceForm(props: Props) {
       <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4" lang={lang}>
         <div className="bg-white rounded-2xl shadow-sm p-8 max-w-sm w-full text-center">
           <p className="text-gray-900 font-semibold">{t.doneTitle}</p>
-          <p className="text-gray-500 text-sm mt-2">{t.doneBody(tenantName)}</p>
+          <p className="text-gray-500 text-sm mt-2">{mode === 'bonzah' ? t.bonzahDoneBody(tenantName) : t.doneBody(tenantName)}</p>
         </div>
       </div>
     )
@@ -201,6 +246,56 @@ export default function InsuranceForm(props: Props) {
 
         {props.alreadySent && <p className="text-xs text-emerald-700 bg-emerald-50 rounded-xl px-3 py-2 mb-4">{t.already}</p>}
 
+        {bonzah && (
+          <div className="grid grid-cols-2 gap-2 mb-4" role="radiogroup">
+            {(['own', 'bonzah'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                onClick={() => { setMode(m); setError(null) }}
+                className={`rounded-xl border p-2.5 text-xs font-semibold ${mode === m ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`}
+              >
+                {m === 'own' ? t.modeOwn : t.modeBonzah}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {bonzah && mode === 'bonzah' ? (
+          <form onSubmit={handleBonzahSubmit} className="space-y-4">
+            <p className="text-sm text-gray-600">{t.bonzahIntro}</p>
+            <a
+              href={bonzah.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full text-center py-3 rounded-xl border border-gray-300 text-gray-900 font-semibold text-sm hover:border-gray-500"
+            >
+              {t.bonzahBuy}
+            </a>
+            <div>
+              <label htmlFor="ins-bonzah" className={LABEL}>{t.bonzahPolicy}</label>
+              <input
+                id="ins-bonzah"
+                value={bonzahPolicy}
+                onChange={(e) => setBonzahPolicy(e.target.value)}
+                maxLength={80}
+                autoComplete="off"
+                className={INPUT}
+                disabled={submitting}
+              />
+            </div>
+            {error && <p className="text-red-500 text-sm">{error}</p>}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 rounded-xl bg-gray-900 text-white font-semibold text-sm disabled:opacity-50"
+            >
+              {submitting ? t.sending : t.bonzahSubmit}
+            </button>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="ins-provider" className={LABEL}>{t.provider}</label>
@@ -267,6 +362,7 @@ export default function InsuranceForm(props: Props) {
             {submitting ? t.sending : t.submit}
           </button>
         </form>
+        )}
       </div>
     </div>
   )

@@ -75,6 +75,10 @@ export interface Tenant {
   activation_reminder_sent_at?: string | null
   /** Last dashboard visit by a team member (superuser visits excluded); throttled to 10 min */
   last_seen_at?: string | null
+  /** Offer Bonzah rental coverage (by referral) on the booking site */
+  bonzah_enabled?: boolean | null
+  /** The operator's Bonzah link (must be on bonzah.com); null = bonzah.com */
+  bonzah_url?: string | null
 }
 
 export interface Car {
@@ -227,6 +231,8 @@ export interface Reservation {
   lang?: 'en' | 'es' | null  // language the renter booked in; their emails follow it (null = English)
   deposit_hold_status?: string | null  // 'scheduled' | 'held' | 'released' | 'captured' | 'expired' | 'failed'
   deposit_hold_amount?: number | null
+  bonzah_requested?: boolean | null  // renter ticked "coverage from Bonzah" when booking
+  bonzah_policy_number?: string | null  // Bonzah policy the renter bought (checked in Bonzah's portal)
   deposit_captured_amount?: number | null
   deposit_hold_error?: string | null
 }
