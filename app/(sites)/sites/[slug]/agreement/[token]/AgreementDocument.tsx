@@ -61,6 +61,8 @@ export interface AgreementReservation {
   insurance_provider: string | null
   insurance_policy_number: string | null
   insurance_expiration_date: string | null
+  /** Policy number of the renter's Bonzah coverage, when they bought it. */
+  bonzah_policy_number?: string | null
   second_driver_name: string | null
   second_driver_license_number: string | null
   second_driver_license_state: string | null
@@ -290,6 +292,14 @@ export default function AgreementDocument({
                   <td className="bg-gray-50 font-bold border border-gray-200 px-3 py-2">Insurance Expires</td>
                   <td className="border border-gray-200 px-3 py-2">
                     {reservation.insurance_expiration_date ? formatDate(reservation.insurance_expiration_date) : '—'}
+                  </td>
+                </tr>
+              )}
+              {reservation.bonzah_policy_number && (
+                <tr>
+                  <td className="bg-gray-50 font-bold border border-gray-200 px-3 py-2">Rental Coverage</td>
+                  <td className="border border-gray-200 px-3 py-2" colSpan={3}>
+                    Bonzah — Policy: {reservation.bonzah_policy_number}
                   </td>
                 </tr>
               )}
