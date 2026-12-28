@@ -4,6 +4,19 @@ import { useState, useTransition } from 'react'
 import { createTenant, updateTenantPlan, deleteTenant, setTenantSuspended } from '../actions'
 import type { Tenant } from '@/lib/supabase/types'
 import { lastActiveLabel, countActiveSince, type TenantActivitySummary } from '@/lib/tenant/activity'
+import { FUNNEL_DAYS, ONBOARDING_STEPS, emptyProgress, funnel, reasonLabel, type TenantProgress } from '@/lib/tenant/onboarding'
+
+export interface SetupAnswer {
+  reason: string
+  comment: string | null
+  created_at: string
+}
+
+function stepTitle(label: string, reached: string | null | undefined): string {
+  if (reached === undefined) return `${label}: not yet`
+  if (reached === null) return `${label}: done (before tracking started)`
+  return `${label}: ${new Date(reached).toLocaleString()}`
+}
 
 interface Props {
   tenants: Tenant[]
@@ -12,6 +25,10 @@ interface Props {
   bookingCounts: Record<string, number>
   owners: Record<string, { name: string; email: string }>
   activity: Record<string, TenantActivitySummary>
+  progress: Record<string, TenantProgress>
+  setupAnswers: Record<string, SetupAnswer>
+  /** Recent signups counted in the setup funnel. */
+  funnelTenantIds: string[]
 }
 
 const PLAN_STYLES: Record<string, string> = {
@@ -20,7 +37,7 @@ const PLAN_STYLES: Record<string, string> = {
   free: 'text-white/40 bg-white/5 border-white/10',
 }
 
-export default function TenantsManager({ tenants, memberCounts, carCounts, bookingCounts, owners, activity }: Props) {
+export default function TenantsManager({ tenants, memberCounts, carCounts, bookingCounts, owners, activity, progress, setupAnswers, funnelTenantIds }: Props) {
   const [isPending, startTransition] = useTransition()
   const [msg, setMsg] = useState('')
   const [showCreate, setShowCreate] = useState(false)
@@ -89,6 +106,11 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
   const suspendedCount = tenants.filter(isInactive).length
   const activeLast7 = countActiveSince(tenants.map(t => t.last_seen_at), 7)
 
+  // Setup funnel for recent signups: how many reached each step.
+  const recentIds = funnelTenantIds
+  const funnelRows = funnel(recentIds, progress)
+  const answerCount = recentIds.filter((id) => setupAnswers[id]).length
+
   // Most recently active first; never-seen companies last, then by name.
   const sortedTenants = sortBy === 'name'
     ? tenants
@@ -122,6 +144,34 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
             <div className="text-2xl font-bold text-white">{s.value}</div>
           </div>
         ))}
+      </div>
+
+      {/* Setup funnel */}
+      <div className="glass border border-white/10 rounded-3xl p-5 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-white font-bold text-sm">Setup funnel · signups in the last {FUNNEL_DAYS} days</h3>
+          <span className="text-white/40 text-xs">
+            {recentIds.length} accounts · {answerCount} answered &quot;what&apos;s holding you back&quot;
+          </span>
+        </div>
+        {recentIds.length === 0 ? (
+          <p className="text-white/30 text-xs">No signups in this period.</p>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+            {funnelRows.map((f) => (
+              <div key={f.key} className="rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+                <div className="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-1">{f.label}</div>
+                <div className="text-xl font-bold text-white">
+                  {f.count}
+                  <span className="text-white/30 text-xs font-medium"> / {recentIds.length}</span>
+                </div>
+                <div className="h-1 rounded-full bg-white/[0.08] mt-2 overflow-hidden">
+                  <div className="h-full bg-emerald-400" style={{ width: `${Math.round((f.count / recentIds.length) * 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Sort + Create Tenant */}
@@ -205,6 +255,7 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
               <th className="px-6 py-4">Members</th>
               <th className="px-6 py-4">Cars</th>
               <th className="px-6 py-4">Bookings</th>
+              <th className="px-6 py-4">Setup</th>
               <th className="px-6 py-4">Last active</th>
               <th className="px-6 py-4">Actions</th>
             </tr>
@@ -264,6 +315,41 @@ export default function TenantsManager({ tenants, memberCounts, carCounts, booki
                 <td data-label="Members" className="px-6 py-4 text-white/50">{memberCounts[t.id] ?? 0}</td>
                 <td data-label="Cars" className="px-6 py-4 text-white/50">{carCounts[t.id] ?? 0}</td>
                 <td data-label="Bookings" className="px-6 py-4 text-white/50">{bookingCounts[t.id] ?? 0}</td>
+                <td data-label="Setup" className="px-6 py-4">
+                  {(() => {
+                    const p = progress[t.id] ?? emptyProgress()
+                    const next = ONBOARDING_STEPS.find((s) => s.key === p.nextStep)
+                    const answer = setupAnswers[t.id]
+                    return (
+                      <div className="space-y-1 min-w-[9rem]">
+                        <div className="flex items-center gap-1" aria-label={`${p.doneCount} of ${ONBOARDING_STEPS.length} setup steps done`}>
+                          {ONBOARDING_STEPS.map((s) => {
+                            const done = s.key in p.reached
+                            return (
+                              <span
+                                key={s.key}
+                                title={stepTitle(s.label, p.reached[s.key])}
+                                className={`w-2.5 h-2.5 rounded-full ${done ? 'bg-emerald-400' : 'bg-white/10 border border-white/15'}`}
+                              />
+                            )
+                          })}
+                        </div>
+                        <div className="text-[11px] text-white/40">
+                          {next ? `Next: ${next.label}` : 'All steps done'}
+                        </div>
+                        {answer && (
+                          <div
+                            className="text-[11px] text-amber-300/80"
+                            title={`${new Date(answer.created_at).toLocaleString()}${answer.comment ? ` · ${answer.comment}` : ''}`}
+                          >
+                            &ldquo;{reasonLabel(answer.reason)}&rdquo;
+                            {answer.comment && <span className="block text-white/40 line-clamp-2">{answer.comment}</span>}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })()}
+                </td>
                 <td data-label="Last active" className="px-6 py-4">
                   <div
                     className={`text-xs font-medium ${t.last_seen_at ? 'text-white/70' : 'text-white/20 italic'}`}

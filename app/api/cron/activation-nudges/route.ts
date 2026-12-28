@@ -11,6 +11,19 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail } from '@/lib/email/resend'
 import { firstCarNudgeEmail, firstCarReminderEmail } from '@/lib/email/templates/platform'
 import { needsNudge, needsReminder, REMINDER_UNTIL_DAYS, type ActivationTenant } from '@/lib/tenant/activation'
+import { SETUP_REASONS, setupFeedbackLink, setupFeedbackToken, type FeedbackSource } from '@/lib/tenant/onboarding'
+
+const APP_URL = 'https://epuredrive.com'
+
+/** "What's holding you back?" answer links; none if links can't be signed (the email still goes). */
+function questionLinks(tenantId: string, source: FeedbackSource) {
+  try {
+    const token = setupFeedbackToken(tenantId)
+    return SETUP_REASONS.map((r) => ({ label: r.label, href: setupFeedbackLink(APP_URL, token, r.key, source) }))
+  } catch {
+    return undefined
+  }
+}
 
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get('authorization')
@@ -73,7 +86,10 @@ export async function POST(request: NextRequest) {
     if (!owner?.email) continue
 
     const firstName = (owner.name ?? '').trim().split(/\s+/)[0] || 'there'
-    const email = kind === 'nudge' ? firstCarNudgeEmail({ operatorName: firstName }) : firstCarReminderEmail({ operatorName: firstName })
+    const links = questionLinks(t.id, kind)
+    const email = kind === 'nudge'
+      ? firstCarNudgeEmail({ operatorName: firstName, questionLinks: links })
+      : firstCarReminderEmail({ operatorName: firstName, questionLinks: links })
     const res = await sendEmail({ to: owner.email, replyTo: 'info@epuredrive.com', ...email })
       .catch((err) => ({ error: err instanceof Error ? err.message : 'send failed', id: null }))
     if (res && !res.error) {

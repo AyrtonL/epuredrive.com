@@ -258,7 +258,27 @@ export interface CompactLayoutParams {
   body?: string
   details?: Array<{ label: string; value: string }>
   cta?: { label: string; href: string }
+  /** Short question with one link per answer, shown under the CTA. */
+  question?: { title: string; options: Array<{ label: string; href: string }> }
   note?: string
+}
+
+function escAttr(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string)
+}
+
+function questionBlock(q: NonNullable<CompactLayoutParams['question']>): string {
+  const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"
+  return `<div style="margin-top:32px;padding-top:24px;border-top:1px solid #eee;">
+      <p style="margin:0 0 12px;font-size:14px;font-weight:700;color:#000;${font}">${escAttr(q.title)}</p>
+      ${q.options
+        .map(
+          (o) => `<a href="${escAttr(o.href)}"
+             style="display:block;margin:0 0 8px;padding:10px 14px;border:1px solid #ddd;border-radius:8px;
+                    font-size:13px;color:#222;text-decoration:none;${font}">${escAttr(o.label)}</a>`,
+        )
+        .join('\n')}
+    </div>`
 }
 
 /** Single-column compact layout for transactional emails */
@@ -294,6 +314,7 @@ export function compactLayout(p: CompactLayoutParams): string {
           : ''}
         ${detailsHtml}
         ${p.cta ? `<div style="margin-top:28px;">${ctaButton(p.cta.label, p.cta.href)}</div>` : ''}
+        ${p.question ? questionBlock(p.question) : ''}
         ${p.note
           ? `<p style="margin-top:24px;font-size:11px;color:#aaa;line-height:1.65;
                       font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
