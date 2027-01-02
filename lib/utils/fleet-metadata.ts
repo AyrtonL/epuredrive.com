@@ -47,10 +47,11 @@ export function tenantSiteUrl(slug: string, customDomain?: string | null): strin
  * the root layout's tags (the éPure Drive SaaS pitch) leak into every share
  * preview of a tenant's fleet or car on WhatsApp, Instagram and Facebook.
  */
-function socialTags(opts: {
+export function socialTags(opts: {
   title: string
   description: string
-  url: string
+  /** Leave out for pages whose own address shouldn't be the canonical share URL. */
+  url?: string
   siteName: string
   imageUrl: string | null
 }): Pick<Metadata, 'openGraph' | 'twitter'> {
@@ -59,7 +60,7 @@ function socialTags(opts: {
     openGraph: {
       title: opts.title,
       description: opts.description,
-      url: opts.url,
+      ...(opts.url ? { url: opts.url } : {}),
       siteName: opts.siteName,
       type: 'website',
       ...(images ? { images } : {}),
@@ -124,5 +125,39 @@ export function buildCarMetadata(car: CarMeta, tenant: TenantMeta): Metadata {
     alternates: {
       canonical: url,
     },
+  }
+}
+
+/**
+ * Share tags for every page of a tenant site that doesn't set its own (the
+ * [slug] layout). Without them, private pages such as the owner portal, the
+ * rental agreement or the insurance form inherited the éPure Drive SaaS pitch
+ * from the root layout. No og:url: Facebook re-scrapes og:url, which would
+ * swap the page for the home page.
+ */
+export function buildTenantSiteSocialTags(
+  displayName: string,
+  description: string,
+): Pick<Metadata, 'openGraph' | 'twitter'> {
+  return socialTags({ title: displayName, description, siteName: displayName, imageUrl: null })
+}
+
+/**
+ * The owner portal is a personal link (/owner/<token>). Its preview names the
+ * company only: nothing about the owner, their cars or amounts, and no token.
+ */
+export function buildOwnerPortalMetadata(companyName: string | null, lang: 'en' | 'es'): Metadata {
+  const company = companyName?.trim() || null
+  const label = lang === 'es' ? 'Portal de dueños' : 'Owner portal'
+  const title = company ? `${label} — ${company}` : label
+  const description = lang === 'es'
+    ? `Tu estado de cuenta privado${company ? ` de ${company}` : ''}. Abre el enlace para verlo.`
+    : `Your private owner statement${company ? ` from ${company}` : ''}. Open the link to view it.`
+  return {
+    title: { absolute: title },
+    description,
+    ...socialTags({ title, description, siteName: company ?? label, imageUrl: null }),
+    // A personal link: keep it out of search engines.
+    robots: { index: false, follow: false },
   }
 }

@@ -1,4 +1,9 @@
-import { buildFleetMetadata, buildCarMetadata } from '@/lib/utils/fleet-metadata'
+import {
+  buildFleetMetadata,
+  buildCarMetadata,
+  buildOwnerPortalMetadata,
+  buildTenantSiteSocialTags,
+} from '@/lib/utils/fleet-metadata'
 
 // Minimal types for testing
 interface TenantMeta {
@@ -110,5 +115,37 @@ describe('buildCarMetadata', () => {
     const result = buildCarMetadata(baseCar, baseTenant)
     expect((result as { alternates?: { canonical?: string } }).alternates?.canonical).toContain('acme')
     expect((result as { alternates?: { canonical?: string } }).alternates?.canonical).toContain('42')
+  })
+})
+
+describe('buildTenantSiteSocialTags', () => {
+  it('names the company instead of inheriting the éPure Drive pitch', () => {
+    const tags = buildTenantSiteSocialTags('Acme Rentals', 'Browse available vehicles from Acme Rentals.')
+    const og = tags.openGraph as { title?: string; siteName?: string; url?: string; images?: unknown }
+    expect(og.title).toBe('Acme Rentals')
+    expect(og.siteName).toBe('Acme Rentals')
+    expect(og.url).toBeUndefined()
+    expect(og.images).toBeUndefined()
+    expect((tags.twitter as { card?: string }).card).toBe('summary_large_image')
+  })
+})
+
+describe('buildOwnerPortalMetadata', () => {
+  it('shows only the company name, in Spanish', () => {
+    const meta = buildOwnerPortalMetadata('éPure Car Rental', 'es')
+    const og = meta.openGraph as { title?: string; description?: string; url?: string }
+    expect(og.title).toBe('Portal de dueños — éPure Car Rental')
+    expect(og.description).toContain('éPure Car Rental')
+    expect(og.url).toBeUndefined()
+    expect(meta.title).toEqual({ absolute: 'Portal de dueños — éPure Car Rental' })
+  })
+
+  it('stays noindex, nofollow', () => {
+    expect(buildOwnerPortalMetadata('Acme', 'en').robots).toEqual({ index: false, follow: false })
+  })
+
+  it('falls back to a generic label without a company', () => {
+    const meta = buildOwnerPortalMetadata(null, 'en')
+    expect((meta.openGraph as { title?: string }).title).toBe('Owner portal')
   })
 })

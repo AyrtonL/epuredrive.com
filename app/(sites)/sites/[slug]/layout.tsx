@@ -8,6 +8,7 @@ import type { Metadata } from 'next'
 import CookieConsent from '@/components/sites/CookieConsent'
 import TenantMetaPixel from '@/components/sites/TenantMetaPixel'
 import { getSiteBase } from '@/lib/utils/site-base'
+import { buildTenantSiteSocialTags } from '@/lib/utils/fleet-metadata'
 import { getSiteLang } from '@/lib/i18n/site-server'
 import { siteDict } from '@/lib/i18n/site'
 import { SiteLangProvider, SiteLangSwitch } from '@/components/sites/SiteLang'
@@ -43,12 +44,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     hasActiveFleet = (count ?? 0) > 0
   }
 
+  const description = await getSiteLang() === 'es'
+    ? `Mira los vehículos disponibles de ${displayName} y reserva en línea.`
+    : `Browse available vehicles from ${displayName} and book online.`
+
   return {
     // Tenant sites are white-label: no "| éPure Drive" suffix from the root template.
     title: { absolute: `${displayName} — ${t.navFleet}`, template: '%s' },
-    description: await getSiteLang() === 'es'
-      ? `Mira los vehículos disponibles de ${displayName} y reserva en línea.`
-      : `Browse available vehicles from ${displayName} and book online.`,
+    description,
+    // Own share tags, so no page of the site shows the éPure Drive SaaS preview.
+    ...buildTenantSiteSocialTags(displayName, description),
     ...(hasActiveFleet ? {} : { robots: { index: false, follow: true } }),
   }
 }
