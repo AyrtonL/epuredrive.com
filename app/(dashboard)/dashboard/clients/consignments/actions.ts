@@ -145,6 +145,21 @@ export async function setOwnerPortal(
   return { error: null, link: settings.enabled ? linkFor(ctx.tenant.slug, ownerId, ctx.owner.portal_version) : null }
 }
 
+/** The language of an owner's portal and link email. null = the owner's browser language. */
+export async function setOwnerPortalLang(ownerId: string, langValue: string | null): Promise<PortalResult> {
+  const ctx = await portalContext(ownerId)
+  if (!ctx.ok) return { error: ctx.error }
+  const portalLang = langValue === 'en' || langValue === 'es' ? langValue : null
+  const { error } = await ctx.supabase
+    .from('consignment_owners')
+    .update({ portal_lang: portalLang })
+    .eq('id', ownerId)
+    .eq('tenant_id', ctx.tenantId)
+  revalidatePath(PATH)
+  if (error) return { error: error.message }
+  return { error: null }
+}
+
 /** Make a new link. Every older link for this owner stops working. */
 export async function newOwnerPortalLink(ownerId: string): Promise<PortalResult> {
   const ctx = await portalContext(ownerId)
@@ -160,7 +175,7 @@ export async function newOwnerPortalLink(ownerId: string): Promise<PortalResult>
   return { error: null, link: ctx.owner.portal_enabled ? linkFor(ctx.tenant.slug, ownerId, version) : null }
 }
 
-/** Email the owner their portal link, in English or Spanish. */
+/** Email the owner their portal link, in English or Spanish (their portal language when set). */
 export async function emailOwnerPortalLink(ownerId: string, langValue: string): Promise<PortalResult> {
   const ctx = await portalContext(ownerId)
   if (!ctx.ok) return { error: ctx.error }

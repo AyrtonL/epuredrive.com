@@ -15,6 +15,7 @@ import { isOperatingExpense } from '@/lib/expenses/recurring'
 import { computeCarPayout, type CarPayout } from '@/lib/consignments/payouts'
 import { expenseOwnerPct, ownerExpenseAmount, ownerExpensePct } from '@/lib/consignments/split'
 import { getEffectivePlan, isPlanAtLeast, type PlanAccess } from '@/lib/plan/effective-plan'
+import type { SiteLang } from '@/lib/i18n/site'
 
 /** Lowest plan that includes the owner portal. */
 export const OWNER_PORTAL_MIN_PLAN = 'pro'
@@ -95,18 +96,61 @@ function tripDay(r: Pick<Reservation, 'pickup_date' | 'return_date'>): string | 
 }
 
 export interface CarMonth extends CarPayout {
-  /** Completed trips that ended in the month. */
+  /** Completed trips that ended in the period. */
   trips: number
 }
 
-export interface OwnerMonth {
-  month: string
+/** An owner's totals over a period: every trip lands in the period it ended. */
+export interface OwnerTotals {
   cars: CarMonth[]
   earnedGross: number
   ownerExpenses: number
   ownerShare: number
   activeOwnerShare: number
   trips: number
+}
+
+export interface OwnerMonth extends OwnerTotals {
+  month: string
+}
+
+/** Start and end of all time, for the portal's "since the start" totals. */
+export const ALL_TIME = { from: '0001-01-01', to: '9999-12-31' } as const
+
+/**
+ * One owner's totals from `from` to `to` (YYYY-MM-DD, inclusive). A trip counts
+ * in the period it ended, so adding up months gives the same as the whole
+ * range, and the year and "since the start" totals match the monthly ones.
+ */
+export function ownerRangeStatement(
+  consignments: readonly Consignment[],
+  reservations: readonly Reservation[],
+  expenses: readonly Transaction[],
+  from: string,
+  to: string,
+): OwnerTotals {
+  const inRange = reservations.filter((r) => {
+    const day = tripDay(r)
+    return day != null && day >= from && day <= to
+  })
+
+  const cars: CarMonth[] = consignments.map((c) => {
+    const payout = computeCarPayout(c, inRange, expenses, from, to)
+    const trips = inRange.filter(
+      (r) => r.car_id === c.car_id && (r.status ?? '').toLowerCase() === 'completed',
+    ).length
+    return { ...payout, trips }
+  })
+
+  const sum = (pick: (c: CarMonth) => number) => cars.reduce((s, c) => s + pick(c), 0)
+  return {
+    cars,
+    earnedGross: sum((c) => c.earnedGross),
+    ownerExpenses: sum((c) => c.ownerExpenses),
+    ownerShare: sum((c) => c.ownerShare),
+    activeOwnerShare: sum((c) => c.activeOwnerShare),
+    trips: sum((c) => c.trips),
+  }
 }
 
 /**
@@ -122,29 +166,26 @@ export function ownerMonthStatement(
   month: string,
 ): OwnerMonth {
   const { from, to } = monthBounds(month)
-  const inMonth = reservations.filter((r) => {
-    const day = tripDay(r)
-    return day != null && day >= from && day <= to
-  })
+  return { month, ...ownerRangeStatement(consignments, reservations, expenses, from, to) }
+}
 
-  const cars: CarMonth[] = consignments.map((c) => {
-    const payout = computeCarPayout(c, inMonth, expenses, from, to)
-    const trips = inMonth.filter(
-      (r) => r.car_id === c.car_id && (r.status ?? '').toLowerCase() === 'completed',
-    ).length
-    return { ...payout, trips }
-  })
+/** The owner's part of the trips: their share before expenses are taken out. */
+export function ownerTripsPart(t: Pick<CarPayout, 'ownerShare' | 'ownerExpenses'>): number {
+  return t.ownerShare + t.ownerExpenses
+}
 
-  const sum = (pick: (c: CarMonth) => number) => cars.reduce((s, c) => s + pick(c), 0)
-  return {
-    month,
-    cars,
-    earnedGross: sum((c) => c.earnedGross),
-    ownerExpenses: sum((c) => c.ownerExpenses),
-    ownerShare: sum((c) => c.ownerShare),
-    activeOwnerShare: sum((c) => c.activeOwnerShare),
-    trips: sum((c) => c.trips),
-  }
+/**
+ * The portal's language: the ?lang= the owner picked on the page, then the
+ * language the company saved for this owner, then the owner's browser.
+ */
+export function ownerPortalLang(
+  param: string | null | undefined,
+  saved: string | null | undefined,
+  fallback: SiteLang,
+): SiteLang {
+  if (param === 'en' || param === 'es') return param
+  if (saved === 'en' || saved === 'es') return saved
+  return fallback
 }
 
 export interface OwnerExpenseLine {
