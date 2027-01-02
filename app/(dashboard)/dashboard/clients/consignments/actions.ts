@@ -113,7 +113,7 @@ async function portalContext(ownerId: string) {
     supabase.from('tenants').select(PORTAL_TENANT_COLUMNS).eq('id', tenantId).single(),
     supabase
       .from('consignment_owners')
-      .select('id, name, email, portal_enabled, portal_version, portal_lang')
+      .select('id, name, email, portal_enabled, portal_version')
       .eq('id', ownerId)
       .eq('tenant_id', tenantId)
       .single(),
