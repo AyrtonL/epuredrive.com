@@ -9,6 +9,7 @@ import {
   bulkUpdateReservations,
   sendAgreement,
   getAgreementViewUrl,
+  getAgreementPdfUrl,
   getAgreementEmailIssue,
   getLatestOdometer,
   searchCustomersForBooking,
@@ -1417,11 +1418,21 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                           </button>
                         )}
                         {reservation.agreement_pdf_url && (
-                          <a
-                            href={reservation.agreement_pdf_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs bg-white/5 hover:bg-white/10 text-white/70 px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1"
+                          <button
+                            type="button"
+                            disabled={isOpeningAgreement}
+                            onClick={() => {
+                              setAgreementMsg(null)
+                              setIsOpeningAgreement(async () => {
+                                const result = await getAgreementPdfUrl(reservation.id)
+                                if (result.error || !result.url) {
+                                  setAgreementMsg('Error: ' + (result.error || 'Could not open the PDF'))
+                                } else {
+                                  window.open(result.url, '_blank', 'noopener,noreferrer')
+                                }
+                              })
+                            }}
+                            className="text-xs bg-white/5 hover:bg-white/10 text-white/70 px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <svg
                               className="w-3 h-3"
@@ -1437,7 +1448,7 @@ export default function BookingModal({ isOpen, onClose, reservation, draft, rene
                               />
                             </svg>
                             PDF
-                          </a>
+                          </button>
                         )}
                         <button
                           type="button"

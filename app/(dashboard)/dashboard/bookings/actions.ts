@@ -26,6 +26,7 @@ import { upsertCustomerFromBooking, type CustomerProfileInput } from '@/lib/cust
 import type { TenantBrand } from '@/lib/email/templates/_layout'
 import { carDisplayName } from '@/lib/utils/car-display-name'
 import { emailLang } from '@/lib/email/lang'
+import { signAgreementFileUrl } from '@/lib/agreements/storage'
 
 const TENANT_BRAND_COLUMNS =
   'name, brand_name, slug, logo_url, owner_email, owner_phone, company_phone, whatsapp_phone, company_address'
@@ -773,6 +774,31 @@ export async function getAgreementViewUrl(
   }
 
   return { url: await buildAgreementUrl(tenantSlug, reservation.agreement_token), error: null }
+}
+
+/**
+ * Signed, short-lived link to the reservation's signed agreement PDF.
+ * The agreements bucket is private, so the stored URL can't be opened directly.
+ */
+export async function getAgreementPdfUrl(
+  reservationId: string
+): Promise<{ url: string | null; error: string | null }> {
+  const supabase = await createClient()
+  const tenantId = await getTenantId()
+
+  const { data: reservation } = await supabase
+    .from('reservations')
+    .select('agreement_pdf_url')
+    .eq('id', reservationId)
+    .eq('tenant_id', tenantId)
+    .single()
+
+  if (!reservation?.agreement_pdf_url) {
+    return { url: null, error: 'No signed PDF for this reservation yet' }
+  }
+
+  const url = await signAgreementFileUrl(createAdminClient(), reservation.agreement_pdf_url)
+  return url ? { url, error: null } : { url: null, error: 'Could not open the PDF' }
 }
 
 const EMAIL_ISSUE_LABELS: Record<string, string> = {
