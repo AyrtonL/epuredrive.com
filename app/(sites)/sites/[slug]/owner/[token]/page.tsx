@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
+import { buildOwnerPortalMetadata } from '@/lib/utils/fleet-metadata'
 import { getSiteLang } from '@/lib/i18n/site-server'
 import { longSiteDate, siteLocale, type SiteLang } from '@/lib/i18n/site'
 import { todayISO } from '@/lib/finance/revenue'
@@ -17,12 +19,22 @@ import { formatPeriodMonth, ownerBalance, paidByOwner } from '@/lib/consignments
 
 export const dynamic = 'force-dynamic'
 
-// A personal link: keep it out of search engines and out of shared caches.
-export const metadata: Metadata = { robots: { index: false, follow: false } }
-
 interface Props {
   params: Promise<{ slug: string; token: string }>
   searchParams: Promise<{ m?: string }>
+}
+
+// A personal link: kept out of search engines (noindex, nofollow). Its share
+// preview names only the company, never the owner, cars, amounts or token.
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { slug } = await props.params
+  const supabase = await createClient()
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select('name, brand_name')
+    .eq('slug', slug)
+    .maybeSingle()
+  return buildOwnerPortalMetadata(tenant?.brand_name || tenant?.name || null, await getSiteLang())
 }
 
 const HISTORY_MONTHS = 12
