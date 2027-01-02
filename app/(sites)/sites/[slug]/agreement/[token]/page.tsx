@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import AgreementSigner from './AgreementSigner'
 import { carDisplayName } from '@/lib/utils/car-display-name'
+import { signAgreementFileUrl } from '@/lib/agreements/storage'
 
 interface Props {
   params: Promise<{ slug: string; token: string }>
@@ -59,10 +60,27 @@ export default async function AgreementPage(props: Props) {
       : null,
   ])
 
+  // agreements is a private bucket too: swap stored signature / PDF / template
+  // links for signed URLs. The stored values stay untouched in the database
+  // (the signature URL is part of the agreement's tamper-evidence hash).
+  const [customerSignatureUrl, tenantSignatureUrl, agreementPdfUrl, templateUrl] = await Promise.all([
+    signAgreementFileUrl(supabase, reservation.agreement_signature_url),
+    signAgreementFileUrl(supabase, reservation.tenant_signature_url),
+    signAgreementFileUrl(supabase, reservation.agreement_pdf_url),
+    signAgreementFileUrl(supabase, tenant.agreement_template_url),
+  ])
+  const reservationForView = {
+    ...reservation,
+    agreement_signature_url: customerSignatureUrl,
+    tenant_signature_url: tenantSignatureUrl,
+    agreement_pdf_url: agreementPdfUrl,
+  }
+  const tenantForView = { ...tenant, agreement_template_url: templateUrl }
+
   return (
     <AgreementSigner
-      reservation={reservation}
-      tenant={tenant as any}
+      reservation={reservationForView}
+      tenant={tenantForView as any}
       car={car}
       tenantName={tenantName}
       carName={carName}
