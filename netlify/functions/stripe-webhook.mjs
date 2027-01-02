@@ -1,3 +1,4 @@
+/*! Runtime: Node 22. Touched Jan 2027 so Netlify builds a new bundle instead of reusing the Node 20 one. */
 // Netlify Function — stripe-webhook (DEPRECATED)
 // All Stripe webhook handling is now done by the Next.js API routes:
 //   - Platform subscriptions: /api/stripe/webhook

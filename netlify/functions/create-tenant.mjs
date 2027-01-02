@@ -1,3 +1,4 @@
+/*! Runtime: Node 22. Touched Jan 2027 so Netlify builds a new bundle instead of reusing the Node 20 one. */
 // Netlify Function — create-tenant
 // Creates a tenant + profile row using service role key (bypasses RLS).
 // Auth: requires a valid Supabase access token in the Authorization header.

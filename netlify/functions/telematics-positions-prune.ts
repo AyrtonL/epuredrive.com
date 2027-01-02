@@ -1,3 +1,4 @@
+/*! Runtime: Node 22. Touched Jan 2027 so Netlify builds a new bundle instead of reusing the Node 20 one. */
 // netlify/functions/telematics-positions-prune.ts
 // Scheduled daily at 03:00 UTC (see netlify.toml).
 // Deletes telematics_positions rows older than 90 days — retention policy

@@ -1,3 +1,4 @@
+/*! Runtime: Node 22. Touched Jan 2027 so Netlify builds a new bundle instead of reusing the Node 20 one. */
 // Netlify Scheduled Function — sync-ical-cron
 // Runs every 30 min (configured in netlify.toml).
 // Delegates all logic to the Next.js API route.

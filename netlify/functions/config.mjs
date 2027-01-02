@@ -1,3 +1,4 @@
+/*! Runtime: Node 22. Touched Jan 2027 so Netlify builds a new bundle instead of reusing the Node 20 one. */
 // Netlify Function — config
 // Returns public Supabase credentials for client-side initialization.
 // These are public/anon credentials (not secrets) — RLS enforces security.
