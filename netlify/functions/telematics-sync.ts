@@ -1,3 +1,4 @@
+/*! Runtime: Node 22. Touched Jan 2027 so Netlify builds a new bundle instead of reusing the Node 20 one. */
 // netlify/functions/telematics-sync.ts
 // Scheduled every 5 min (see netlify.toml). For each active
 // telematics_connections row, refresh tokens (if needed), pull latest

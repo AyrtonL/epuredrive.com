@@ -1,3 +1,4 @@
+/*! Runtime: Node 22. Touched Jan 2027 so Netlify builds a new bundle instead of reusing the Node 20 one. */
 // Netlify Function — superadmin-stats
 // Returns all tenants with aggregated metrics for the super admin panel.
 // Requires: SUPABASE_SERVICE_ROLE_KEY env var

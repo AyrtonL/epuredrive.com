@@ -1,3 +1,4 @@
+/*! Runtime: Node 22. Touched Jan 2027 so Netlify builds a new bundle instead of reusing the Node 20 one. */
 // Netlify Function — update-user-role
 // Allows an admin to change another user's role within the same tenant.
 // Uses service role key to bypass RLS.

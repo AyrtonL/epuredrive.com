@@ -1,3 +1,4 @@
+/*! Runtime: Node 22. Touched Jan 2027 so Netlify builds a new bundle instead of reusing the Node 20 one. */
 // Netlify Function — superadmin-update
 // Updates a tenant's plan, notes, or owner contact info.
 // Requires: SUPABASE_SERVICE_ROLE_KEY env var
