@@ -13,6 +13,14 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2027-01-02',
+    title: { en: 'A clearer owner portal, in English or Spanish', es: 'Un portal de dueños más claro, en inglés o español' },
+    body: {
+      en: 'Owners now open their portal on an overview: what is still to be paid to them, what they already got, and their totals since the start, this year and per car. Each month shows how their share is calculated. Pick each owner\'s language in Consignments > Portal; they can also switch on the page.',
+      es: 'Tus dueños ahora abren su portal con un resumen: lo pendiente de pago, lo que ya cobraron y sus totales desde el inicio, del año y por auto. Cada mes muestra cómo se calcula su parte. Elige el idioma de cada dueño en Consignaciones > Portal; ellos también pueden cambiarlo en la página.',
+    },
+  },
+  {
     date: '2026-12-15',
     title: { en: 'Cars you rent from someone else', es: 'Autos que alquilas a otros' },
     body: {

@@ -275,6 +275,8 @@ export interface ConsignmentOwner {
   portal_version?: number | null
   /** Show the owner the expense lines behind their share. */
   portal_show_expenses?: boolean | null
+  /** Portal and link-email language. NULL = follow the owner's browser. */
+  portal_lang?: 'en' | 'es' | null
 }
 
 /** A payment the operator made to a consignment owner (a record only). */

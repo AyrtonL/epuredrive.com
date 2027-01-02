@@ -3,7 +3,7 @@
 import { useState, useTransition, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ConsignmentOwner } from '@/lib/supabase/types'
-import { emailOwnerPortalLink, newOwnerPortalLink, setOwnerPortal } from './actions'
+import { emailOwnerPortalLink, newOwnerPortalLink, setOwnerPortal, setOwnerPortalLang } from './actions'
 import ModalPortal from '@/components/ui/ModalPortal'
 
 interface Props {
@@ -26,12 +26,14 @@ export default function PortalModal({ isOpen, onClose, owner, link: initialLink,
   const [enabled, setEnabled] = useState(false)
   const [showExpenses, setShowExpenses] = useState(true)
   const [link, setLink] = useState<string | null>(null)
-  const [lang, setLang] = useState<'en' | 'es'>('en')
+  // Portal + email language. '' = follow the owner's phone / browser.
+  const [lang, setLang] = useState<'' | 'en' | 'es'>('')
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
 
   useEffect(() => {
     setEnabled(!!owner?.portal_enabled)
     setShowExpenses(owner?.portal_show_expenses !== false)
+    setLang(owner?.portal_lang === 'en' || owner?.portal_lang === 'es' ? owner.portal_lang : '')
     setLink(initialLink)
     setMessage(null)
   }, [owner, initialLink, isOpen])
@@ -56,6 +58,21 @@ export default function PortalModal({ isOpen, onClose, owner, link: initialLink,
     })
   }
 
+  function saveLang(next: '' | 'en' | 'es') {
+    const previous = lang
+    setLang(next)
+    setMessage(null)
+    startTransition(async () => {
+      const res = await setOwnerPortalLang(ownerId, next || null)
+      if (res.error) {
+        setLang(previous)
+        setMessage({ text: res.error, error: true })
+        return
+      }
+      router.refresh()
+    })
+  }
+
   function copy() {
     if (!link) return
     navigator.clipboard.writeText(link).then(
@@ -67,7 +84,7 @@ export default function PortalModal({ isOpen, onClose, owner, link: initialLink,
   function email() {
     setMessage(null)
     startTransition(async () => {
-      const res = await emailOwnerPortalLink(ownerId, lang)
+      const res = await emailOwnerPortalLink(ownerId, lang || 'en')
       if (res.link) setLink(res.link)
       setMessage(res.error ? { text: res.error, error: true } : { text: `Sent to ${owner?.email}.`, error: false })
     })
@@ -96,9 +113,9 @@ export default function PortalModal({ isOpen, onClose, owner, link: initialLink,
 
           <div className="p-6 space-y-5">
             <p className="text-sm text-white/60">
-              A private, read-only page where {owner.name} sees their cars, completed trips, expenses and their share
-              each month. No login: anyone with the link can view it, so share it only with the owner. Renter names and
-              contact details are never shown.
+              A private, read-only page where {owner.name} sees what their cars earned, their share and what is still to be
+              paid, since the start, this year and month by month. No login: anyone with the link can view it, so share it
+              only with the owner. Renter names and contact details are never shown.
             </p>
 
             {!allowed ? (
@@ -137,6 +154,26 @@ export default function PortalModal({ isOpen, onClose, owner, link: initialLink,
                   />
                 </label>
 
+                <label className="flex items-center justify-between gap-4">
+                  <span>
+                    <span className="block text-sm font-semibold text-white">Language</span>
+                    <span className="block text-xs text-white/40">
+                      The portal and the email use it. The owner can still switch on the page.
+                    </span>
+                  </span>
+                  <select
+                    value={lang}
+                    disabled={isPending}
+                    onChange={(e) => saveLang(e.target.value === 'es' ? 'es' : e.target.value === 'en' ? 'en' : '')}
+                    className="bg-white/5 border-none rounded-xl py-2 px-3 text-xs text-white"
+                    aria-label="Portal language"
+                  >
+                    <option value="">Their phone&apos;s language</option>
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                  </select>
+                </label>
+
                 {enabled && link && (
                   <div className="space-y-3 pt-4 border-t border-white/10">
                     <div className="space-y-1">
@@ -152,20 +189,10 @@ export default function PortalModal({ isOpen, onClose, owner, link: initialLink,
                       <button type="button" onClick={copy} className={softBtn}>Copy link</button>
                       <a href={link} target="_blank" rel="noopener noreferrer" className={softBtn}>Open</a>
                       {owner.email ? (
-                        <span className="flex items-center gap-2">
-                          <select
-                            value={lang}
-                            onChange={(e) => setLang(e.target.value === 'es' ? 'es' : 'en')}
-                            className="bg-white/5 border-none rounded-xl py-2 px-3 text-xs text-white"
-                            aria-label="Email language"
-                          >
-                            <option value="en">English</option>
-                            <option value="es">Español</option>
-                          </select>
-                          <button type="button" onClick={email} disabled={isPending} className={softBtn}>
-                            Email to {owner.email}
-                          </button>
-                        </span>
+                        <button type="button" onClick={email} disabled={isPending} className={softBtn}>
+                          Email to {owner.email}
+                          {lang === 'es' ? ' (Español)' : ''}
+                        </button>
                       ) : (
                         <span className="text-xs text-white/40">Add an email to this owner to send the link.</span>
                       )}

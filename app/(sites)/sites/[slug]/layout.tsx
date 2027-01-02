@@ -117,7 +117,7 @@ export default async function TenantLayout(props: Props) {
       {/* Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-[3px] bg-primary z-[110] origin-left scale-x-0 transition-transform duration-300" id="scroll-progress" />
 
-      <nav className="fixed top-0 inset-x-0 z-[100] h-20 transition-all duration-500 md:hover:h-24 group">
+      <nav data-site-nav className="fixed top-0 inset-x-0 z-[100] h-20 transition-all duration-500 md:hover:h-24 group">
           <div className={`absolute inset-0 backdrop-blur-3xl border-b ${
             isLight
               ? 'bg-white/80 border-gray-200/60'
@@ -190,7 +190,7 @@ export default async function TenantLayout(props: Props) {
             </div>
           </div>
         </nav>
-        <main className="pt-20">
+        <main data-site-main className="pt-20">
           {children}
         </main>
 

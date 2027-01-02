@@ -2,7 +2,11 @@ import {
   monthBounds,
   ownerExpenseLines,
   ownerMonthStatement,
+  ownerPortalLang,
   ownerPortalLink,
+  ownerRangeStatement,
+  ownerTripsPart,
+  ALL_TIME,
   ownerPortalToken,
   recentMonths,
   isMonth,
@@ -139,5 +143,45 @@ describe('ownerExpenseLines', () => {
     expect(line.customPct).toBe(true)
     expect(line.ownerAmount).toBe(100)
     expect(line.note).toBe('Title transfer')
+  })
+})
+
+describe('ownerRangeStatement', () => {
+  const cars = [con(), con({ id: 'c2', car_id: 27, owner_percentage: 50 })]
+  const trips = [
+    res({ id: 'a', pickup_date: '2025-12-28', return_date: '2026-01-02', total_amount: 1000 }),
+    res({ id: 'b', pickup_date: '2026-06-10', return_date: '2026-06-12', total_amount: 500 }),
+    res({ id: 'c', car_id: 27, pickup_date: '2026-03-01', return_date: '2026-03-04', total_amount: 400 }),
+    res({ id: 'd', car_id: 27, pickup_date: '2025-05-01', return_date: '2025-05-03', total_amount: 200 }),
+  ]
+  const costs = [tx({ amount: 100, transaction_date: '2026-06-11' }), tx({ id: 'x2', car_id: 27, amount: 40, transaction_date: '2025-05-02' })]
+
+  it('adds up to the same as the months inside it', () => {
+    const year = ownerRangeStatement(cars, trips, costs, '2026-01-01', '2026-12-31')
+    const months = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) =>
+      ownerMonthStatement(cars, trips, costs, `2026-${m}`),
+    )
+    expect(year.earnedGross).toBe(1900)
+    expect(year.trips).toBe(3)
+    expect(year.ownerShare).toBeCloseTo(months.reduce((s, m) => s + m.ownerShare, 0))
+    expect(year.ownerShare).toBeCloseTo(700 + 350 - 70 + 200)
+  })
+
+  it('counts everything since the start, per car', () => {
+    const all = ownerRangeStatement(cars, trips, costs, ALL_TIME.from, ALL_TIME.to)
+    expect(all.earnedGross).toBe(2100)
+    expect(all.trips).toBe(4)
+    expect(all.cars.map((c) => c.trips)).toEqual([2, 2])
+    expect(all.cars[1].ownerShare).toBeCloseTo(200 + 100 - 20)
+    expect(ownerTripsPart(all)).toBeCloseTo(all.ownerShare + all.ownerExpenses)
+  })
+})
+
+describe('ownerPortalLang', () => {
+  it('uses the page choice, then the saved language, then the browser', () => {
+    expect(ownerPortalLang('es', 'en', 'en')).toBe('es')
+    expect(ownerPortalLang(undefined, 'es', 'en')).toBe('es')
+    expect(ownerPortalLang('fr', null, 'en')).toBe('en')
+    expect(ownerPortalLang(null, 'xx', 'es')).toBe('es')
   })
 })
